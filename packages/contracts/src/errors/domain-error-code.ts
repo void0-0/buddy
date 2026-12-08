@@ -14,6 +14,8 @@ export const DomainErrorCode = {
     BUDGET_MONTH_ARCHIVED: "BUDGET_MONTH_ARCHIVED",
     /** A budget month with at least one paid line cannot be regenerated. */
     BUDGET_MONTH_HAS_PAID_LINES: "BUDGET_MONTH_HAS_PAID_LINES",
+    /** Concurrent requests kept conflicting on the same data (deadlocks) even after retries: try again. */
+    CONCURRENT_UPDATE: "CONCURRENT_UPDATE",
     /** An archived household is read-only. */
     HOUSEHOLD_ARCHIVED: "HOUSEHOLD_ARCHIVED",
     /** No household exists yet: the setup must be completed first. */
@@ -24,6 +26,8 @@ export const DomainErrorCode = {
     NAME_ALREADY_USED: "NAME_ALREADY_USED",
     /** The requested resource does not exist (or does not belong to the household of the route). */
     NOT_FOUND: "NOT_FOUND",
+    /** Another request changed the same setting at the same time: reload the settings and try again. */
+    SETTING_CONCURRENT_UPDATE: "SETTING_CONCURRENT_UPDATE",
     /** A `sortOrder` would exceed its maximum: the list cannot grow at its end any more. */
     SORT_ORDER_OUT_OF_RANGE: "SORT_ORDER_OUT_OF_RANGE",
     /** A contribution is negative. */

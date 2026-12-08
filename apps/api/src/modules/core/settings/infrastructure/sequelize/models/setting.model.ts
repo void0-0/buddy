@@ -1,15 +1,18 @@
 import { DataTypes } from "sequelize";
-import { Column, Model, PrimaryKey, Table } from "sequelize-typescript";
+import { Column } from "sequelize-typescript";
 
-/** `settings` table: one JSON value per scope and key (removing a key deletes its row: it is not a resource). */
-@Table({ tableName: "settings", underscored: true })
-export class SequelizeSetting extends Model {
-    @PrimaryKey
-    @Column({ type: DataTypes.STRING(64) })
+import { CommonColumnsModel, CommonTable } from "../../../../../../common/persistence/sequelize/common-columns.model";
+
+/**
+ * `settings` table: one live JSON value per scope and key. Removing a key soft-deletes its row; the generated
+ * `active_scope` column (not mapped) keeps (scope, key) unique among the rows that are not deleted.
+ */
+@CommonTable({ tableName: "settings" })
+export class SequelizeSetting extends CommonColumnsModel {
+    @Column({ allowNull: false, type: DataTypes.STRING(64) })
     declare public key: string;
 
-    @PrimaryKey
-    @Column({ type: DataTypes.STRING(100) })
+    @Column({ allowNull: false, type: DataTypes.STRING(100) })
     declare public scope: string;
 
     /** The JSON value, validated with the schema of its key when read. */

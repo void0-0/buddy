@@ -2,6 +2,7 @@ import type { RoundingImpactResponse, SettingsResponse } from "@buddy/contracts"
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put } from "@nestjs/common";
 import { ApiOkResponse, ApiTags } from "@nestjs/swagger";
 
+import { DomainErrorKind } from "../../../../common/domain/exceptions/domain.exception";
 import { ApiErrorResponses } from "../../../../common/http/api-error-responses.decorator";
 import { RoundingImpactService } from "../application/services/rounding-impact.service";
 import { SettingsService } from "../application/services/settings.service";
@@ -30,7 +31,7 @@ export class SettingsController {
     /** Stores the given values in the layer; `null` removes a key, so it is inherited (the code default for `app`). */
     @Put()
     @ApiOkResponse({ type: SettingsResponseDto })
-    @ApiErrorResponses()
+    @ApiErrorResponses(DomainErrorKind.Conflict)
     public async update(
         @Param() params: SettingsScopeParamsDto,
         @Body() body: UpdateSettingsDto

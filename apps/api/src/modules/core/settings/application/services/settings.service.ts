@@ -2,8 +2,11 @@ import type { EffectiveSettings, SettingScope, SettingsResponse, UpdateSettingsR
 import { Injectable } from "@nestjs/common";
 import { isDefined } from "@recursyve/nice-ts-utils";
 
+import { ConcurrentUpdateException } from "../../../../../common/domain/exceptions/concurrent-update.exception";
+import { RowLock } from "../../../../../common/persistence/row-lock";
 import { DatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory";
 import { RealtimeEventPublisher } from "../../../../../realtime/realtime-event-publisher";
+import { SettingConcurrentUpdateException } from "../../domain/exceptions/setting-concurrent-update.exception";
 import { settingLayerScopes } from "../../domain/setting-layer-scopes";
 import type { SettingsLayer } from "../../domain/settings-layer.domain";
 import { SettingsResolver } from "../../domain/settings-resolver";
@@ -37,25 +40,40 @@ export class SettingsService {
 
     /**
      * Stores the given values in the scope's layer; `null` removes a key, so it is inherited again. Only the keys that
-     * change are written, and the change is published only if there is one.
+     * change are written, and the change is published only if there is one. The scope's rows are read under lock, so
+     * concurrent updates of a scope run one after the other; a conflict that outlasts the transaction retries answers
+     * `SETTING_CONCURRENT_UPDATE` (409).
      */
     public async update(scope: SettingScope, request: UpdateSettingsRequest): Promise<SettingsResponse> {
-        return this.transactionsFactory.spawn(async (transaction) => {
-            const [layer, ...moreGeneralLayers] = await this.settingsRepository.findLayers(settingLayerScopes(scope), {
-                transaction
-            });
-            if (!isDefined(layer)) {
-                throw new Error(`No settings layer was read for ${scope}`);
-            }
+        try {
+            return await this.transactionsFactory.spawn(async (transaction) => {
+                // Only the scope's own rows are locked: the more general layers are only read.
+                const [layer] = await this.settingsRepository.findLayers([scope], {
+                    lock: RowLock.Update,
+                    transaction
+                });
+                if (!isDefined(layer)) {
+                    throw new Error(`No settings layer was read for ${scope}`);
+                }
+                const moreGeneralScopes = settingLayerScopes(scope).slice(1);
+                const moreGeneralLayers =
+                    moreGeneralScopes.length > 0
+                        ? await this.settingsRepository.findLayers(moreGeneralScopes, { transaction })
+                        : [];
 
-            const changes = layer.changesFrom(request.values);
-            if (Object.keys(changes).length > 0) {
-                await this.settingsRepository.saveChanges(scope, changes, { transaction });
-                this.realtimeEventPublisher.publish({ action: "updated", entity: "setting", id: scope }, transaction);
-            }
-            const changed = layer.withChanges(changes);
-            return this.toResponse(scope, [changed, ...moreGeneralLayers]);
-        });
+                const changes = layer.changesFrom(request.values);
+                if (Object.keys(changes).length > 0) {
+                    await this.settingsRepository.saveChanges(layer, changes, { transaction });
+                    this.realtimeEventPublisher.publish(
+                        { action: "updated", entity: "setting", id: scope },
+                        transaction
+                    );
+                }
+                return this.toResponse(scope, [layer.withChanges(changes), ...moreGeneralLayers]);
+            });
+        } catch (error) {
+            throw error instanceof ConcurrentUpdateException ? new SettingConcurrentUpdateException() : error;
+        }
     }
 
     private toResponse(scope: SettingScope, layers: readonly SettingsLayer[]): SettingsResponse {

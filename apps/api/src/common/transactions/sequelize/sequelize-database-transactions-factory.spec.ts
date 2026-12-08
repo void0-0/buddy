@@ -2,19 +2,29 @@ import { Logger } from "@nestjs/common";
 import { getConnectionToken } from "@nestjs/sequelize";
 import { TestBed } from "@suites/unit";
 import type { Mocked } from "@suites/unit";
+import { DatabaseError } from "sequelize";
 import type { Transaction } from "sequelize";
 import type { Sequelize } from "sequelize-typescript";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MockInstance } from "vitest";
 
+import { ConcurrentUpdateException } from "../../domain/exceptions/concurrent-update.exception";
 import { MockDatabaseTransactions } from "../database-transactions.mock";
 import { SequelizeDatabaseTransactions } from "./sequelize-database-transactions";
-import { SequelizeDatabaseTransactionsFactory } from "./sequelize-database-transactions-factory";
+import {
+    SequelizeDatabaseTransactionsFactory,
+    TRANSACTION_MAX_ATTEMPTS
+} from "./sequelize-database-transactions-factory";
 import { toSequelizeTransaction } from "./to-sequelize-transaction";
 
 interface FakeTransaction {
     afterCommit: ReturnType<typeof vi.fn<(hook: () => unknown) => void>>;
     commit: ReturnType<typeof vi.fn<() => Promise<void>>>;
     rollback: ReturnType<typeof vi.fn<() => Promise<void>>>;
+}
+
+interface RetryWait {
+    waitBeforeRetry: (attempt: number) => Promise<void>;
 }
 
 /**
@@ -27,6 +37,13 @@ function createFakeTransaction(): FakeTransaction {
         commit: vi.fn<() => Promise<void>>(async () => Promise.resolve()),
         rollback: vi.fn<() => Promise<void>>(async () => Promise.resolve())
     };
+}
+
+/** A Sequelize error wrapping a MySQL deadlock (1213) or lock wait timeout (1205). */
+function deadlock(errno = 1213): DatabaseError {
+    return new DatabaseError(
+        Object.assign(new Error("Deadlock found when trying to get lock"), { errno, sql: "UPDATE" })
+    );
 }
 
 describe("SequelizeDatabaseTransactionsFactory", () => {
@@ -134,6 +151,94 @@ describe("SequelizeDatabaseTransactionsFactory", () => {
         expect(logError).toHaveBeenCalledTimes(2);
 
         logError.mockRestore();
+    });
+
+    it("rolls back without masking the original error when the rollback fails", async () => {
+        expect.hasAssertions();
+
+        const failure = new Error("boom");
+        fake.rollback.mockRejectedValue(new Error("Transaction cannot be rolled back"));
+
+        await expect(factory.spawn(async () => Promise.reject(failure))).rejects.toBe(failure);
+    });
+
+    describe("lock conflicts", () => {
+        let wait: MockInstance<RetryWait["waitBeforeRetry"]>;
+
+        beforeEach(() => {
+            wait = vi
+                .spyOn(SequelizeDatabaseTransactionsFactory.prototype as unknown as RetryWait, "waitBeforeRetry")
+                .mockResolvedValue();
+        });
+
+        afterEach(() => {
+            wait.mockRestore();
+        });
+
+        it("runs the unit of work again after a deadlock, dropping the callbacks of the failed attempt", async () => {
+            expect.hasAssertions();
+
+            const callbacks: string[] = [];
+            const outcome = vi
+                .fn<() => Promise<string>>()
+                .mockRejectedValueOnce(deadlock())
+                .mockResolvedValueOnce("done");
+            let attempt = 0;
+
+            await expect(
+                factory.spawn(async (transaction) => {
+                    attempt++;
+                    const current = attempt;
+                    transaction.afterCommit(() => {
+                        callbacks.push(`attempt ${current}`);
+                    });
+                    return outcome();
+                })
+            ).resolves.toBe("done");
+            expect(callbacks).toStrictEqual(["attempt 2"]);
+            expect(sequelize.transaction).toHaveBeenCalledTimes(2);
+            expect(fake.rollback).toHaveBeenCalledTimes(1);
+        });
+
+        it("retries a deadlock raised by the commit", async () => {
+            expect.hasAssertions();
+
+            fake.commit.mockRejectedValueOnce(deadlock());
+
+            await expect(factory.spawn(async () => Promise.resolve("done"))).resolves.toBe("done");
+            expect(fake.commit).toHaveBeenCalledTimes(2);
+        });
+
+        it("answers CONCURRENT_UPDATE once every attempt lost a lock conflict", async () => {
+            expect.hasAssertions();
+
+            vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+            const work = vi.fn<() => Promise<void>>(async () => Promise.reject(deadlock(1205)));
+
+            await expect(factory.spawn(work)).rejects.toThrow(ConcurrentUpdateException);
+            expect(work).toHaveBeenCalledTimes(TRANSACTION_MAX_ATTEMPTS);
+            expect(wait).toHaveBeenCalledTimes(TRANSACTION_MAX_ATTEMPTS - 1);
+        });
+
+        it("does not retry other errors", async () => {
+            expect.hasAssertions();
+
+            const work = vi.fn<() => Promise<void>>(async () => Promise.reject(new Error("boom")));
+
+            await expect(factory.spawn(work)).rejects.toThrow("boom");
+            expect(work).toHaveBeenCalledTimes(1);
+        });
+
+        it("does not retry work joining an outer transaction: the outer unit of work retries as a whole", async () => {
+            expect.hasAssertions();
+
+            const work = vi.fn<() => Promise<void>>(async () => Promise.reject(deadlock()));
+
+            await expect(factory.spawn(work, { transaction: new MockDatabaseTransactions() })).rejects.toMatchObject({
+                parent: { errno: 1213 }
+            });
+            expect(work).toHaveBeenCalledTimes(1);
+        });
     });
 
     it("joins the transaction given by the caller", async () => {

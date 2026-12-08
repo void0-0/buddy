@@ -1,5 +1,6 @@
 import { DataTypes } from "sequelize";
 
+import { commonColumns } from "./common-columns";
 import type { Migration } from "./migration";
 import { addNameKeyColumn } from "./name-key-column";
 import { TABLE_OPTIONS } from "./table-options";
@@ -13,17 +14,14 @@ export const createParticipants: Migration = {
         await context.createTable(
             "participants",
             {
-                created_at: { allowNull: false, type: DataTypes.DATE(3) },
-                deleted_at: { allowNull: true, type: DataTypes.DATE(3) },
+                ...commonColumns(),
                 household_id: {
                     allowNull: false,
                     references: { key: "id", model: "households" },
                     type: DataTypes.UUID
                 },
-                id: { allowNull: false, primaryKey: true, type: DataTypes.UUID },
                 name: { allowNull: false, type: DataTypes.STRING(120) },
-                sort_order: { allowNull: false, type: DataTypes.INTEGER.UNSIGNED },
-                updated_at: { allowNull: false, type: DataTypes.DATE(3) }
+                sort_order: { allowNull: false, type: DataTypes.INTEGER.UNSIGNED }
             },
             TABLE_OPTIONS
         );

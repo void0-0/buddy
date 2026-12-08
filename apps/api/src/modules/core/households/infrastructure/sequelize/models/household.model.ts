@@ -1,16 +1,11 @@
 import { DataTypes } from "sequelize";
-import { Column, Model, PrimaryKey, Table } from "sequelize-typescript";
+import { Column } from "sequelize-typescript";
 
-/** `households` table: snake_case columns, soft-deleted (`deleted_at`). */
-@Table({ paranoid: true, tableName: "households", underscored: true })
-export class SequelizeHousehold extends Model {
-    @Column({ allowNull: true, type: DataTypes.DATE(3) })
-    declare public archivedAt: Date | null;
+import { CommonColumnsModel, CommonTable } from "../../../../../../common/persistence/sequelize/common-columns.model";
 
-    @PrimaryKey
-    @Column({ type: DataTypes.UUID })
-    declare public id: string;
-
+/** `households` table. `archived_at` (a common column) marks an archived household. */
+@CommonTable({ tableName: "households" })
+export class SequelizeHousehold extends CommonColumnsModel {
     @Column({ allowNull: false, type: DataTypes.STRING(120) })
     declare public name: string;
 }

@@ -39,7 +39,12 @@ A Bun + Turborepo monorepo (`workspaces: apps/*, packages/*`).
     - `household-context/`: `HouseholdContextGuard`, `@CurrentHousehold()`, `HouseholdContext` and the
       `HouseholdContextResolver` / `HouseholdDeletionCascade` ports every household-scoped module uses;
     - `persistence/` also holds `RepositoryOptions` and `RowLock` (`FOR SHARE` / `FOR UPDATE` reads);
-    - `transactions/`: `DatabaseTransactionsFactory.spawn(work, { transaction? })` port and its Sequelize adapter;
+    - `transactions/`: `DatabaseTransactionsFactory.spawn(work, { transaction? })` port and its Sequelize adapter,
+      which runs a top-level unit of work again (up to 3 attempts, jittered backoff) when it loses a MySQL lock
+      conflict (deadlock 1213, lock wait timeout 1205), then answers 409 `CONCURRENT_UPDATE`
+      (`ConcurrentUpdateException`); work joining an outer transaction is not retried on its own. **A unit of work
+      passed to `spawn` must be re-runnable**: no side effect outside the transaction except through `afterCommit`
+      (callbacks of a failed attempt are dropped). A failed rollback never masks the original error;
       `transaction.afterCommit(callback)` for side effects of committed changes (run only after a successful
       COMMIT, each in its own try/catch: a failing callback is logged, never rethrown); `toSequelizeTransaction(t)`
       in repositories; `*.mock.ts` doubles for specs;
@@ -225,16 +230,28 @@ The UI must feel simple, inviting and easy to use, on a professional base.
   always; `DomainErrorKind.NotFound` / `Conflict` / `RuleViolation` add 404, 409 and the domain 422), so the error
   models reach the generated client. When `packages/api-client` is generated, set `ignoreUnusedModels: false` in
   the `ng-openapi-gen` config as a safety net.
+- **Five common columns on every table, without exception**: `id` (UUID v7 primary key, from `IdGenerator`),
+  `archived_at`, `created_at`, `updated_at`, `deleted_at` (all `DATETIME(3)`). Migrations spread `commonColumns()`
+  (`migrations/common-columns.ts`) into every `createTable`; models extend `CommonColumnsModel` and are declared with
+  `@CommonTable({ tableName })` (`common/persistence/sequelize/`), which sets `underscored` and `paranoid`.
+  `src/database/common-columns.spec.ts` fails when a migration or a `*.model.ts` lacks one. `archived_at` only has a
+  behaviour where the domain defines one (households, later budget months); elsewhere it stays null, and domain
+  classes and API responses carry it only where it is used.
 - **Database columns are snake_case** (`household_id`, `archived_at`, `sort_order`, `created_at`, `deleted_at`...),
-  TypeScript attributes camelCase: every model sets `underscored: true` and migrations write the snake_case names.
-  Tables are created with `TABLE_OPTIONS` (`utf8mb4`, `utf8mb4_0900_ai_ci`) and timestamps are `DATETIME(3)`.
+  TypeScript attributes camelCase (`underscored: true`); migrations write the snake_case names. Tables are created
+  with `TABLE_OPTIONS` (`utf8mb4`, `utf8mb4_0900_ai_ci`).
 - **Soft delete, for every resource.** A deleted resource keeps its row with `deleted_at` set and disappears from
   every read: models set `paranoid: true` and repositories expose `softDelete...`, never a hard delete. Deleting a
   resource soft-deletes its sub-resources in the same transaction. For households, each household-scoped module
   registers a handler with `HouseholdDeletionCascade` in `onModuleInit` that soft-deletes its rows of the household
   (participants and accounts do; incomes, expenses, template and budget months must too). Deleting a household
   publishes its `deleted` event to the `app` room and to the household's room; children publish no event.
-  (A settings key set to `null` deletes its row: it is a layer value, not a resource.)
+  Settings too: a key set to `null` soft-deletes its row, and setting it again inserts a new row (the generated
+  `active_scope` column keeps (scope, key) unique among live rows). A settings PUT reads only the target scope's
+  rows `FOR UPDATE`; the deadlocks two inserts into an empty scope can still hit are retried by `spawn`, and a
+  conflict that outlasts the retries, or a duplicate in `settings_active_scope_key`, answers 409
+  `SETTING_CONCURRENT_UPDATE`. Repositories map a `UniqueConstraintError` to a domain error only for their own
+  index (`isUniqueIndexViolation`), and rethrow anything else.
 - **Unique names within a household** (participants, accounts): case-insensitive, soft-deleted rows ignored. The
   database enforces it with the generated `name_key` column (`IF(deleted_at IS NULL, LOWER(name), NULL)`) and a
   unique index on (`household_id`, `name_key`) (`addNameKeyColumn` in `migrations/`); the service checks it first
@@ -242,7 +259,8 @@ The UI must feel simple, inviting and easy to use, on a professional base.
 - Migrations are TypeScript files in `apps/api/src/database/migrations/`, named `<yyyyMMddHHmm>-<description>.ts`,
   exporting a `Migration` whose `name` is the file name. They are not discovered by a glob: append each one to
   `MIGRATIONS` in `migrations/index.ts` (a spec checks names and order). Applied names are stored in
-  `schema_migrations`; never edit or rename an applied migration.
+  `schema_migrations`. Until the first release (no deployed database), existing migrations may be edited in place;
+  from the first release on, never edit or rename an applied migration: add a new one.
 - `generate:openapi` boots `AppModule` in NestJS preview mode (no provider is instantiated). Keep everything the
   document needs in decorators and DTO classes, not in provider constructors. `apps/api/turbo.json` overrides its
   cached outputs (`openapi.json`, `dist/**`) so a cache hit never restores `apps/api/src`.

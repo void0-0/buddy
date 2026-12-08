@@ -2,9 +2,10 @@ import type { EntityId } from "@buddy/contracts";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/sequelize";
 import { isDefined, isPropertyDefined } from "@recursyve/nice-ts-utils";
-import { col, fn, Op, UniqueConstraintError, where } from "sequelize";
+import { col, fn, Op, where } from "sequelize";
 
 import type { RepositoryOptions } from "../../../../../../common/persistence/repository-options";
+import { isUniqueIndexViolation } from "../../../../../../common/persistence/sequelize/is-unique-index-violation";
 import { toSequelizeTransaction } from "../../../../../../common/transactions/sequelize/to-sequelize-transaction";
 import { AccountRepository } from "../../../application/repositories/account.repository";
 import type { CreateAccountRepositoryAttributes } from "../../../application/repositories/attributes/create-account.repository-attributes";
@@ -102,7 +103,10 @@ export class SequelizeAccountRepository extends AccountRepository {
     }
 }
 
+/** Unique index keeping names unique within a household (migration helper `addNameKeyColumn`). */
+const NAME_KEY_INDEX = "accounts_household_id_name_key";
+
 /** The unique `name_key` index refused the name (a concurrent write took it): a domain conflict. */
 function toNameAlreadyUsed(error: unknown): unknown {
-    return error instanceof UniqueConstraintError ? new AccountNameAlreadyUsedException() : error;
+    return isUniqueIndexViolation(error, NAME_KEY_INDEX) ? new AccountNameAlreadyUsedException() : error;
 }
