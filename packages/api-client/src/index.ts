@@ -10,6 +10,7 @@ export { Api } from './api';
 export type { AccountDto } from './models/account-dto';
 export type { AccountInUseResponseDto } from './models/account-in-use-response-dto';
 export type { AmountNotRoundedResponseDto } from './models/amount-not-rounded-response-dto';
+export type { AppConfigResponseDto } from './models/app-config-response-dto';
 export type { AutoBalanceDto } from './models/auto-balance-dto';
 export type { AutoBalanceProposalDto } from './models/auto-balance-proposal-dto';
 export type { BudgetMonthDetailDto } from './models/budget-month-detail-dto';
@@ -49,6 +50,8 @@ export type { VariableExpenseDto } from './models/variable-expense-dto';
 
 export type { GetHealth$Params as GetHealth$Params } from './fn/health/get-health';
 export { getHealth as getHealth } from './fn/health/get-health';
+export type { GetAppConfig$Params as GetAppConfig$Params } from './fn/app-config/get-app-config';
+export { getAppConfig as getAppConfig } from './fn/app-config/get-app-config';
 export type { ListHouseholds$Params as ListHouseholds$Params } from './fn/households/list-households';
 export { listHouseholds as listHouseholds } from './fn/households/list-households';
 export type { CreateHousehold$Params as CreateHousehold$Params } from './fn/households/create-household';

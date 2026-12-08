@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Buddy</title>
+        <base href="/" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" type="image/svg+xml" href="budou/favicon.svg" />
+        <link rel="icon" type="image/png" sizes="192x192" href="budou/icon-192.png" />
+        <link rel="apple-touch-icon" href="budou/icon-192.png" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <script>
+            // Applies the dark class before the app boots, so a dark page never flashes light (ThemeService takes over).
+            (function () {
+                try {
+                    var mode = localStorage.getItem("buddy.theme.mode");
+                    var dark =
+                        mode === "dark" || (mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+                    document.documentElement.classList.toggle("dark", dark);
+                } catch (error) {
+                    // Storage is unavailable: the app applies the system mode once it starts.
+                }
+            })();
+        </script>
+    </head>
+    <body>
+        <buddy-root></buddy-root>
+    </body>
+</html>

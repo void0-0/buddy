@@ -1,0 +1,29 @@
+<button
+    hlmBtn
+    variant="ghost"
+    size="icon"
+    [hlmDropdownMenuTrigger]="modeMenu"
+    align="end"
+    [attr.aria-label]="('preferences.mode.label' | transloco) + ': ' + (current()?.labelKey ?? '' | transloco)"
+    data-testid="theme-mode-trigger"
+>
+    <ng-icon [name]="current()?.icon ?? 'lucideMonitor'" />
+</button>
+<ng-template #modeMenu>
+    <hlm-dropdown-menu class="w-44">
+        <hlm-dropdown-menu-label>{{ "preferences.mode.label" | transloco }}</hlm-dropdown-menu-label>
+        @for (option of options; track option.mode) {
+            <button
+                hlmDropdownMenuRadio
+                [checked]="theme.mode() === option.mode"
+                [keepOpen]="false"
+                (triggered)="theme.setMode(option.mode)"
+                [attr.data-testid]="'theme-mode-' + option.mode"
+            >
+                <ng-icon [name]="option.icon" />
+                {{ option.labelKey | transloco }}
+                <hlm-dropdown-menu-radio-indicator />
+            </button>
+        }
+    </hlm-dropdown-menu>
+</ng-template>

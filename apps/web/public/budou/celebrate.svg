@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Budou">
+    <g class="budou-confetti">
+        <g class="budou-confetto"><rect x="14" y="16" width="9" height="4" rx="1" transform="rotate(-25 17 17)" fill="var(--tertiary, oklch(0.60 0.16 325))" /></g>
+        <g class="budou-confetto"><rect x="104" y="12" width="9" height="4" rx="1" transform="rotate(30 107 13)" fill="var(--secondary, oklch(0.62 0.11 215))" /></g>
+        <g class="budou-confetto"><rect x="24" y="44" width="8" height="4" rx="1" transform="rotate(40 26 45)" fill="var(--secondary, oklch(0.62 0.11 215))" /></g>
+        <g class="budou-confetto"><rect x="100" y="40" width="8" height="4" rx="1" transform="rotate(-35 102 41)" fill="var(--tertiary, oklch(0.60 0.16 325))" /></g>
+        <g class="budou-confetto"><circle cx="62" cy="6" r="3" fill="var(--tertiary, oklch(0.60 0.16 325))" /></g>
+        <g class="budou-confetto"><circle cx="84" cy="22" r="2.6" fill="var(--secondary, oklch(0.62 0.11 215))" /></g>
+        <g class="budou-confetto"><circle cx="40" cy="22" r="2.6" fill="var(--secondary, oklch(0.62 0.11 215))" /></g>
+    </g>
+    <g class="budou-coins">
+        <ellipse cx="64" cy="122" rx="34" ry="5" fill="var(--primary, oklch(0.50 0.17 275))" />
+        <ellipse cx="64" cy="116" rx="30" ry="5" fill="var(--primary, oklch(0.50 0.17 275))" />
+        <ellipse cx="64" cy="115" rx="30" ry="4" fill="none" stroke="var(--primary-foreground, oklch(0.99 0.005 275))" stroke-width="1" opacity="0.6" />
+        <ellipse cx="64" cy="110" rx="26" ry="5" fill="var(--primary, oklch(0.50 0.17 275))" />
+        <ellipse cx="64" cy="109" rx="26" ry="4" fill="none" stroke="var(--primary-foreground, oklch(0.99 0.005 275))" stroke-width="1" opacity="0.6" />
+    </g>
+    <g class="budou-arms">
+        <g class="budou-arm"><ellipse cx="18" cy="36" rx="7" ry="15" transform="rotate(-28 18 36)" fill="var(--budou-fur, oklch(0.76 0.06 60))" /></g>
+        <g class="budou-arm"><ellipse cx="110" cy="36" rx="7" ry="15" transform="rotate(28 110 36)" fill="var(--budou-fur, oklch(0.76 0.06 60))" /></g>
+    </g>
+    <g transform="translate(0 -8)">
+        <g class="budou-ears">
+            <circle cx="30" cy="30" r="11" fill="var(--budou-fur, oklch(0.76 0.06 60))" />
+            <circle cx="98" cy="30" r="11" fill="var(--budou-fur, oklch(0.76 0.06 60))" />
+            <circle cx="30" cy="30" r="6" fill="var(--tertiary, oklch(0.60 0.16 325))" opacity="0.45" />
+            <circle cx="98" cy="30" r="6" fill="var(--tertiary, oklch(0.60 0.16 325))" opacity="0.45" />
+        </g>
+        <circle class="budou-body" cx="64" cy="68" r="44" fill="var(--budou-fur, oklch(0.76 0.06 60))" />
+        <ellipse cx="64" cy="88" rx="28" ry="22" fill="var(--budou-belly, oklch(0.95 0.03 85))" />
+        <path d="M25 78 Q64 95 103 78 L101 87 Q64 104 27 87 Z" fill="var(--primary, oklch(0.50 0.17 275))" />
+        <path d="M61 92 L57 104 L66 103 L68 92 Z" fill="var(--primary, oklch(0.50 0.17 275))" />
+        <circle cx="64" cy="91" r="4.5" fill="var(--primary, oklch(0.50 0.17 275))" />
+        <path d="M40 58 Q47 50 54 58" fill="none" stroke="var(--budou-ink, oklch(0.22 0.02 50))" stroke-width="3" stroke-linecap="round" />
+        <path d="M74 58 Q81 50 88 58" fill="none" stroke="var(--budou-ink, oklch(0.22 0.02 50))" stroke-width="3" stroke-linecap="round" />
+        <ellipse cx="34" cy="72" rx="9" ry="6" fill="var(--tertiary, oklch(0.60 0.16 325))" opacity="0.55" />
+        <ellipse cx="94" cy="72" rx="9" ry="6" fill="var(--tertiary, oklch(0.60 0.16 325))" opacity="0.55" />
+        <ellipse cx="64" cy="66" rx="3" ry="2.2" fill="var(--tertiary, oklch(0.60 0.16 325))" />
+        <path d="M56 71 Q60 79 64 72 Q68 79 72 71" fill="none" stroke="var(--budou-ink, oklch(0.22 0.02 50))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+</svg>

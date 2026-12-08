@@ -1,0 +1,139 @@
+{
+    "app": {
+        "home": "Accueil de Buddy",
+        "name": "Buddy"
+    },
+    "common": {
+        "close": "Fermer"
+    },
+    "errors": {
+        "domain": {
+            "ACCOUNT_IN_USE": "Ce compte reçoit encore de l'argent d'une dépense. Choisissez d'abord un autre compte pour cette dépense.",
+            "AMOUNT_NOT_ROUNDED": "Ce montant ne respecte pas la règle d'arrondi de votre budget.",
+            "BUDGET_MONTH_ARCHIVED": "Ce mois est archivé et ne peut plus changer.",
+            "BUDGET_MONTH_ARCHIVE_CONFIRMATION_REQUIRED": "Cocher cette dernière ligne figera le mois. Veuillez confirmer.",
+            "BUDGET_MONTH_HAS_PAID_LINES": "Ce mois a déjà des lignes payées : il ne peut plus être régénéré.",
+            "BUDGET_MONTH_TOO_FAR": "Seuls les mois passés, le mois courant et le mois suivant peuvent être générés.",
+            "CONCURRENT_UPDATE": "Quelqu'un d'autre modifiait la même chose. Veuillez réessayer.",
+            "HOUSEHOLD_ARCHIVED": "Ce foyer est archivé : il est en lecture seule.",
+            "HOUSEHOLD_SETUP_REQUIRED": "Créez votre premier foyer pour commencer.",
+            "LAST_ACTIVE_HOUSEHOLD": "Vous devez garder au moins un foyer actif.",
+            "NAME_ALREADY_USED": "Ce nom est déjà utilisé dans ce foyer.",
+            "NOT_FOUND": "Nous n'avons pas trouvé ce que vous cherchez. Il a peut-être été supprimé.",
+            "SETTING_CONCURRENT_UPDATE": "Ce réglage a été modifié en même temps ailleurs. Rechargez et réessayez.",
+            "SORT_ORDER_OUT_OF_RANGE": "Cette liste ne peut plus s'allonger à la fin.",
+            "TEMPLATE_CONTRIBUTION_NEGATIVE": "Une contribution ne peut pas être négative.",
+            "TEMPLATE_DUPLICATE_CONTRIBUTION": "Une paye est utilisée deux fois pour la même dépense.",
+            "TEMPLATE_DUPLICATE_LINE": "Une dépense apparaît deux fois dans le template.",
+            "TEMPLATE_DUPLICATE_SHARE": "Un participant a deux parts pour la même dépense.",
+            "TEMPLATE_INVALID": "Le template a besoin de quelques corrections avant de générer ce mois.",
+            "TEMPLATE_LINE_SHARES_MISMATCH": "Les parts ne totalisent pas le montant de la dépense.",
+            "TEMPLATE_MISSING_LINE": "Une dépense manque dans le template.",
+            "TEMPLATE_PAYCHECK_OVERALLOCATED": "On prend plus sur une paye que ce qu'elle rapporte.",
+            "TEMPLATE_SHARE_CONTRIBUTIONS_MISMATCH": "Les contributions d'un participant ne totalisent pas sa part.",
+            "TEMPLATE_UNKNOWN_EXPENSE": "Le template fait référence à une dépense qui n'existe plus.",
+            "TEMPLATE_UNKNOWN_EXPENSE_ACCOUNT": "Une dépense fait référence à un compte qui n'existe plus.",
+            "TEMPLATE_UNKNOWN_INCOME": "Le template fait référence à un revenu qui n'existe plus.",
+            "TEMPLATE_UNKNOWN_INCOME_PARTICIPANT": "Un revenu fait référence à un participant qui n'existe plus.",
+            "TEMPLATE_UNKNOWN_OCCURRENCE": "Le template utilise une paye que ce revenu n'a pas.",
+            "TEMPLATE_UNKNOWN_PARTICIPANT": "Le template fait référence à un participant qui n'existe plus.",
+            "TEMPLATE_UPDATE_INVALID": "Le template a changé entre-temps. Rechargez-le et réessayez.",
+            "TEMPLATE_VERSION_CONFLICT": "Le template a été modifié dans une autre session. Rechargez-le pour voir la dernière version.",
+            "UNKNOWN_ACCOUNT": "Ce compte n'existe plus dans ce foyer.",
+            "UNKNOWN_PARTICIPANT": "Ce participant n'existe plus dans ce foyer."
+        },
+        "network": "Impossible de joindre Buddy pour le moment. Vérifiez votre connexion et réessayez.",
+        "unknown": "Une erreur s'est produite. Veuillez réessayer.",
+        "validation": "Certaines informations ne sont pas valides. Vérifiez les champs signalés."
+    },
+    "household": {
+        "archived": {
+            "message": "{{ name }} est archivé : il est en lecture seule.",
+            "switch": "Changer de foyer",
+            "unarchive": "Désarchiver"
+        },
+        "currentDeleted": "Votre foyer a été supprimé dans une autre session. Voici un autre foyer.",
+        "selector": {
+            "label": "Foyer",
+            "none": "Aucun foyer"
+        }
+    },
+    "modules": {
+        "monthlyBudget": {
+            "name": "Budget mensuel",
+            "pages": {
+                "expenses": "Dépenses",
+                "incomes": "Revenus",
+                "months": "Mois",
+                "settings": "Réglages",
+                "template": "Template"
+            }
+        }
+    },
+    "nav": {
+        "accounts": "Comptes",
+        "closeMenu": "Fermer le menu",
+        "households": "Foyers",
+        "menu": "Menu",
+        "modules": "Modules",
+        "openMenu": "Ouvrir le menu",
+        "participants": "Participants",
+        "settings": "Réglages",
+        "skipToContent": "Aller au contenu"
+    },
+    "placeholder": {
+        "description": "Budou prépare cette page. Elle arrive très bientôt!",
+        "title": "Presque prêt"
+    },
+    "preferences": {
+        "language": {
+            "label": "Langue",
+            "names": {
+                "en": "English",
+                "fr": "Français"
+            }
+        },
+        "mode": {
+            "dark": "Sombre",
+            "label": "Apparence",
+            "light": "Clair",
+            "system": "Système"
+        }
+    },
+    "realtime": {
+        "updatedElsewhere": "Mis à jour depuis une autre session"
+    },
+    "setup": {
+        "created": {
+            "addParticipants": "Ajouter les participants",
+            "later": "Plus tard",
+            "next": "Ensuite, ajoutez les personnes qui partagent ce budget. Vous pouvez aussi le faire plus tard.",
+            "title": "{{ name }} est prêt!"
+        },
+        "name": {
+            "hint": "Vous pourrez le renommer en tout temps.",
+            "label": "Nom du foyer",
+            "placeholder": "p. ex. Notre maison",
+            "submit": "Créer mon foyer"
+        },
+        "subtitle": "Configurons votre foyer. Ça ne prend qu'un instant.",
+        "title": "Bienvenue dans Buddy"
+    },
+    "unavailable": {
+        "description": "Buddy n’arrive pas à joindre son serveur pour le moment. Vérifiez qu’il fonctionne, puis réessayez.",
+        "retry": "Réessayer",
+        "title": "Budou ne trouve pas le serveur"
+    },
+    "validation": {
+        "divisor": "Doit être un multiple de {{ limit }}.",
+        "exactLength": "Doit contenir exactement {{ limit }} caractères.",
+        "integer": "Doit être un nombre entier.",
+        "invalid": "Cette valeur n'est pas valide.",
+        "max": "Doit être au plus {{ limit }}.",
+        "maxLength": "Doit contenir au plus {{ limit }} caractères.",
+        "min": "Doit être au moins {{ limit }}.",
+        "minLength": "Doit contenir au moins {{ limit }} caractères.",
+        "pattern": "Ce format n'est pas valide.",
+        "required": "Ce champ est obligatoire."
+    }
+}

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Budou">
+    <g class="budou-ears">
+        <circle cx="30" cy="30" r="11" fill="var(--budou-fur, oklch(0.76 0.06 60))" />
+        <circle cx="98" cy="30" r="11" fill="var(--budou-fur, oklch(0.76 0.06 60))" />
+        <circle cx="30" cy="30" r="6" fill="var(--tertiary, oklch(0.60 0.16 325))" opacity="0.45" />
+        <circle cx="98" cy="30" r="6" fill="var(--tertiary, oklch(0.60 0.16 325))" opacity="0.45" />
+    </g>
+    <ellipse cx="46" cy="116" rx="10" ry="5" fill="var(--budou-fur-shade, oklch(0.66 0.06 55))" />
+    <ellipse cx="82" cy="116" rx="10" ry="5" fill="var(--budou-fur-shade, oklch(0.66 0.06 55))" />
+    <circle class="budou-body" cx="64" cy="68" r="46" fill="var(--budou-fur, oklch(0.76 0.06 60))" />
+    <ellipse cx="64" cy="88" rx="28" ry="22" fill="var(--budou-belly, oklch(0.95 0.03 85))" />
+    <g class="budou-scarf">
+        <path d="M23 78 Q64 96 105 78 L103 87 Q64 105 25 87 Z" fill="var(--primary, oklch(0.50 0.17 275))" />
+        <path d="M88 88 L96 104 L86 103 L82 90 Z" fill="var(--primary, oklch(0.50 0.17 275))" />
+        <circle cx="86" cy="88" r="4.5" fill="var(--primary, oklch(0.50 0.17 275))" />
+    </g>
+    <g class="budou-eyes">
+        <circle cx="49" cy="64" r="7.5" fill="var(--budou-ink, oklch(0.22 0.02 50))" />
+        <circle cx="79" cy="64" r="7.5" fill="var(--budou-ink, oklch(0.22 0.02 50))" />
+        <circle cx="51" cy="66" r="2.4" fill="var(--budou-shine, oklch(0.99 0 0))" />
+        <circle cx="81" cy="66" r="2.4" fill="var(--budou-shine, oklch(0.99 0 0))" />
+        <circle cx="47" cy="61" r="1.1" fill="var(--budou-shine, oklch(0.99 0 0))" />
+        <circle cx="77" cy="61" r="1.1" fill="var(--budou-shine, oklch(0.99 0 0))" />
+        <path d="M40 57 Q49 53 58 57" fill="none" stroke="var(--budou-fur-shade, oklch(0.66 0.06 55))" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M70 57 Q79 53 88 57" fill="none" stroke="var(--budou-fur-shade, oklch(0.66 0.06 55))" stroke-width="2.4" stroke-linecap="round" />
+    </g>
+    <ellipse cx="38" cy="74" rx="6" ry="3.5" fill="var(--tertiary, oklch(0.60 0.16 325))" opacity="0.35" />
+    <ellipse cx="90" cy="74" rx="6" ry="3.5" fill="var(--tertiary, oklch(0.60 0.16 325))" opacity="0.35" />
+    <ellipse cx="64" cy="70" rx="2.6" ry="2" fill="var(--tertiary, oklch(0.60 0.16 325))" />
+    <path d="M60 76 Q64 74 68 76" fill="none" stroke="var(--budou-ink, oklch(0.22 0.02 50))" stroke-width="2" stroke-linecap="round" />
+    <g class="budou-seed">
+        <path d="M64 100 C57 105 57 115 64 122 C71 115 71 105 64 100 Z" fill="var(--budou-fur-shade, oklch(0.66 0.06 55))" stroke="var(--budou-ink, oklch(0.22 0.02 50))" stroke-width="1.4" />
+        <path d="M64 104 L64 118" stroke="var(--budou-belly, oklch(0.95 0.03 85))" stroke-width="2" stroke-linecap="round" />
+    </g>
+</svg>

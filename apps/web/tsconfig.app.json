@@ -1,0 +1,10 @@
+{
+    "$schema": "https://json.schemastore.org/tsconfig",
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "customConditions": [],
+        "outDir": "./out-tsc/app"
+    },
+    "include": ["src/**/*.ts", "libs/**/*.ts"],
+    "exclude": ["src/**/*.spec.ts", "libs/**/*.spec.ts"]
+}

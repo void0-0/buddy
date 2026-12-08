@@ -1,0 +1,110 @@
+<a
+    href="#main"
+    (click)="skipToContent($event)"
+    class="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+>
+    {{ "nav.skipToContent" | transloco }}
+</a>
+<header class="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
+    <div class="mx-auto flex h-16 max-w-5xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
+        <a
+            routerLink="/"
+            class="flex shrink-0 items-center gap-2 rounded-full"
+            [attr.aria-label]="'app.home' | transloco"
+        >
+            <buddy-budou-mark class="size-9" />
+            <span class="hidden text-lg font-semibold tracking-tight sm:inline">{{ "app.name" | transloco }}</span>
+        </a>
+
+        <buddy-household-selector class="min-w-0" />
+
+        @if (modules.length > 1) {
+            <nav class="hidden items-center gap-1 md:flex" [attr.aria-label]="'nav.modules' | transloco">
+                @for (module of modules; track module.id) {
+                    <a
+                        hlmBtn
+                        variant="ghost"
+                        class="rounded-full text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
+                        [routerLink]="'/' + module.route"
+                        routerLinkActive="is-active"
+                        ariaCurrentWhenActive="page"
+                    >
+                        <ng-icon [svg]="module.icon" />
+                        {{ module.labelKey | transloco }}
+                    </a>
+                }
+            </nav>
+        }
+
+        <div class="ml-auto hidden items-center gap-1 md:flex">
+            <buddy-language-menu />
+            <buddy-theme-mode-menu />
+            <a
+                hlmBtn
+                variant="ghost"
+                size="icon"
+                routerLink="/settings"
+                routerLinkActive="is-active"
+                ariaCurrentWhenActive="page"
+                class="aria-[current=page]:bg-accent"
+                [attr.aria-label]="'nav.settings' | transloco"
+            >
+                <ng-icon name="lucideSettings" />
+            </a>
+        </div>
+
+        <hlm-sheet side="right" class="ml-auto md:hidden">
+            <button hlmSheetTrigger hlmBtn variant="ghost" size="icon" [attr.aria-label]="'nav.openMenu' | transloco">
+                <ng-icon name="lucideMenu" />
+            </button>
+            <hlm-sheet-content *hlmSheetPortal="let ctx" class="gap-6 p-6" [closeLabel]="'nav.closeMenu' | transloco">
+                <div class="flex items-center gap-2">
+                    <buddy-budou-mark class="size-8" />
+                    <h2 hlmSheetTitle class="text-lg font-semibold">{{ "nav.menu" | transloco }}</h2>
+                </div>
+                <nav class="flex flex-col gap-1" [attr.aria-label]="'nav.modules' | transloco">
+                    @for (module of modules; track module.id) {
+                        <a
+                            hlmBtn
+                            variant="ghost"
+                            class="justify-start aria-[current=page]:bg-accent"
+                            [routerLink]="'/' + module.route"
+                            routerLinkActive="is-active"
+                            ariaCurrentWhenActive="page"
+                            (click)="ctx.close()"
+                        >
+                            <ng-icon [svg]="module.icon" />
+                            {{ module.labelKey | transloco }}
+                        </a>
+                    }
+                    <a hlmBtn variant="ghost" class="justify-start" routerLink="/participants" (click)="ctx.close()">
+                        <ng-icon name="lucideUsers" />
+                        {{ "nav.participants" | transloco }}
+                    </a>
+                    <a hlmBtn variant="ghost" class="justify-start" routerLink="/accounts" (click)="ctx.close()">
+                        <ng-icon name="lucideLandmark" />
+                        {{ "nav.accounts" | transloco }}
+                    </a>
+                    <a hlmBtn variant="ghost" class="justify-start" routerLink="/households" (click)="ctx.close()">
+                        <ng-icon name="lucideSettings2" />
+                        {{ "nav.households" | transloco }}
+                    </a>
+                    <a hlmBtn variant="ghost" class="justify-start" routerLink="/settings" (click)="ctx.close()">
+                        <ng-icon name="lucideSettings" />
+                        {{ "nav.settings" | transloco }}
+                    </a>
+                </nav>
+                <hlm-separator />
+                <buddy-preferences-panel />
+            </hlm-sheet-content>
+        </hlm-sheet>
+    </div>
+</header>
+
+<buddy-banner-outlet />
+
+<main #main id="main" class="mx-auto w-full max-w-5xl flex-1 px-4 py-6 outline-none sm:px-6 sm:py-10" tabindex="-1">
+    <router-outlet />
+</main>
+
+<hlm-toaster position="bottom-center" [theme]="theme.colorScheme()" />

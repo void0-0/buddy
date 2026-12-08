@@ -1,0 +1,39 @@
+<div class="flex flex-col gap-2" role="group" [attr.aria-label]="'preferences.language.label' | transloco">
+    <span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        {{ "preferences.language.label" | transloco }}
+    </span>
+    <div class="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+        @for (language of languages; track language) {
+            <button
+                hlmBtn
+                size="sm"
+                [variant]="languageService.language() === language ? 'outline' : 'ghost'"
+                [attr.aria-pressed]="languageService.language() === language"
+                [attr.lang]="language"
+                (click)="languageService.setLanguage(language)"
+            >
+                {{ "preferences.language.names." + language | transloco }}
+            </button>
+        }
+    </div>
+</div>
+<div class="flex flex-col gap-2" role="group" [attr.aria-label]="'preferences.mode.label' | transloco">
+    <span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        {{ "preferences.mode.label" | transloco }}
+    </span>
+    <div class="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+        @for (option of modes; track option.mode) {
+            <button
+                hlmBtn
+                size="sm"
+                class="gap-1 px-1"
+                [variant]="theme.mode() === option.mode ? 'outline' : 'ghost'"
+                [attr.aria-pressed]="theme.mode() === option.mode"
+                (click)="theme.setMode(option.mode)"
+            >
+                <ng-icon [name]="option.icon" />
+                {{ option.labelKey | transloco }}
+            </button>
+        }
+    </div>
+</div>

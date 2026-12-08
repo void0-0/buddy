@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { ScheduleModule } from "@nestjs/schedule";
 
+import { AppConfigModule } from "./app-config/app-config.module";
 import { ConfigModule } from "./common/config/config.module";
 import { KernelModule } from "./common/kernel.module";
 import { DatabaseModule } from "./database/database.module";
@@ -20,6 +21,7 @@ import { RealtimeModule } from "./realtime/realtime.module";
         DatabaseModule,
         RealtimeModule,
         HealthModule,
+        AppConfigModule,
         CoreModule,
         HouseholdModule,
         MonthlyBudgetModule

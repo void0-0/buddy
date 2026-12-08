@@ -3,6 +3,8 @@
 
 export type { GetHealth$Params as GetHealth$Params } from './fn/health/get-health';
 export { getHealth as getHealth } from './fn/health/get-health';
+export type { GetAppConfig$Params as GetAppConfig$Params } from './fn/app-config/get-app-config';
+export { getAppConfig as getAppConfig } from './fn/app-config/get-app-config';
 export type { ListHouseholds$Params as ListHouseholds$Params } from './fn/households/list-households';
 export { listHouseholds as listHouseholds } from './fn/households/list-households';
 export type { CreateHousehold$Params as CreateHousehold$Params } from './fn/households/create-household';

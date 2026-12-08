@@ -1,0 +1,19 @@
+<main class="w-full max-w-lg">
+    <buddy-empty-state
+        budou="empty"
+        [title]="'unavailable.title' | transloco"
+        [description]="'unavailable.description' | transloco"
+    >
+        <button
+            hlmBtn
+            size="lg"
+            type="button"
+            [disabled]="retrying()"
+            (click)="retry()"
+            data-testid="unavailable-retry"
+        >
+            <ng-icon name="lucideRefreshCw" />
+            {{ "unavailable.retry" | transloco }}
+        </button>
+    </buddy-empty-state>
+</main>

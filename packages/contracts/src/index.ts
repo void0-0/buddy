@@ -1,3 +1,4 @@
+export * from "./app-config/app-config.js";
 export * from "./errors/domain-error-code.js";
 export * from "./errors/validation-error-response.js";
 export * from "./health/health.js";

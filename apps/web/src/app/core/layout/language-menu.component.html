@@ -1,0 +1,35 @@
+<button
+    hlmBtn
+    variant="ghost"
+    size="sm"
+    class="gap-1.5 uppercase"
+    [hlmDropdownMenuTrigger]="languageMenu"
+    align="end"
+    [attr.aria-label]="
+        ('preferences.language.label' | transloco) +
+        ': ' +
+        ('preferences.language.names.' + languageService.language() | transloco)
+    "
+    data-testid="language-trigger"
+>
+    <ng-icon name="lucideLanguages" />
+    {{ languageService.language() }}
+</button>
+<ng-template #languageMenu>
+    <hlm-dropdown-menu class="w-44">
+        <hlm-dropdown-menu-label>{{ "preferences.language.label" | transloco }}</hlm-dropdown-menu-label>
+        @for (language of languages; track language) {
+            <button
+                hlmDropdownMenuRadio
+                [checked]="languageService.language() === language"
+                [keepOpen]="false"
+                (triggered)="languageService.setLanguage(language)"
+                [attr.lang]="language"
+                [attr.data-testid]="'language-' + language"
+            >
+                {{ "preferences.language.names." + language | transloco }}
+                <hlm-dropdown-menu-radio-indicator />
+            </button>
+        }
+    </hlm-dropdown-menu>
+</ng-template>

@@ -1,0 +1,5 @@
+<div class="flex flex-col gap-1" aria-live="polite" [attr.id]="id()">
+    @for (message of messages(); track $index) {
+        <p class="text-sm text-destructive">{{ message.key | transloco: message.params }}</p>
+    }
+</div>

@@ -31,6 +31,7 @@
         "**/.turbo/**",
         "**/coverage/**",
         "packages/api-client/src/**",
+        "apps/web/libs/ui/**",
         "**/*.config.mjs",
         "**/*.config.ts",
         "**/*.config.mts",

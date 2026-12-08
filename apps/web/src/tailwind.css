@@ -1,0 +1,45 @@
+@import "tailwindcss";
+@import "@spartan-ng/brain/hlm-tailwind-preset.css";
+@import "@fontsource-variable/inter";
+
+/*
+ * Color values are never written here. ThemeService writes the active theme palette and the fixed core colors (status,
+ * scrim, Budou) as CSS variables on <html> at startup; this file only maps them to Tailwind tokens. The spartan preset
+ * already maps the shadcn tokens (background, primary, secondary, muted, accent, card, popover, border, input, ring,
+ * destructive, chart-1..5); the tokens below are Buddy's additions.
+ */
+@theme inline {
+    --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+    --color-tertiary: var(--tertiary);
+    --color-tertiary-foreground: var(--tertiary-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-scrim: var(--scrim);
+    --color-budou-fur: var(--budou-fur);
+    --color-budou-fur-shade: var(--budou-fur-shade);
+    --color-budou-belly: var(--budou-belly);
+    --color-budou-ink: var(--budou-ink);
+    --color-budou-shine: var(--budou-shine);
+}
+
+:root {
+    --radius: 0.75rem;
+    color-scheme: light;
+}
+
+:root.dark {
+    color-scheme: dark;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    body {
+        @apply min-h-dvh bg-background font-sans text-foreground antialiased;
+    }
+}

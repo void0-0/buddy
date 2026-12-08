@@ -4,6 +4,7 @@
 export type { AccountDto } from './models/account-dto';
 export type { AccountInUseResponseDto } from './models/account-in-use-response-dto';
 export type { AmountNotRoundedResponseDto } from './models/amount-not-rounded-response-dto';
+export type { AppConfigResponseDto } from './models/app-config-response-dto';
 export type { AutoBalanceDto } from './models/auto-balance-dto';
 export type { AutoBalanceProposalDto } from './models/auto-balance-proposal-dto';
 export type { BudgetMonthDetailDto } from './models/budget-month-detail-dto';

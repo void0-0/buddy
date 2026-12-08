@@ -1,0 +1,41 @@
+<div
+    class="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 sm:px-6"
+    [class.pt-4]="banners().length > 0"
+    aria-live="polite"
+>
+    @for (banner of banners(); track banner.id) {
+        <div
+            role="status"
+            class="flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm"
+            [class]="toneClasses[banner.tone]"
+            [attr.data-tone]="banner.tone"
+        >
+            <span
+                class="flex size-7 shrink-0 items-center justify-center rounded-full"
+                [class]="iconClasses[banner.tone]"
+            >
+                @switch (banner.tone) {
+                    @case ("warning") {
+                        <ng-icon name="lucideTriangleAlert" />
+                    }
+                    @case ("destructive") {
+                        <ng-icon name="lucideCircleAlert" />
+                    }
+                    @default {
+                        <ng-icon name="lucideInfo" />
+                    }
+                }
+            </span>
+            <p class="min-w-0 flex-1 text-foreground">{{ banner.messageKey | transloco: banner.params }}</p>
+            @for (action of banner.actions ?? []; track action.labelKey) {
+                @if (linkOf(action); as link) {
+                    <a hlmBtn variant="outline" size="sm" [routerLink]="link">{{ action.labelKey | transloco }}</a>
+                } @else {
+                    <button hlmBtn variant="outline" size="sm" type="button" (click)="run(action)">
+                        {{ action.labelKey | transloco }}
+                    </button>
+                }
+            }
+        </div>
+    }
+</div>

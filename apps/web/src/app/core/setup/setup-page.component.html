@@ -1,0 +1,58 @@
+<div class="flex justify-end gap-1 p-4">
+    <buddy-language-menu />
+    <buddy-theme-mode-menu />
+</div>
+<main class="flex flex-1 items-start justify-center px-4 pb-16 sm:items-center">
+    <div class="flex w-full max-w-md flex-col gap-8">
+        <div class="flex flex-col items-center gap-3 text-center">
+            <buddy-budou class="size-36" [state]="createdName() === null ? 'idle' : 'celebrate'" />
+            <h1 class="text-3xl font-semibold tracking-tight">{{ "setup.title" | transloco }}</h1>
+            <p class="text-muted-foreground">{{ "setup.subtitle" | transloco }}</p>
+        </div>
+
+        @if (createdName(); as name) {
+            <section hlmCard class="gap-5 p-6" data-testid="setup-created">
+                <div class="flex flex-col gap-2">
+                    <h2 class="text-xl font-semibold">{{ "setup.created.title" | transloco: { name } }}</h2>
+                    <p class="text-muted-foreground">{{ "setup.created.next" | transloco }}</p>
+                </div>
+                <div class="flex flex-col gap-3 sm:flex-row-reverse">
+                    <a hlmBtn size="lg" class="sm:flex-1" routerLink="/participants">
+                        <ng-icon name="lucideUsers" />
+                        {{ "setup.created.addParticipants" | transloco }}
+                    </a>
+                    <a hlmBtn size="lg" variant="ghost" routerLink="/" data-testid="setup-skip">
+                        {{ "setup.created.later" | transloco }}
+                        <ng-icon name="lucideArrowRight" />
+                    </a>
+                </div>
+            </section>
+        } @else {
+            <form hlmCard class="gap-5 p-6" novalidate (submit)="create($event)" data-testid="setup-form">
+                <div class="flex flex-col gap-2">
+                    <label hlmLabel for="household-name">{{ "setup.name.label" | transloco }}</label>
+                    <input
+                        hlmInput
+                        id="household-name"
+                        class="h-11 text-base"
+                        autocomplete="off"
+                        [formField]="setupForm.name"
+                        [placeholder]="'setup.name.placeholder' | transloco"
+                        aria-describedby="household-name-hint household-name-errors"
+                    />
+                    <p id="household-name-hint" class="text-sm text-muted-foreground">
+                        {{ "setup.name.hint" | transloco }}
+                    </p>
+                    <buddy-field-errors id="household-name-errors" [field]="setupForm.name" />
+                </div>
+                @if (errorKey(); as errorKey) {
+                    <p class="text-sm text-destructive" role="alert">{{ errorKey | transloco }}</p>
+                }
+                <button hlmBtn type="submit" size="lg" class="h-11" [disabled]="saving()">
+                    {{ "setup.name.submit" | transloco }}
+                    <ng-icon name="lucideArrowRight" />
+                </button>
+            </form>
+        }
+    </div>
+</main>

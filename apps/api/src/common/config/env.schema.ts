@@ -1,3 +1,4 @@
+import { currencyCodeSchema } from "@buddy/contracts";
 import { TZDate } from "@date-fns/tz";
 import { type } from "arktype";
 import { isValid } from "date-fns";
@@ -23,7 +24,7 @@ export const envSchema = type({
     // Days before the end of a month from which the next budget month is generated.
     BUDGET_MONTH_LEAD_DAYS: type("string.integer.parse").to("0 <= number.integer <= 27").default("3"),
     // ISO 4217 code of the currency every amount is expressed in.
-    CURRENCY: type(/^[A-Z]{3}$/).default("CAD"),
+    CURRENCY: currencyCodeSchema.default("CAD"),
     // mysql2 refuses to fetch the server RSA key over plain TCP (caching_sha2_password). Enable only on a trusted
     // private network such as the docker-compose network; otherwise connect over TLS.
     DB_ALLOW_PUBLIC_KEY_RETRIEVAL: booleanFlag.default("false"),

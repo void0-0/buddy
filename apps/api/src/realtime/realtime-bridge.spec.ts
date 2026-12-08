@@ -25,6 +25,19 @@ describe("RealtimeBridge", () => {
         vi.restoreAllMocks();
     });
 
+    it("keeps the origin socket of the event", () => {
+        expect.hasAssertions();
+
+        bridge.forward({ action: "updated", entity: "setting", id: "app", originSocketId: "Ab3_x-9QzLmNoPqRsTuV" });
+
+        expect(gateway.broadcast).toHaveBeenCalledWith("app", {
+            action: "updated",
+            entity: "setting",
+            id: "app",
+            originSocketId: "Ab3_x-9QzLmNoPqRsTuV"
+        });
+    });
+
     it("sends a household event to its household room", () => {
         expect.hasAssertions();
 

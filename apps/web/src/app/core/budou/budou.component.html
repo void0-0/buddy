@@ -1,0 +1,14 @@
+@switch (state()) {
+    @case ("empty") {
+        <buddy-budou-empty-art />
+    }
+    @case ("overloaded") {
+        <buddy-budou-overloaded-art />
+    }
+    @case ("celebrate") {
+        <buddy-budou-celebrate-art />
+    }
+    @default {
+        <buddy-budou-idle-art />
+    }
+}

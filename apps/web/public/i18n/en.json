@@ -1,0 +1,139 @@
+{
+    "app": {
+        "home": "Buddy home",
+        "name": "Buddy"
+    },
+    "common": {
+        "close": "Close"
+    },
+    "errors": {
+        "domain": {
+            "ACCOUNT_IN_USE": "This account still receives money from an expense. Pick another account for that expense first.",
+            "AMOUNT_NOT_ROUNDED": "This amount doesn't follow the rounding rule of your budget.",
+            "BUDGET_MONTH_ARCHIVED": "This month is archived and can no longer change.",
+            "BUDGET_MONTH_ARCHIVE_CONFIRMATION_REQUIRED": "Ticking this last line will freeze the month. Please confirm.",
+            "BUDGET_MONTH_HAS_PAID_LINES": "This month already has paid lines, so it can't be regenerated.",
+            "BUDGET_MONTH_TOO_FAR": "Only past months, this month and next month can be generated.",
+            "CONCURRENT_UPDATE": "Someone else was changing the same thing. Please try again.",
+            "HOUSEHOLD_ARCHIVED": "This household is archived: it's read-only.",
+            "HOUSEHOLD_SETUP_REQUIRED": "Create your first household to get started.",
+            "LAST_ACTIVE_HOUSEHOLD": "You need at least one active household.",
+            "NAME_ALREADY_USED": "This name is already taken in this household.",
+            "NOT_FOUND": "We couldn't find what you were looking for. It may have been deleted.",
+            "SETTING_CONCURRENT_UPDATE": "This setting was changed at the same time elsewhere. Reload and try again.",
+            "SORT_ORDER_OUT_OF_RANGE": "This list can't grow any further at its end.",
+            "TEMPLATE_CONTRIBUTION_NEGATIVE": "A contribution can't be negative.",
+            "TEMPLATE_DUPLICATE_CONTRIBUTION": "A paycheck is used twice for the same expense.",
+            "TEMPLATE_DUPLICATE_LINE": "An expense appears twice in the template.",
+            "TEMPLATE_DUPLICATE_SHARE": "A participant has two shares for the same expense.",
+            "TEMPLATE_INVALID": "The template needs a few fixes before this month can be generated.",
+            "TEMPLATE_LINE_SHARES_MISMATCH": "The shares don't add up to the expense amount.",
+            "TEMPLATE_MISSING_LINE": "An expense is missing from the template.",
+            "TEMPLATE_PAYCHECK_OVERALLOCATED": "More is taken from a paycheck than it brings in.",
+            "TEMPLATE_SHARE_CONTRIBUTIONS_MISMATCH": "A participant's contributions don't add up to their share.",
+            "TEMPLATE_UNKNOWN_EXPENSE": "The template refers to an expense that no longer exists.",
+            "TEMPLATE_UNKNOWN_EXPENSE_ACCOUNT": "An expense refers to an account that no longer exists.",
+            "TEMPLATE_UNKNOWN_INCOME": "The template refers to an income that no longer exists.",
+            "TEMPLATE_UNKNOWN_INCOME_PARTICIPANT": "An income refers to a participant who no longer exists.",
+            "TEMPLATE_UNKNOWN_OCCURRENCE": "The template uses a paycheck this income doesn't have.",
+            "TEMPLATE_UNKNOWN_PARTICIPANT": "The template refers to a participant who no longer exists.",
+            "TEMPLATE_UPDATE_INVALID": "The template changed in the meantime. Reload it and try again.",
+            "TEMPLATE_VERSION_CONFLICT": "The template was changed in another session. Reload it to see the latest version.",
+            "UNKNOWN_ACCOUNT": "This account doesn't exist in this household anymore.",
+            "UNKNOWN_PARTICIPANT": "This participant doesn't exist in this household anymore."
+        },
+        "network": "We can't reach Buddy right now. Check your connection and try again.",
+        "unknown": "Something went wrong. Please try again.",
+        "validation": "Some information isn't valid. Please check the highlighted fields."
+    },
+    "household": {
+        "archived": {
+            "message": "{{ name }} is archived: it’s read-only.",
+            "switch": "Switch household",
+            "unarchive": "Unarchive"
+        },
+        "currentDeleted": "Your household was deleted in another session. Here is another one.",
+        "selector": {
+            "label": "Household",
+            "none": "No household"
+        }
+    },
+    "modules": {
+        "monthlyBudget": {
+            "name": "Monthly budget",
+            "pages": {
+                "expenses": "Expenses",
+                "incomes": "Incomes",
+                "months": "Months",
+                "settings": "Settings",
+                "template": "Template"
+            }
+        }
+    },
+    "nav": {
+        "accounts": "Accounts",
+        "closeMenu": "Close menu",
+        "households": "Households",
+        "menu": "Menu",
+        "modules": "Modules",
+        "openMenu": "Open menu",
+        "participants": "Participants",
+        "settings": "Settings",
+        "skipToContent": "Skip to content"
+    },
+    "placeholder": {
+        "description": "Budou is getting this page ready. It's coming very soon!",
+        "title": "Almost there"
+    },
+    "preferences": {
+        "language": {
+            "label": "Language",
+            "names": {
+                "en": "English",
+                "fr": "Français"
+            }
+        },
+        "mode": {
+            "dark": "Dark",
+            "label": "Appearance",
+            "light": "Light",
+            "system": "System"
+        }
+    },
+    "realtime": {
+        "updatedElsewhere": "Updated from another session"
+    },
+    "setup": {
+        "created": {
+            "addParticipants": "Add participants",
+            "later": "Maybe later",
+            "next": "Next, add the people who share this budget. You can also do it later.",
+            "title": "{{ name }} is ready!"
+        },
+        "name": {
+            "hint": "You can rename it anytime.",
+            "label": "Household name",
+            "placeholder": "e.g. Our home",
+            "submit": "Create my household"
+        },
+        "subtitle": "Let's set up your household. It only takes a moment.",
+        "title": "Welcome to Buddy"
+    },
+    "unavailable": {
+        "description": "Buddy can’t reach its server right now. Check that it’s running, then try again.",
+        "retry": "Try again",
+        "title": "Budou can’t find the server"
+    },
+    "validation": {
+        "divisor": "Must be a multiple of {{ limit }}.",
+        "exactLength": "Must be exactly {{ limit }} characters.",
+        "integer": "Must be a whole number.",
+        "invalid": "This value isn't valid.",
+        "max": "Must be at most {{ limit }}.",
+        "maxLength": "Must be at most {{ limit }} characters.",
+        "min": "Must be at least {{ limit }}.",
+        "minLength": "Must be at least {{ limit }} characters.",
+        "pattern": "This format isn't valid.",
+        "required": "This field is required."
+    }
+}

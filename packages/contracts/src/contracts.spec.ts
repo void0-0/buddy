@@ -208,10 +208,42 @@ describe("realtimeEventSchema", () => {
         ).not.toBeInstanceOf(type.errors);
     });
 
+    it("accepts the origin socket id of a valid shape only", () => {
+        expect.hasAssertions();
+        expect(
+            realtimeEventSchema({
+                action: "updated",
+                entity: "setting",
+                id: "app",
+                originSocketId: "Ab3_x-9QzLmNoPqRsTuV"
+            })
+        ).not.toBeInstanceOf(type.errors);
+        expect(
+            realtimeEventSchema({ action: "updated", entity: "setting", id: "app", originSocketId: "not a socket id" })
+        ).toBeInstanceOf(type.errors);
+    });
+
     it("rejects an unknown action or entity", () => {
         expect.hasAssertions();
         expect(realtimeEventSchema({ action: "moved", entity: "template", id: ID_A })).toBeInstanceOf(type.errors);
         expect(realtimeEventSchema({ action: "created", entity: "sheet", id: ID_A })).toBeInstanceOf(type.errors);
+    });
+});
+
+describe("app config", () => {
+    it("accepts a currency code and a time zone", () => {
+        expect.hasAssertions();
+        expect(contracts.appConfigResponseSchema({ currency: "CAD", timeZone: "America/Toronto" })).toStrictEqual({
+            currency: "CAD",
+            timeZone: "America/Toronto"
+        });
+    });
+
+    it("rejects a currency that is not an ISO 4217 code", () => {
+        expect.hasAssertions();
+        expect(contracts.appConfigResponseSchema({ currency: "cad", timeZone: "America/Toronto" })).toBeInstanceOf(
+            type.errors
+        );
     });
 });
 
