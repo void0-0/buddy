@@ -8,6 +8,9 @@ fi
 
 gitleaks git --pre-commit --staged --redact --verbose
 
-if [ -f node_modules/.bin/lint-staged ]; then
-    bunx lint-staged
+if [ ! -f node_modules/.bin/lint-staged ]; then
+    echo "lint-staged is missing: run \`bun install\` before committing." >&2
+    exit 1
 fi
+
+bunx lint-staged

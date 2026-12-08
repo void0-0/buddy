@@ -3,7 +3,10 @@ title = "buddy gitleaks config"
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Documented placeholder values only"
-regexes = ['''change-me''']
-paths = ['''bun\.lock''']
+# The lockfile only holds integrity hashes, which trip the generic entropy rules.
+[[allowlists]]
+description = "Lockfile integrity hashes"
+paths = ['''(^|/)bun\.lock$''']
+
+# No allowlist for placeholders: `change-me` does not trip any default rule, and a path
+# allowlist would skip whole files (gitleaks drops path-matched files before regexes).

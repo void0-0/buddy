@@ -1,0 +1,12 @@
+import swc from "unplugin-swc";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+    plugins: [swc.vite({ module: { type: "es6" } })],
+    test: {
+        // @suites/doubles.vitest relies on the global `vi`.
+        globals: true,
+        include: ["src/**/*.spec.ts"],
+        root: "./"
+    }
+});

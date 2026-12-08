@@ -1,0 +1,10 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": true,
+        "outDir": "./dist",
+        "types": ["bun"]
+    },
+    "include": ["src/**/*.ts", "types/**/*.d.ts", "vitest.config.mts"]
+}

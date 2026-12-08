@@ -1,0 +1,871 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["eslint", "typescript", "import"],
+    "jsPlugins": [
+        {
+            "name": "typescript-js",
+            "specifier": "./tools/oxlint/typescript-eslint.mjs"
+        },
+        {
+            "name": "stylistic",
+            "specifier": "@stylistic/eslint-plugin"
+        },
+        {
+            "name": "perfectionist",
+            "specifier": "eslint-plugin-perfectionist"
+        }
+    ],
+    "categories": {
+        "correctness": "off"
+    },
+    "env": {
+        "builtin": true,
+        "es2024": true
+    },
+    "options": {
+        "typeAware": true
+    },
+    "ignorePatterns": [
+        "**/dist/**",
+        "**/node_modules/**",
+        "**/.turbo/**",
+        "**/coverage/**",
+        "packages/api-client/src/**",
+        "**/*.config.mjs",
+        "**/*.config.ts",
+        "**/*.config.mts",
+        "tools/oxlint/**"
+    ],
+    "rules": {
+        "eslint/for-direction": "error",
+        "eslint/no-async-promise-executor": "error",
+        "eslint/no-case-declarations": "error",
+        "eslint/no-compare-neg-zero": "error",
+        "eslint/no-cond-assign": "error",
+        "eslint/no-constant-binary-expression": "error",
+        "eslint/no-constant-condition": "error",
+        "eslint/no-control-regex": "error",
+        "eslint/no-debugger": "error",
+        "eslint/no-delete-var": "error",
+        "eslint/no-dupe-else-if": "error",
+        "eslint/no-duplicate-case": "error",
+        "eslint/no-empty": "error",
+        "eslint/no-empty-character-class": "error",
+        "eslint/no-empty-pattern": "error",
+        "eslint/no-empty-static-block": "error",
+        "eslint/no-ex-assign": "error",
+        "eslint/no-extra-boolean-cast": "error",
+        "eslint/no-fallthrough": "error",
+        "eslint/no-global-assign": "error",
+        "eslint/no-invalid-regexp": "error",
+        "eslint/no-irregular-whitespace": "error",
+        "eslint/no-loss-of-precision": "error",
+        "eslint/no-misleading-character-class": "error",
+        "eslint/no-nonoctal-decimal-escape": "error",
+        "eslint/no-prototype-builtins": "error",
+        "eslint/no-regex-spaces": "error",
+        "eslint/no-self-assign": "error",
+        "eslint/no-shadow-restricted-names": "error",
+        "eslint/no-sparse-arrays": "error",
+        "eslint/no-unassigned-vars": "error",
+        "eslint/no-unexpected-multiline": "error",
+        "eslint/no-unsafe-finally": "error",
+        "eslint/no-unsafe-optional-chaining": "error",
+        "eslint/no-unused-labels": "error",
+        "eslint/no-unused-private-class-members": "error",
+        "eslint/no-unused-vars": [
+            "error",
+            {
+                "argsIgnorePattern": "^_",
+                "varsIgnorePattern": "^_",
+                "caughtErrorsIgnorePattern": "^_"
+            }
+        ],
+        "eslint/no-useless-assignment": "error",
+        "eslint/no-useless-backreference": "error",
+        "eslint/no-useless-catch": "error",
+        "eslint/no-useless-escape": "error",
+        "eslint/preserve-caught-error": "error",
+        "eslint/require-yield": "error",
+        "eslint/use-isnan": "error",
+        "eslint/valid-typeof": "error",
+        "typescript/await-thenable": "error",
+        "typescript/ban-ts-comment": [
+            "error",
+            {
+                "minimumDescriptionLength": 10
+            }
+        ],
+        "eslint/no-array-constructor": "error",
+        "typescript/no-array-delete": "error",
+        "typescript/no-base-to-string": "error",
+        "typescript/no-confusing-void-expression": "error",
+        "typescript/no-deprecated": "error",
+        "typescript/no-duplicate-enum-values": "error",
+        "typescript/no-duplicate-type-constituents": "error",
+        "typescript/no-dynamic-delete": "error",
+        "typescript/no-empty-object-type": "error",
+        "typescript/no-explicit-any": "error",
+        "typescript/no-extra-non-null-assertion": "error",
+        "typescript/no-extraneous-class": [
+            "error",
+            {
+                "allowWithDecorator": true
+            }
+        ],
+        "typescript/no-floating-promises": "error",
+        "typescript/no-for-in-array": "error",
+        "typescript/no-generated-empty-object-type": "error",
+        "typescript/no-implied-eval": "error",
+        "typescript/no-invalid-void-type": "error",
+        "typescript/no-meaningless-void-operator": "error",
+        "typescript/no-misused-new": "error",
+        "typescript/no-misused-promises": "error",
+        "typescript/no-misused-spread": "error",
+        "typescript/no-mixed-enums": "error",
+        "typescript/no-namespace": "off",
+        "typescript/no-non-null-asserted-nullish-coalescing": "error",
+        "typescript/no-non-null-asserted-optional-chain": "error",
+        "typescript/no-non-null-assertion": "error",
+        "typescript/no-redundant-type-constituents": "error",
+        "typescript/no-require-imports": "error",
+        "typescript/no-this-alias": "error",
+        "typescript/no-unnecessary-boolean-literal-compare": "error",
+        "typescript/no-unnecessary-condition": "error",
+        "typescript/no-unnecessary-template-expression": "error",
+        "typescript/no-unnecessary-type-arguments": "error",
+        "typescript/no-unnecessary-type-assertion": "error",
+        "typescript/no-unnecessary-type-constraint": "error",
+        "typescript/no-unnecessary-type-conversion": "error",
+        "typescript/no-unnecessary-type-parameters": "error",
+        "typescript/no-unsafe-argument": "error",
+        "typescript/no-unsafe-assignment": "error",
+        "typescript/no-unsafe-call": "error",
+        "typescript/no-unsafe-class-instance-assignment": "error",
+        "typescript/no-unsafe-declaration-merging": "error",
+        "typescript/no-unsafe-enum-assignment": "error",
+        "typescript/no-unsafe-enum-comparison": "error",
+        "typescript/no-unsafe-function-type": "error",
+        "typescript/no-unsafe-member-access": "error",
+        "typescript/no-unsafe-return": "error",
+        "typescript/no-unsafe-unary-minus": "error",
+        "eslint/no-unused-expressions": "error",
+        "eslint/no-useless-constructor": "error",
+        "typescript/no-useless-default-assignment": "error",
+        "typescript/no-wrapper-object-types": "error",
+        "typescript/only-throw-error": "error",
+        "typescript/prefer-as-const": "error",
+        "typescript/prefer-literal-enum-member": "error",
+        "typescript/prefer-namespace-keyword": "error",
+        "typescript/prefer-promise-reject-errors": "error",
+        "typescript/prefer-reduce-type-parameter": "error",
+        "typescript/prefer-return-this-type": "error",
+        "typescript/related-getter-setter-pairs": "error",
+        "typescript/require-await": "error",
+        "typescript/restrict-plus-operands": [
+            "error",
+            {
+                "allowAny": false,
+                "allowBoolean": false,
+                "allowNullish": false,
+                "allowNumberAndString": false,
+                "allowRegExp": false
+            }
+        ],
+        "typescript/restrict-template-expressions": [
+            "error",
+            {
+                "allowNumber": true
+            }
+        ],
+        "typescript/return-await": ["error", "error-handling-correctness-only"],
+        "typescript/triple-slash-reference": "error",
+        "eslint/no-var": "error",
+        "eslint/prefer-const": "error",
+        "eslint/prefer-rest-params": "error",
+        "eslint/prefer-spread": "error",
+        "typescript/unbound-method": [
+            "error",
+            {
+                "ignoreStatic": true
+            }
+        ],
+        "typescript/unified-signatures": "error",
+        "typescript/use-unknown-in-catch-callback-variable": "error",
+        "typescript/adjacent-overload-signatures": "error",
+        "typescript/array-type": "error",
+        "typescript/ban-tslint-comment": "error",
+        "typescript/class-literal-property-style": "error",
+        "typescript/consistent-generic-constructors": "error",
+        "typescript/consistent-indexed-object-style": "error",
+        "typescript/consistent-type-assertions": "error",
+        "typescript/consistent-type-definitions": "error",
+        "typescript/dot-notation": "off",
+        "typescript/no-confusing-non-null-assertion": "error",
+        "eslint/no-empty-function": "error",
+        "typescript/no-inferrable-types": "error",
+        "typescript/non-nullable-type-assertion-style": "error",
+        "typescript/prefer-find": "error",
+        "typescript/prefer-for-of": "error",
+        "typescript/prefer-function-type": "error",
+        "typescript/prefer-includes": "error",
+        "typescript/prefer-nullish-coalescing": "error",
+        "typescript/prefer-optional-chain": "error",
+        "typescript/prefer-regexp-exec": "error",
+        "typescript/prefer-string-starts-ends-with": "error",
+        "typescript/consistent-type-imports": [
+            "warn",
+            {
+                "prefer": "type-imports",
+                "fixStyle": "separate-type-imports"
+            }
+        ],
+        "typescript/explicit-function-return-type": [
+            "error",
+            {
+                "allowExpressions": true
+            }
+        ],
+        "typescript/explicit-member-accessibility": [
+            "error",
+            {
+                "accessibility": "explicit",
+                "overrides": {
+                    "constructors": "no-public"
+                }
+            }
+        ],
+        "typescript-js/naming-convention": [
+            "error",
+            {
+                "selector": "interface",
+                "format": ["PascalCase"],
+                "custom": {
+                    "regex": "^I[A-Z]",
+                    "match": false
+                }
+            },
+            {
+                "selector": "variable",
+                "format": ["camelCase"]
+            },
+            {
+                "selector": "variable",
+                "modifiers": ["const"],
+                "format": ["PascalCase", "camelCase", "UPPER_CASE"],
+                "leadingUnderscore": "allow",
+                "trailingUnderscore": "allow"
+            }
+        ],
+        "eslint/no-shadow": "error",
+        "typescript/prefer-enum-initializers": "error",
+        "typescript/prefer-readonly": "error",
+        "typescript/promise-function-async": "error",
+        "typescript/require-array-sort-compare": "error",
+        "typescript-js/sort-type-constituents": "error",
+        "typescript/strict-boolean-expressions": "error",
+        "typescript/switch-exhaustiveness-check": "error",
+        "eslint/curly": "error",
+        "stylistic/lines-between-class-members": [
+            "error",
+            {
+                "enforce": [
+                    {
+                        "blankLine": "always",
+                        "prev": "*",
+                        "next": "method"
+                    }
+                ]
+            }
+        ],
+        "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
+        "perfectionist/sort-classes": "error",
+        "perfectionist/sort-interfaces": "error",
+        "perfectionist/sort-modules": "error",
+        "perfectionist/sort-objects": "error",
+        "perfectionist/sort-switch-case": "error"
+    },
+    "overrides": [
+        {
+            "files": ["apps/api/**/*.ts"],
+            "jsPlugins": [
+                {
+                    "name": "typescript-dm",
+                    "specifier": "./tools/oxlint/typescript-eslint-decorator-metadata.mjs"
+                }
+            ],
+            "rules": {
+                "typescript/consistent-type-imports": "off",
+                "typescript-dm/consistent-type-imports": [
+                    "warn",
+                    {
+                        "prefer": "type-imports",
+                        "fixStyle": "separate-type-imports"
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["apps/api/**/*.controller.ts"],
+            "rules": {
+                "perfectionist/sort-classes": "off"
+            }
+        },
+        {
+            "files": ["apps/api/**/*.module.ts"],
+            "rules": {
+                "perfectionist/sort-objects": [
+                    "error",
+                    {
+                        "groups": ["top", "imports", "unknown", "bottom"],
+                        "customGroups": [
+                            {
+                                "groupName": "top",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:module|provide)$"
+                            },
+                            {
+                                "groupName": "imports",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:imports)$"
+                            },
+                            {
+                                "groupName": "useFactory",
+                                "selector": "property",
+                                "elementNamePattern": "useFactory"
+                            },
+                            {
+                                "groupName": "bottom",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:exports|inject)$"
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["apps/web/**/*.ts"],
+            "jsPlugins": [
+                {
+                    "name": "angular",
+                    "specifier": "./tools/oxlint/angular-eslint.mjs"
+                }
+            ],
+            "rules": {
+                "angular/component-class-suffix": "error",
+                "angular/component-max-inline-declarations": "error",
+                "angular/component-selector": [
+                    "error",
+                    {
+                        "type": "element",
+                        "prefix": "buddy",
+                        "style": "kebab-case"
+                    }
+                ],
+                "angular/computed-must-return": "error",
+                "angular/consistent-component-styles": "error",
+                "angular/contextual-decorator": "error",
+                "angular/contextual-lifecycle": "error",
+                "angular/directive-class-suffix": "error",
+                "angular/directive-selector": [
+                    "error",
+                    {
+                        "type": "attribute",
+                        "prefix": "buddy",
+                        "style": "camelCase"
+                    }
+                ],
+                "angular/inject-at-top": "error",
+                "angular/no-async-lifecycle-method": "error",
+                "angular/no-attribute-decorator": "error",
+                "angular/no-duplicates-in-metadata-arrays": "error",
+                "angular/no-empty-lifecycle-method": "error",
+                "angular/no-forward-ref": "error",
+                "angular/no-global-document": "error",
+                "angular/no-implicit-take-until-destroyed": "error",
+                "angular/no-input-prefix": "error",
+                "angular/no-input-rename": "error",
+                "angular/no-inputs-metadata-property": "error",
+                "angular/no-lifecycle-call": "error",
+                "angular/no-output-native": "error",
+                "angular/no-output-on-prefix": "error",
+                "angular/no-output-rename": "error",
+                "angular/no-outputs-metadata-property": "error",
+                "angular/no-pipe-impure": "error",
+                "angular/no-queries-metadata-property": "error",
+                "angular/pipe-prefix": "error",
+                "angular/prefer-host-metadata-property": "error",
+                "angular/prefer-inject": "error",
+                "angular/prefer-on-push-component-change-detection": "error",
+                "angular/prefer-output-emitter-ref": "error",
+                "angular/prefer-output-readonly": "error",
+                "angular/prefer-service-decorator": "error",
+                "angular/prefer-standalone": "error",
+                "angular/relative-url-prefix": "error",
+                "angular/require-lifecycle-on-prototype": "error",
+                "angular/require-localize-metadata": "error",
+                "angular/runtime-localize": "error",
+                "angular/sort-keys-in-type-decorator": "error",
+                "angular/sort-lifecycle-methods": "error",
+                "angular/use-component-selector": "error",
+                "angular/use-component-view-encapsulation": "error",
+                "angular/use-injectable-provided-in": "error",
+                "angular/use-lifecycle-interface": "error",
+                "angular/use-pipe-transform-interface": "error"
+            }
+        },
+        {
+            "files": ["apps/web/**/*.component.ts"],
+            "rules": {
+                "perfectionist/sort-classes": "off",
+                "perfectionist/sort-objects": [
+                    "error",
+                    {
+                        "groups": [
+                            "selector",
+                            "imports",
+                            "standalone",
+                            "templateUrl",
+                            "template",
+                            "styleUrl",
+                            "styleUrls",
+                            "styles",
+                            "providers",
+                            "changeDetection",
+                            "encapsulation",
+                            "viewProviders",
+                            "host",
+                            "hostDirectives",
+                            "inputs",
+                            "outputs",
+                            "animations",
+                            "schemas",
+                            "exportAs",
+                            "queries",
+                            "preserveWhitespaces",
+                            "jit",
+                            "moduleId",
+                            "interpolation",
+                            "unknown"
+                        ],
+                        "customGroups": [
+                            {
+                                "groupName": "selector",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:selector)$"
+                            },
+                            {
+                                "groupName": "imports",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:imports)$"
+                            },
+                            {
+                                "groupName": "standalone",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:standalone)$"
+                            },
+                            {
+                                "groupName": "templateUrl",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:templateUrl)$"
+                            },
+                            {
+                                "groupName": "template",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:template)$"
+                            },
+                            {
+                                "groupName": "styleUrl",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:styleUrl)$"
+                            },
+                            {
+                                "groupName": "styleUrls",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:styleUrls)$"
+                            },
+                            {
+                                "groupName": "styles",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:styles)$"
+                            },
+                            {
+                                "groupName": "providers",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:providers)$"
+                            },
+                            {
+                                "groupName": "changeDetection",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:changeDetection)$"
+                            },
+                            {
+                                "groupName": "encapsulation",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:encapsulation)$"
+                            },
+                            {
+                                "groupName": "viewProviders",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:viewProviders)$"
+                            },
+                            {
+                                "groupName": "host",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:host)$"
+                            },
+                            {
+                                "groupName": "hostDirectives",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:hostDirectives)$"
+                            },
+                            {
+                                "groupName": "inputs",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:inputs)$"
+                            },
+                            {
+                                "groupName": "outputs",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:outputs)$"
+                            },
+                            {
+                                "groupName": "animations",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:animations)$"
+                            },
+                            {
+                                "groupName": "schemas",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:schemas)$"
+                            },
+                            {
+                                "groupName": "exportAs",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:exportAs)$"
+                            },
+                            {
+                                "groupName": "queries",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:queries)$"
+                            },
+                            {
+                                "groupName": "preserveWhitespaces",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:preserveWhitespaces)$"
+                            },
+                            {
+                                "groupName": "jit",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:jit)$"
+                            },
+                            {
+                                "groupName": "moduleId",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:moduleId)$"
+                            },
+                            {
+                                "groupName": "interpolation",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:interpolation)$"
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["apps/web/**/*.directive.ts"],
+            "rules": {
+                "perfectionist/sort-classes": "off",
+                "perfectionist/sort-objects": [
+                    "error",
+                    {
+                        "groups": [
+                            "selector",
+                            "standalone",
+                            "providers",
+                            "host",
+                            "hostDirectives",
+                            "inputs",
+                            "outputs",
+                            "exportAs",
+                            "queries",
+                            "jit",
+                            "unknown"
+                        ],
+                        "customGroups": [
+                            {
+                                "groupName": "selector",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:selector)$"
+                            },
+                            {
+                                "groupName": "standalone",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:standalone)$"
+                            },
+                            {
+                                "groupName": "providers",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:providers)$"
+                            },
+                            {
+                                "groupName": "host",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:host)$"
+                            },
+                            {
+                                "groupName": "hostDirectives",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:hostDirectives)$"
+                            },
+                            {
+                                "groupName": "inputs",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:inputs)$"
+                            },
+                            {
+                                "groupName": "outputs",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:outputs)$"
+                            },
+                            {
+                                "groupName": "exportAs",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:exportAs)$"
+                            },
+                            {
+                                "groupName": "queries",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:queries)$"
+                            },
+                            {
+                                "groupName": "jit",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:jit)$"
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["apps/web/**/*.service.ts"],
+            "rules": {
+                "perfectionist/sort-classes": "off"
+            }
+        },
+        {
+            "files": ["apps/web/**/*.pipe.ts"],
+            "rules": {
+                "perfectionist/sort-objects": [
+                    "error",
+                    {
+                        "groups": ["name", "standalone", "pure", "unknown"],
+                        "customGroups": [
+                            {
+                                "groupName": "name",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:name)$"
+                            },
+                            {
+                                "groupName": "standalone",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:standalone)$"
+                            },
+                            {
+                                "groupName": "pure",
+                                "selector": "property",
+                                "elementNamePattern": "^(?:pure)$"
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["apps/web/**/*.routes.ts"],
+            "rules": {
+                "perfectionist/sort-objects": [
+                    "error",
+                    {
+                        "groups": ["top", "loadComponent", "loadChildren", "guards", "bottom", "unknown"],
+                        "customGroups": [
+                            {
+                                "groupName": "top",
+                                "selector": "property",
+                                "elementNamePattern": "^path$"
+                            },
+                            {
+                                "groupName": "loadComponent",
+                                "selector": "method",
+                                "elementNamePattern": "^loadComponent$"
+                            },
+                            {
+                                "groupName": "loadChildren",
+                                "selector": "method",
+                                "elementNamePattern": "^loadChildren$"
+                            },
+                            {
+                                "groupName": "guards",
+                                "selector": "property",
+                                "elementNamePattern": "^(canActivate|canDeactivate|canMatch)$"
+                            },
+                            {
+                                "groupName": "bottom",
+                                "selector": "property",
+                                "elementNamePattern": "^data$"
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["**/*.spec.ts"],
+            "plugins": ["eslint", "typescript", "import", "vitest"],
+            "rules": {
+                "vitest/consistent-each-for": "warn",
+                "vitest/consistent-test-filename": [
+                    "warn",
+                    {
+                        "pattern": ".*\\.spec\\.ts$"
+                    }
+                ],
+                "vitest/consistent-test-it": "warn",
+                "vitest/consistent-vitest-vi": "warn",
+                "vitest/expect-expect": "warn",
+                "vitest/hoisted-apis-on-top": "warn",
+                "vitest/max-expects": "warn",
+                "vitest/max-nested-describe": "warn",
+                "vitest/no-alias-methods": "warn",
+                "vitest/no-commented-out-tests": "warn",
+                "vitest/no-conditional-expect": "warn",
+                "vitest/no-conditional-in-test": "warn",
+                "vitest/no-conditional-tests": "warn",
+                "vitest/no-disabled-tests": "warn",
+                "vitest/no-duplicate-hooks": "warn",
+                "vitest/no-focused-tests": "warn",
+                "vitest/no-hooks": [
+                    "error",
+                    {
+                        "allow": ["beforeEach", "afterEach"]
+                    }
+                ],
+                "vitest/no-identical-title": "warn",
+                "vitest/no-import-node-test": "warn",
+                "vitest/no-importing-vitest-globals": "off",
+                "vitest/no-interpolation-in-snapshots": "warn",
+                "vitest/no-large-snapshots": "warn",
+                "vitest/no-mocks-import": "warn",
+                "vitest/no-restricted-matchers": "warn",
+                "vitest/no-restricted-vi-methods": "warn",
+                "vitest/no-standalone-expect": "warn",
+                "vitest/no-test-prefixes": "warn",
+                "vitest/no-test-return-statement": "warn",
+                "vitest/no-unneeded-async-expect-function": "warn",
+                "vitest/padding-around-after-all-blocks": "warn",
+                "vitest/padding-around-after-each-blocks": "warn",
+                "vitest/padding-around-all": "warn",
+                "vitest/padding-around-before-all-blocks": "warn",
+                "vitest/padding-around-before-each-blocks": "warn",
+                "vitest/padding-around-describe-blocks": "warn",
+                "vitest/padding-around-expect-groups": "warn",
+                "vitest/padding-around-test-blocks": "warn",
+                "vitest/prefer-called-exactly-once-with": "warn",
+                "vitest/prefer-called-once": "off",
+                "vitest/prefer-called-times": "warn",
+                "vitest/prefer-called-with": "warn",
+                "vitest/prefer-comparison-matcher": "warn",
+                "vitest/prefer-describe-function-title": "off",
+                "vitest/prefer-each": "warn",
+                "vitest/prefer-equality-matcher": "warn",
+                "vitest/prefer-expect-assertions": "warn",
+                "vitest/prefer-expect-resolves": "warn",
+                "vitest/prefer-expect-type-of": "warn",
+                "vitest/prefer-hooks-in-order": "warn",
+                "vitest/prefer-hooks-on-top": "warn",
+                "vitest/prefer-import-in-mock": "warn",
+                "vitest/prefer-importing-vitest-globals": "warn",
+                "vitest/prefer-lowercase-title": "warn",
+                "vitest/prefer-mock-promise-shorthand": "warn",
+                "vitest/prefer-snapshot-hint": "warn",
+                "vitest/prefer-spy-on": "warn",
+                "vitest/prefer-strict-boolean-matchers": "warn",
+                "vitest/prefer-strict-equal": "warn",
+                "vitest/prefer-to-be-falsy": "off",
+                "vitest/prefer-to-be-object": "warn",
+                "vitest/prefer-to-be-truthy": "off",
+                "vitest/prefer-to-be": "warn",
+                "vitest/prefer-to-contain": "warn",
+                "vitest/prefer-to-have-been-called-times": "warn",
+                "vitest/prefer-to-have-length": "warn",
+                "vitest/prefer-todo": "warn",
+                "vitest/require-awaited-expect-poll": "warn",
+                "vitest/require-hook": "warn",
+                "vitest/require-local-test-context-for-concurrent-snapshots": "warn",
+                "vitest/require-mock-type-parameters": "warn",
+                "vitest/require-test-timeout": "off",
+                "vitest/require-to-throw-message": "warn",
+                "vitest/require-top-level-describe": "warn",
+                "vitest/valid-describe-callback": "warn",
+                "vitest/valid-expect-in-promise": "warn",
+                "vitest/valid-expect": "warn",
+                "vitest/valid-title": "warn",
+                "typescript/unbound-method": "off",
+                "typescript/no-unsafe-enum-assignment": "off",
+                "typescript/no-floating-promises": [
+                    "error",
+                    {
+                        "allowForKnownSafeCalls": [
+                            {
+                                "from": "package",
+                                "package": "@vitest/spy",
+                                "name": [
+                                    "mockRejectedValue",
+                                    "mockRejectedValueOnce",
+                                    "mockResolvedValue",
+                                    "mockResolvedValueOnce",
+                                    "mockReturnValue",
+                                    "mockReturnValueOnce",
+                                    "mockImplementation",
+                                    "mockImplementationOnce"
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["apps/api/**/*.spec.ts", "packages/**/*.spec.ts"],
+            "plugins": ["eslint", "typescript", "import", "vitest"],
+            "rules": {
+                "vitest/prefer-lowercase-title": "off"
+            }
+        },
+        {
+            "files": ["**/*.dto.spec.ts"],
+            "plugins": ["eslint", "typescript", "import", "vitest"],
+            "rules": {
+                "vitest/no-hooks": [
+                    "error",
+                    {
+                        "allow": ["beforeAll", "beforeEach", "afterEach"]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["apps/web/**/*.spec.ts"],
+            "plugins": ["eslint", "typescript", "import", "vitest"],
+            "rules": {
+                "angular/sort-keys-in-type-decorator": "off",
+                "perfectionist/sort-modules": "off",
+                "perfectionist/sort-objects": "off"
+            }
+        }
+    ]
+}

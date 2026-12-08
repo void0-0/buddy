@@ -1,0 +1,26 @@
+{
+    "$schema": "https://turborepo.dev/schema.json",
+    "ui": "stream",
+    "tasks": {
+        "build": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "!**/*.spec.ts", "!.env*"],
+            "outputs": ["dist/**"]
+        },
+        "generate:openapi": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "!**/*.spec.ts"],
+            "outputs": ["openapi.json", "src/**"]
+        },
+        "start:dev": {
+            "cache": false,
+            "dependsOn": ["^build"],
+            "persistent": true
+        },
+        "test": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "!.env*"],
+            "outputs": []
+        }
+    }
+}

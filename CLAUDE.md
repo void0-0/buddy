@@ -1,0 +1,178 @@
+# CLAUDE.md
+
+Guidance for working in this repository: what Buddy is, how the code is organised, the conventions the lint does not
+catch, and the rules that are not negotiable.
+
+## What Buddy is
+
+Buddy is a self-hosted, general-purpose **budget app** with no login. One instance manages several **households**, each
+with its own participants. The app is a modular shell: each budgeting feature is a module plugged into it.
+
+The MVP ships one module, **monthly budget** (`monthly-budget`): incomes, fixed and variable expenses, a **template**
+that plans each participant's share of every expense and the paycheck that funds it, and **budget months**, each a
+snapshot of the template to tick off.
+
+**Terminology.** Never use "sheet" (or "fiche"). In the UI a budget month is a **Month** ("Months" in navigation); in
+code it is `BudgetMonth`, so it is not confused with a `month` value (`YYYY-MM`).
+
+The mascot is **Budou**, pronounced "Bah-doo", a round hamster.
+
+## Repository layout
+
+A Bun + Turborepo monorepo (`workspaces: apps/*, packages/*`).
+
+| Path                   | Holds                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api`             | NestJS API, built with `nest build` and run with `bun dist/main.js` (Bun runtime).                                                                      |
+| `apps/web`             | Angular app (standalone, zoneless, signals), Tailwind 4, spartan-ng helm components in `libs/ui`.                                                       |
+| `packages/contracts`   | ArkType schemas shared by api and web: request/response bodies, value objects, settings values, WebSocket payloads.                                     |
+| `packages/budget-core` | Pure TypeScript business logic of the monthly budget: schedule engine, rounding, template validation, auto-balance, budget-month generation and status. |
+| `packages/api-client`  | Typed client generated from the API OpenAPI document. Never edit by hand.                                                                               |
+| `tools/oxlint`         | Shims that let ESLint plugins run as oxlint JS plugins (see `docs/lint-unported-rules.md`).                                                             |
+
+### API architecture (hexagonal: ports as abstract classes, Sequelize adapters)
+
+- `src/common/`: shared kernel (config, transactions, `transformToDomain`, domain-exception filter, money).
+- `src/database/`: Sequelize connection, Umzug migration runner, `migrations/`.
+- `src/realtime/`: socket.io gateway on `/api/ws`, household rooms, domain-event to WebSocket bridge.
+- `src/modules/`: one bounded context per folder.
+    - `core/`: households, layered settings.
+    - `household/`: participants, accounts (scoped by household).
+    - `monthly-budget/`: incomes, expenses, template, budget-months.
+- Inside a module, each domain has the same shape:
+    - `domain/`: pure classes and pure functions (`*.domain.ts`, `types/`). No decorators, no Swagger, no framework.
+    - `application/repositories/`: ports as `abstract class XRepository`, plus `attributes/`, `options/`, `exceptions/`.
+    - `application/services/`: use cases (`*.service.ts` + `*.service.spec.ts`).
+    - `http/`: controllers and `dto/` (request and response).
+    - `infrastructure/sequelize/`: `models/`, `mappers/` (`sequelizeToXDomain`, guarded by `arePropertiesDefined`),
+      `repositories/` (`SequelizeXRepository implements XRepository`), and `sequelize-<domain>.module.ts` binding
+      `{ provide: XRepository, useClass: SequelizeXRepository }`.
+- Domain errors are mapped to HTTP by a global exception filter. Every scoped route lives under
+  `/api/households/:householdId/...`; module routes under `/api/households/:householdId/<module-id>/...`.
+- A module never imports another module's internals. Adding a module means a new folder and a new registration, without
+  touching existing modules. `budget-core` never imports `@nestjs/*`, `@angular/*` or `sequelize`.
+- `budget-core` holds the business rules so the web app validates and auto-balances live with exactly the backend's
+  rules. The backend stays the authority.
+
+## Commands
+
+Run everything from the repository root.
+
+```bash
+bun install
+bun run build          # turbo run build
+bun run test           # turbo run test (vitest, unit tests only)
+bun run lint           # oxlint --type-aware (errors fail, warnings do not)
+bun run format         # oxfmt
+bun run format:check   # what CI runs
+bun run start:dev      # turbo run start:dev
+```
+
+The API reads its configuration from environment variables (Bun loads `apps/api/.env`). `apps/api/.env.example` lists
+them with placeholders.
+
+## Hard conventions
+
+These are rules, not preferences.
+
+- **Validation: ArkType only.** Every object validation (request bodies, query and params, environment variables,
+  settings values, JSON columns, WebSocket payloads, web forms) goes through an `arktype` schema, from
+  `packages/contracts` when it is shared. TypeScript types are derived from the schemas (`typeof schema.infer`), never
+  duplicated. Never add `class-validator`, `class-transformer` validation or `zod`.
+- **Dates: date-fns only.** All date code (computation, comparison, formatting, parsing) uses `date-fns`, and
+  `@date-fns/tz` (`TZDate`) for the configured `TZ`. No manual arithmetic on `Date`, no `Intl.DateTimeFormat`, no
+  `dayjs`, `moment` or `luxon`.
+- **Money: integer cents.** Every amount is an integer number of cents (`amountCents`). No floating-point money. Amounts
+  are displayed with `Intl.NumberFormat` (the only allowed `Intl` formatter).
+- **Nullability.** Use `isDefined`, `isPropertyDefined` and `arePropertiesDefined` from `@recursyve/nice-ts-utils`
+  for null checks, not truthiness.
+- **Format and lint.** oxfmt (`.oxfmtrc.json`: 4 spaces, 120 columns, double quotes, no trailing commas, sorted
+  imports) and oxlint type-aware (`.oxlintrc.json`). Do not loosen a rule to make code pass; fix the code.
+- **Tests: vitest unit tests only.** Specs sit next to the file (`*.spec.ts`). API services are tested with `@suites`
+  (`TestBed.solitary(Class).compile()`, `unitRef.get(Dep)` for the doubles) and `unplugin-swc`; the web app uses the
+  Angular vitest runner. No e2e or integration test suites.
+- **i18n: Transloco** (`@jsverse/transloco`) in `en` and `fr`. No user-facing string is hardcoded; `en.json` and
+  `fr.json` always have the same keys. Dates are formatted with date-fns locales `enCA` / `frCA`.
+- **UI components: spartan helm only** (generated in `apps/web/libs/ui`). Selector prefix `buddy`.
+- **No hardcoded colors.** Components use theme tokens only (`bg-primary`, `text-tertiary`, `border-border`...), never
+  hex, rgb or oklch literals, and never raw Tailwind palette colors.
+- **Language.** Code, comments, logs, commit messages, the README and all repository docs are in English.
+- **No console logging** in `apps/*/src`: use the NestJS `Logger` in the API.
+
+## UX principles
+
+The UI must feel simple, inviting and easy to use, on a professional base.
+
+- **Not a "government form".** No dense forms, no admin jargon, no walls of grey tables. Generous spacing, rounded
+  corners, readable typography, restrained use of theme colors. Budou appears in empty states and celebrations.
+- **Minimize clicks per action.**
+    - One click ticks a month line. No confirmation, except the archive (freeze) modal on the last line of a late month.
+    - Inline editing with autosave in lists and in the template grid.
+    - Quick-add rows and short dialogs with smart defaults.
+    - Frequent actions are one click away.
+- **Keyboard first.** Keyboard shortcuts, and a natural Tab / Enter flow through forms and grids.
+- **Responsive feedback.** Optimistic updates, and validation errors shown inline next to the field.
+- **Mobile-friendly**, starting with the Months page.
+
+## Theme and colors
+
+- A theme (`ThemeDefinition`) has a light and a dark palette of spartan/shadcn tokens, plus `tertiary` (each with its
+  `-foreground`) and `chart-1` to `chart-5`. Themes are registered through the `THEMES` multi-provider; the future
+  theme-customization module adds themes without touching the core.
+- **Status colors are fixed core tokens**, defined for light and dark, and not themable: `success` (hue around 150),
+  `warning` (hue around 80) and `destructive` / error (hue around 27). They are used for toasts, banners, input
+  validation and badges. There is no separate `info` color: use neutrals.
+- **Theme colors stay away from status colors.** For `primary`, `secondary`, `tertiary`, `accent` and `ring`, in both
+  light and dark palettes, the OKLCH hue distance to every status hue is at least 45° whenever the color's chroma is at
+  least 0.04. This is enforced by a pure `validateThemeColors(theme)` function with tests; the future
+  theme-customization module reuses it to restrict the colors a user can choose.
+- Status color values (OKLCH):
+
+    | Token         | Light                  | Dark                   |
+    | ------------- | ---------------------- | ---------------------- |
+    | `success`     | `oklch(0.55 0.13 150)` | `oklch(0.72 0.14 150)` |
+    | `warning`     | `oklch(0.75 0.15 80)`  | `oklch(0.80 0.14 80)`  |
+    | `destructive` | `oklch(0.56 0.20 27)`  | `oklch(0.68 0.18 27)`  |
+
+- **Default theme: "Aurora"**, every hue at least 60° from the closest status hue, every token / `-foreground` pair
+  passing WCAG AA contrast (checked by a test):
+
+    | Token               | Light                    | Dark                   |
+    | ------------------- | ------------------------ | ---------------------- |
+    | `primary` (indigo)  | `oklch(0.50 0.17 275)`   | `oklch(0.72 0.14 275)` |
+    | `secondary` (cyan)  | `oklch(0.62 0.11 215)`   | `oklch(0.76 0.10 215)` |
+    | `tertiary` (orchid) | `oklch(0.60 0.16 325)`   | `oklch(0.74 0.13 325)` |
+    | `background`        | `oklch(0.985 0.006 275)` | `oklch(0.17 0.02 275)` |
+
+- Budou's fur uses the fixed, low-chroma caramel token `--budou-fur` (`oklch(0.76 0.06 60)`, not amber). Its other colors come from theme
+  tokens, so the mascot follows light/dark mode and future themes.
+
+## Git workflow
+
+- `main` is production (what is released). `dev` is the integration branch.
+- Every feature gets a branch from `dev` and a pull request to `dev`. The repository owner reviews and merges; never
+  merge a pull request yourself. Promoting `dev` to `main` and publishing releases belong to the owner.
+- Commit messages follow Conventional Commits (enforced by commitlint in the `commit-msg` hook), with no AI attribution
+  of any kind (no `Co-Authored-By` trailer, no "generated with" line).
+- The `pre-commit` hook runs **gitleaks first** (`gitleaks git --pre-commit --staged`), then lint-staged (oxlint and
+  oxfmt on staged files). Install gitleaks locally; never bypass the hook.
+
+## Secrets
+
+- Never commit secrets, real environment variables or `.env` files. Only `.env.example` files are versioned, with the
+  literal placeholder `change-me` for every secret.
+- `.gitleaks.toml` only allowlists `bun.lock` (integrity hashes). `change-me` trips no default rule, so no placeholder
+  allowlist exists. Never add a path allowlist: gitleaks skips path-matched files entirely.
+
+## Known traps
+
+- `apps/api` is compiled by `nest build` with the `tsc` builder (exact `emitDecoratorMetadata` output) to CommonJS, then
+  run by Bun. NestJS dependency injection relies on decorator metadata: an injected class must be a value import.
+  `consistent-type-imports` is configured to respect this in `apps/api`; do not turn injected classes into
+  `import type`.
+- mysql2 refuses to fetch the MySQL server RSA key over plain TCP (`caching_sha2_password`). Set
+  `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true` only on a trusted private network (local dev, docker-compose network); otherwise
+  connect over TLS.
+- `@suites/doubles.vitest` needs vitest `globals: true` and the `apps/api/types/suites.d.ts` reference for the
+  `Mocked<T>` type.
+- TypeScript is pinned to `~6.0`: Angular and `@nestjs/cli` do not support TypeScript 7 yet.
