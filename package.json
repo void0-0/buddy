@@ -1,0 +1,11 @@
+{
+    "name": "buddy",
+    "private": true,
+    "scripts": {
+        "prepare": "husky"
+    },
+    "devDependencies": {
+        "husky": "^9.1.7"
+    },
+    "packageManager": "bun@1.4.4"
+}

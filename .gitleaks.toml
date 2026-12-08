@@ -1,0 +1,9 @@
+title = "buddy gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented placeholder values only"
+regexes = ['''change-me''']
+paths = ['''bun\.lock''']
