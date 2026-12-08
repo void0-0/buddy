@@ -35,6 +35,10 @@ A Bun + Turborepo monorepo (`workspaces: apps/*, packages/*`).
 - `src/common/`: shared kernel, bound in the global `KernelModule` and `DatabaseModule`:
     - `config/`: environment schema, validated once at boot (`ENV` token);
     - `clock/`: `Clock` port (`now()`, `today()` as `TZDate` in `TZ`), the only source of the current time;
+    - `ids/`: `IdGenerator` port (UUID v7 adapter), the only source of new entity ids;
+    - `household-context/`: `HouseholdContextGuard`, `@CurrentHousehold()`, `HouseholdContext` and the
+      `HouseholdContextResolver` / `HouseholdDeletionCascade` ports every household-scoped module uses;
+    - `persistence/` also holds `RepositoryOptions` and `RowLock` (`FOR SHARE` / `FOR UPDATE` reads);
     - `transactions/`: `DatabaseTransactionsFactory.spawn(work, { transaction? })` port and its Sequelize adapter;
       `transaction.afterCommit(callback)` for side effects of committed changes (run only after a successful
       COMMIT, each in its own try/catch: a failing callback is logged, never rethrown); `toSequelizeTransaction(t)`
@@ -65,6 +69,20 @@ A Bun + Turborepo monorepo (`workspaces: apps/*, packages/*`).
       `{ provide: XRepository, useClass: SequelizeXRepository }`.
 - Domain errors are mapped to HTTP by a global exception filter. Every scoped route lives under
   `/api/households/:householdId/...`; module routes under `/api/households/:householdId/<module-id>/...`.
+- The household context is a public surface in `src/common/household-context/`, so household-scoped modules never
+  import `modules/core/...`: a household-scoped controller uses `@UseGuards(HouseholdContextGuard)` and reads the
+  resolved `HouseholdContext` with `@CurrentHousehold()`. The ports (`HouseholdContextResolver`,
+  `HouseholdDeletionCascade`) are bound by the global `HouseholdContextModule` of `modules/core/households`.
+    - The guard answers 409 `HOUSEHOLD_SETUP_REQUIRED` while no household exists (before checking the id format), 422
+      for an invalid id, 404 for an unknown household and 409 `HOUSEHOLD_ARCHIVED` for any write (not `GET`, `HEAD`,
+      `OPTIONS`) on an archived one.
+    - Every write use case of a household-scoped module first calls
+      `HouseholdContextResolver.lockWritable(householdId, transaction)` inside its transaction (`SELECT … FOR SHARE`
+      on the household, then the archived check), so a concurrent archival or deletion cannot slip between the guard
+      and the write.
+- Households: archiving an archived household and unarchiving an active one are idempotent no-ops (200, no event).
+  The last active household can be neither archived nor deleted (409 `LAST_ACTIVE_HOUSEHOLD`); archive and delete
+  lock the active households and the target in one `SELECT … FOR UPDATE` (one lock order, no deadlock).
 - A module never imports another module's internals. Adding a module means a new folder and a new registration, without
   touching existing modules. `budget-core` never imports `@nestjs/*`, `@angular/*` or `sequelize`.
 - `budget-core` holds the business rules so the web app validates and auto-balances live with exactly the backend's
@@ -207,6 +225,20 @@ The UI must feel simple, inviting and easy to use, on a professional base.
   always; `DomainErrorKind.NotFound` / `Conflict` / `RuleViolation` add 404, 409 and the domain 422), so the error
   models reach the generated client. When `packages/api-client` is generated, set `ignoreUnusedModels: false` in
   the `ng-openapi-gen` config as a safety net.
+- **Database columns are snake_case** (`household_id`, `archived_at`, `sort_order`, `created_at`, `deleted_at`...),
+  TypeScript attributes camelCase: every model sets `underscored: true` and migrations write the snake_case names.
+  Tables are created with `TABLE_OPTIONS` (`utf8mb4`, `utf8mb4_0900_ai_ci`) and timestamps are `DATETIME(3)`.
+- **Soft delete, for every resource.** A deleted resource keeps its row with `deleted_at` set and disappears from
+  every read: models set `paranoid: true` and repositories expose `softDelete...`, never a hard delete. Deleting a
+  resource soft-deletes its sub-resources in the same transaction. For households, each household-scoped module
+  registers a handler with `HouseholdDeletionCascade` in `onModuleInit` that soft-deletes its rows of the household
+  (participants and accounts do; incomes, expenses, template and budget months must too). Deleting a household
+  publishes its `deleted` event to the `app` room and to the household's room; children publish no event.
+  (A settings key set to `null` deletes its row: it is a layer value, not a resource.)
+- **Unique names within a household** (participants, accounts): case-insensitive, soft-deleted rows ignored. The
+  database enforces it with the generated `name_key` column (`IF(deleted_at IS NULL, LOWER(name), NULL)`) and a
+  unique index on (`household_id`, `name_key`) (`addNameKeyColumn` in `migrations/`); the service checks it first
+  for a clean 409 `NAME_ALREADY_USED`, and the repository maps a concurrent `UniqueConstraintError` to the same error.
 - Migrations are TypeScript files in `apps/api/src/database/migrations/`, named `<yyyyMMddHHmm>-<description>.ts`,
   exporting a `Migration` whose `name` is the file name. They are not discovered by a glob: append each one to
   `MIGRATIONS` in `migrations/index.ts` (a spec checks names and order). Applied names are stored in
@@ -219,7 +251,14 @@ The UI must feel simple, inviting and easy to use, on a professional base.
 - The global `ArkValidationPipe` (`APP_PIPE`) also runs on gateway handler parameters, where `@MessageBody()` counts
   as a body and is refused. Gateway handlers read the payload with `@WsPayload()` (`src/realtime`), a custom
   decorator the pipe skips, and validate it with its contracts schema, answering in the acknowledgement.
-- `household:join` only checks the id format for now; refusing unknown or archived households comes with the
-  households module (step 4).
+- `household:join` refuses an invalid id or an unknown household in its acknowledgement (`joined: false`, issue code
+  `NOT_FOUND`), and leaves the rooms as they were. An archived household can be joined: it is consulted read-only.
+  The check goes through the `HouseholdRoomAccess` port (`src/realtime`), bound by the global
+  `HouseholdContextModule`, so the realtime layer never imports the households module.
+- Household events (`entity: "household"`) and settings events carry no `householdId`, so they go to the `app` room;
+  every household-scoped event sets `householdId` (a household deletion publishes both). A failure while checking
+  the household answers `joined: false` with the issue code `JOIN_FAILED`.
+- Settings scopes are `app` or `module:<id>` for an id of `MODULE_IDS` (contracts); anything else is a 422. A
+  `PUT /api/settings/:scope` body refuses unknown keys, writes only the keys that change, and publishes only if one did.
 - Bun's `process.env` reports some unset variables (`TZ`) as present with an undefined value; `loadEnv` drops
   undefined values so defaults apply. Setting `TZ` also sets the process time zone, which is intended.

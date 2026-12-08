@@ -5,9 +5,20 @@ import { ConfigModule } from "./common/config/config.module";
 import { KernelModule } from "./common/kernel.module";
 import { DatabaseModule } from "./database/database.module";
 import { HealthModule } from "./health/health.module";
+import { CoreModule } from "./modules/core/core.module";
+import { HouseholdModule } from "./modules/household/household.module";
 import { RealtimeModule } from "./realtime/realtime.module";
 
 @Module({
-    imports: [ConfigModule, EventEmitterModule.forRoot(), KernelModule, DatabaseModule, RealtimeModule, HealthModule]
+    imports: [
+        ConfigModule,
+        EventEmitterModule.forRoot(),
+        KernelModule,
+        DatabaseModule,
+        RealtimeModule,
+        HealthModule,
+        CoreModule,
+        HouseholdModule
+    ]
 })
 export class AppModule {}

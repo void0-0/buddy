@@ -3,7 +3,10 @@ import { type } from "arktype";
 import { entityIdSchema } from "../primitives/entity-id.js";
 import { nameSchema } from "../primitives/name.js";
 
-const sortOrderSchema = type("0 <= number.integer <= 1000000");
+/** Highest `sortOrder` of a participant. */
+export const PARTICIPANT_SORT_ORDER_MAX = 1_000_000;
+
+const sortOrderSchema = type("number.integer").atLeast(0).atMost(PARTICIPANT_SORT_ORDER_MAX);
 
 /** A person of a household who pays a share of the expenses. */
 export const participantSchema = type({

@@ -1,16 +1,33 @@
 import type { RealtimeEvent } from "@buddy/contracts";
+import { Logger } from "@nestjs/common";
 import type { Server, Socket } from "socket.io";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HouseholdRoomAccess } from "./household-room-access";
 import { RealtimeGateway } from "./realtime.gateway";
 
 const HOUSEHOLD_A = "019b0e2a-3c4d-7e5f-8a6b-7c8d9e0f1a2b";
 const HOUSEHOLD_B = "019b0e2a-4d5e-7f60-9b7c-8d9e0f1a2b3c";
+const UNKNOWN_HOUSEHOLD = "019b0e2a-5e6f-7071-8c8d-9e0f1a2b3c4d";
 
 interface FakeSocket {
     join: (room: string) => Promise<void>;
     leave: (room: string) => Promise<void>;
     rooms: Set<string>;
+}
+
+/** Every household exists except {@link UNKNOWN_HOUSEHOLD}. */
+class FakeHouseholdRoomAccess extends HouseholdRoomAccess {
+    public async canJoin(householdId: string): Promise<boolean> {
+        return Promise.resolve(householdId !== UNKNOWN_HOUSEHOLD);
+    }
+}
+
+/** The household store is unreachable. */
+class UnreachableHouseholdRoomAccess extends HouseholdRoomAccess {
+    public async canJoin(): Promise<boolean> {
+        return Promise.reject(new Error("connection lost"));
+    }
 }
 
 function createSocket(): FakeSocket {
@@ -33,7 +50,7 @@ describe("RealtimeGateway", () => {
     let socket: FakeSocket;
 
     beforeEach(() => {
-        gateway = new RealtimeGateway();
+        gateway = new RealtimeGateway(new FakeHouseholdRoomAccess());
         socket = createSocket();
     });
 
@@ -77,6 +94,35 @@ describe("RealtimeGateway", () => {
         expect(response).toMatchObject({ joined: false });
         expect(response).toHaveProperty("issues.0.code");
         expect([...socket.rooms]).toStrictEqual(["socket-id"]);
+    });
+
+    it("refuses an unknown household, and stays in the household followed before", async () => {
+        expect.hasAssertions();
+
+        await gateway.joinHousehold(socket as unknown as Socket, { householdId: HOUSEHOLD_A });
+
+        await expect(
+            gateway.joinHousehold(socket as unknown as Socket, { householdId: UNKNOWN_HOUSEHOLD })
+        ).resolves.toStrictEqual({
+            issues: [{ code: "NOT_FOUND", message: "The household does not exist", path: ["householdId"] }],
+            joined: false
+        });
+        expect([...socket.rooms]).toStrictEqual(["socket-id", `household:${HOUSEHOLD_A}`]);
+    });
+
+    it("refuses the join, without throwing, when the household cannot be checked", async () => {
+        expect.hasAssertions();
+
+        const logError = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+        const failing = new RealtimeGateway(new UnreachableHouseholdRoomAccess());
+
+        await expect(
+            failing.joinHousehold(socket as unknown as Socket, { householdId: HOUSEHOLD_A })
+        ).resolves.toMatchObject({ issues: [{ code: "JOIN_FAILED", path: ["householdId"] }], joined: false });
+        expect([...socket.rooms]).toStrictEqual(["socket-id"]);
+        expect(logError).toHaveBeenCalledTimes(1);
+
+        logError.mockRestore();
     });
 
     it("broadcasts an event to a room", () => {

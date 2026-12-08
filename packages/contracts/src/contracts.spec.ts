@@ -55,15 +55,18 @@ describe("DomainErrorCode", () => {
 });
 
 describe("settings", () => {
-    it.each(["app", "module:monthly-budget", "module:themes"])("accepts the scope %s", (value) => {
+    it.each(["app", "module:monthly-budget"])("accepts the scope %s", (value) => {
         expect.hasAssertions();
         expect(settingScopeSchema(value)).toBe(value);
     });
 
-    it.each(["", "module:", "module:Monthly", "module:-x", "household:1", "apps"])("rejects the scope %j", (value) => {
-        expect.hasAssertions();
-        expect(settingScopeSchema(value)).toBeInstanceOf(type.errors);
-    });
+    it.each(["", "module:", "module:themes", "module:Monthly", "module:-x", "household:1", "apps"])(
+        "rejects the scope %j",
+        (value) => {
+            expect.hasAssertions();
+            expect(settingScopeSchema(value)).toBeInstanceOf(type.errors);
+        }
+    );
 
     it("builds a module scope", () => {
         expect.hasAssertions();
@@ -84,6 +87,11 @@ describe("settings", () => {
             values: { amountRounding: null }
         });
         expect(updateSettingsRequestSchema({ values: { amountRounding: "cents" } })).toBeInstanceOf(type.errors);
+    });
+
+    it("rejects an unknown setting key", () => {
+        expect.hasAssertions();
+        expect(updateSettingsRequestSchema({ values: { amountRouding: "dollar" } })).toBeInstanceOf(type.errors);
     });
 });
 

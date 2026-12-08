@@ -20,8 +20,12 @@ export const DomainErrorCode = {
     HOUSEHOLD_SETUP_REQUIRED: "HOUSEHOLD_SETUP_REQUIRED",
     /** At least one household must stay active. */
     LAST_ACTIVE_HOUSEHOLD: "LAST_ACTIVE_HOUSEHOLD",
+    /** The name is already used by another resource of the same kind in the household (case-insensitive). */
+    NAME_ALREADY_USED: "NAME_ALREADY_USED",
     /** The requested resource does not exist (or does not belong to the household of the route). */
     NOT_FOUND: "NOT_FOUND",
+    /** A `sortOrder` would exceed its maximum: the list cannot grow at its end any more. */
+    SORT_ORDER_OUT_OF_RANGE: "SORT_ORDER_OUT_OF_RANGE",
     /** A contribution is negative. */
     TEMPLATE_CONTRIBUTION_NEGATIVE: "TEMPLATE_CONTRIBUTION_NEGATIVE",
     /** A line holds two contributions for the same paycheck occurrence. */

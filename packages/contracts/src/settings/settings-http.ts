@@ -18,12 +18,13 @@ export type SettingsResponse = typeof settingsResponseSchema.infer;
 
 /**
  * `PUT /api/settings/:scope` body. A given key is stored in the layer; `null` removes it, so the layer inherits the
- * value again ("inherit from the app"). A missing key is unchanged.
+ * value again ("inherit from the app"). A missing key is unchanged. An unknown key is refused, so a typo is not
+ * silently ignored.
  */
 export const updateSettingsRequestSchema = type({
     "+": "delete",
     values: {
-        "+": "delete",
+        "+": "reject",
         "amountRounding?": settingValueSchemas.amountRounding.or("null")
     }
 });
