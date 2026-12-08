@@ -1,0 +1,32 @@
+{
+    "name": "@buddy/contracts",
+    "version": "0.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "type": "module",
+    "exports": {
+        ".": {
+            "buddy-source": "./src/index.ts",
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        }
+    },
+    "types": "./dist/index.d.ts",
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "build": "tsc -p tsconfig.build.json",
+        "test": "vitest run",
+        "test:watch": "vitest"
+    },
+    "dependencies": {
+        "@date-fns/tz": "1.5.0",
+        "arktype": "3.0.5",
+        "date-fns": "4.4.0"
+    },
+    "devDependencies": {
+        "typescript": "6.0.3",
+        "vitest": "5.1.2"
+    }
+}

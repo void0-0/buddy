@@ -1,0 +1,216 @@
+import { type } from "arktype";
+import { describe, expect, it } from "vitest";
+
+import * as contracts from "./index.js";
+import {
+    autoBalanceRequestSchema,
+    createIncomeRequestSchema,
+    createVariableExpenseRequestSchema,
+    DomainErrorCode,
+    domainErrorCodeSchema,
+    moduleSettingScope,
+    realtimeEventSchema,
+    SETTING_DEFAULTS,
+    SETTING_KEYS,
+    settingScopeSchema,
+    settingValueSchemas,
+    templateValidationErrorSchema,
+    updateBudgetMonthLineRequestSchema,
+    updateSettingsRequestSchema,
+    updateTemplateRequestSchema
+} from "./index.js";
+
+const ID_A = "019b0e2a-3c4d-7e5f-8a6b-7c8d9e0f1a2b";
+const ID_B = "019b0e2a-4d5e-7f60-9b7c-8d9e0f1a2b3c";
+
+function isType(value: unknown): value is type.Any {
+    return typeof value === "function" && "toJsonSchema" in value && "expression" in value;
+}
+
+describe("DomainErrorCode", () => {
+    it("uses each code as its own key", () => {
+        expect.hasAssertions();
+
+        for (const [key, value] of Object.entries(DomainErrorCode)) {
+            expect(value).toBe(key);
+        }
+    });
+
+    it("lists the codes the plan requires", () => {
+        expect.hasAssertions();
+        expect(Object.values(DomainErrorCode)).toStrictEqual(
+            expect.arrayContaining([
+                "HOUSEHOLD_SETUP_REQUIRED",
+                "LAST_ACTIVE_HOUSEHOLD",
+                "AMOUNT_NOT_ROUNDED",
+                "TEMPLATE_VERSION_CONFLICT",
+                "BUDGET_MONTH_ARCHIVE_CONFIRMATION_REQUIRED"
+            ])
+        );
+        expect(domainErrorCodeSchema("NOT_A_CODE")).toBeInstanceOf(type.errors);
+    });
+});
+
+describe("settings", () => {
+    it.each(["app", "module:monthly-budget", "module:themes"])("accepts the scope %s", (value) => {
+        expect.hasAssertions();
+        expect(settingScopeSchema(value)).toBe(value);
+    });
+
+    it.each(["", "module:", "module:Monthly", "module:-x", "household:1", "apps"])("rejects the scope %j", (value) => {
+        expect.hasAssertions();
+        expect(settingScopeSchema(value)).toBeInstanceOf(type.errors);
+    });
+
+    it("builds a module scope", () => {
+        expect.hasAssertions();
+        expect(moduleSettingScope(contracts.MONTHLY_BUDGET_MODULE_ID)).toBe("module:monthly-budget");
+    });
+
+    it("has a schema and a valid default for every key", () => {
+        expect.hasAssertions();
+
+        for (const key of SETTING_KEYS) {
+            expect(settingValueSchemas[key](SETTING_DEFAULTS[key])).toBe(SETTING_DEFAULTS[key]);
+        }
+    });
+
+    it("accepts null to inherit a value and rejects an invalid value", () => {
+        expect.hasAssertions();
+        expect(updateSettingsRequestSchema({ values: { amountRounding: null } })).toStrictEqual({
+            values: { amountRounding: null }
+        });
+        expect(updateSettingsRequestSchema({ values: { amountRounding: "cents" } })).toBeInstanceOf(type.errors);
+    });
+});
+
+describe("request bodies", () => {
+    it("removes undeclared keys", () => {
+        expect.hasAssertions();
+        expect(
+            createIncomeRequestSchema({
+                amountCents: 200_000,
+                householdId: ID_B,
+                name: "Salary",
+                participantId: ID_A,
+                schedule: { anchorDate: "2026-01-09", kind: "biweekly" }
+            })
+        ).toStrictEqual({
+            amountCents: 200_000,
+            name: "Salary",
+            participantId: ID_A,
+            schedule: { anchorDate: "2026-01-09", kind: "biweekly" }
+        });
+    });
+
+    it("accepts a variable expense without a due day", () => {
+        expect.hasAssertions();
+        expect(
+            createVariableExpenseRequestSchema({ accountId: ID_A, amountCents: 50_000, name: "Groceries" })
+        ).toStrictEqual({ accountId: ID_A, amountCents: 50_000, name: "Groceries" });
+    });
+
+    it("validates a template update", () => {
+        expect.hasAssertions();
+
+        const body = {
+            lines: [
+                {
+                    contributions: [{ amountCents: 30_000, incomeId: ID_B, occurrenceIndex: 1 }],
+                    id: ID_A,
+                    shares: [{ amountCents: 30_000, participantId: ID_B }]
+                }
+            ],
+            version: 3
+        };
+
+        expect(updateTemplateRequestSchema(body)).toStrictEqual(body);
+        expect(
+            updateTemplateRequestSchema({
+                lines: [
+                    { contributions: [{ amountCents: 1, incomeId: ID_B, occurrenceIndex: 2 }], id: ID_A, shares: [] }
+                ],
+                version: 3
+            })
+        ).toBeInstanceOf(type.errors);
+        expect(updateTemplateRequestSchema({ lines: [], version: -1 })).toBeInstanceOf(type.errors);
+    });
+
+    it("validates auto-balance options", () => {
+        expect.hasAssertions();
+        expect(
+            autoBalanceRequestSchema({ distribution: "prorata", keptParticipantIds: [], target: { kind: "template" } })
+        ).not.toBeInstanceOf(type.errors);
+        expect(
+            autoBalanceRequestSchema({ distribution: "equal", keptParticipantIds: [ID_A], target: { kind: "line" } })
+        ).toBeInstanceOf(type.errors);
+    });
+
+    it("validates a budget month line update", () => {
+        expect.hasAssertions();
+        expect(updateBudgetMonthLineRequestSchema({ paid: true })).toStrictEqual({ paid: true });
+        expect(updateBudgetMonthLineRequestSchema({ confirmArchive: true, paid: true })).toStrictEqual({
+            confirmArchive: true,
+            paid: true
+        });
+        expect(updateBudgetMonthLineRequestSchema({ confirmArchive: true })).toBeInstanceOf(type.errors);
+    });
+});
+
+describe("templateValidationErrorSchema", () => {
+    it("accepts an AMOUNT_NOT_ROUNDED error", () => {
+        expect.hasAssertions();
+
+        const error = {
+            amountCents: 1234,
+            code: "AMOUNT_NOT_ROUNDED",
+            direction: "floor",
+            rounding: "dollar",
+            suggestedCents: 1200,
+            target: { incomeId: ID_A, kind: "income" }
+        };
+
+        expect(templateValidationErrorSchema(error)).toStrictEqual(error);
+    });
+
+    it("rejects an error whose fields do not match its code", () => {
+        expect.hasAssertions();
+        expect(
+            templateValidationErrorSchema({ actualCents: 1, code: "TEMPLATE_LINE_SHARES_MISMATCH", lineId: ID_A })
+        ).toBeInstanceOf(type.errors);
+    });
+});
+
+describe("realtimeEventSchema", () => {
+    it("accepts an event with and without its optional fields", () => {
+        expect.hasAssertions();
+        expect(
+            realtimeEventSchema({ action: "updated", entity: "setting", id: "module:monthly-budget" })
+        ).not.toBeInstanceOf(type.errors);
+        expect(
+            realtimeEventSchema({ action: "updated", entity: "template", householdId: ID_A, id: ID_A, version: 4 })
+        ).not.toBeInstanceOf(type.errors);
+    });
+
+    it("rejects an unknown action or entity", () => {
+        expect.hasAssertions();
+        expect(realtimeEventSchema({ action: "moved", entity: "template", id: ID_A })).toBeInstanceOf(type.errors);
+        expect(realtimeEventSchema({ action: "created", entity: "sheet", id: ID_A })).toBeInstanceOf(type.errors);
+    });
+});
+
+describe("JSON Schema", () => {
+    const schemas = Object.entries(contracts).filter((entry): entry is [string, type.Any] => isType(entry[1]));
+
+    it("exports schemas", () => {
+        expect.hasAssertions();
+        expect(schemas.length).toBeGreaterThan(50);
+    });
+
+    // The API documents its bodies from `toJsonSchema()`. date-fns calendar checks are predicates, which JSON Schema
+    // cannot express: they fall back to their base (the pattern). Anything else (a morph, a Date) would throw here.
+    it.each(schemas)("converts %s with a predicate fallback", (_name, schema) => {
+        expect.hasAssertions();
+        expect(() => schema.toJsonSchema({ fallback: { predicate: (ctx) => ctx.base } })).not.toThrow();
+    });
+});

@@ -176,3 +176,7 @@ The UI must feel simple, inviting and easy to use, on a professional base.
 - `@suites/doubles.vitest` needs vitest `globals: true` and the `apps/api/types/suites.d.ts` reference for the
   `Mocked<T>` type.
 - TypeScript is pinned to `~6.0`: Angular and `@nestjs/cli` do not support TypeScript 7 yet.
+- Workspace packages export their sources under a `buddy-source` condition, so type-aware lint works before any
+  `dist/` is built: a `tsconfig.json` sets `customConditions: ["buddy-source"]` and its `tsconfig.build.json` resets it
+  to `[]` to compile against `dist/`. An app importing a package must do the same, or its build compiles the
+  package sources.
