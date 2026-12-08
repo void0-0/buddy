@@ -32,9 +32,25 @@ A Bun + Turborepo monorepo (`workspaces: apps/*, packages/*`).
 
 ### API architecture (hexagonal: ports as abstract classes, Sequelize adapters)
 
-- `src/common/`: shared kernel (config, transactions, `transformToDomain`, domain-exception filter, money).
-- `src/database/`: Sequelize connection, Umzug migration runner, `migrations/`.
-- `src/realtime/`: socket.io gateway on `/api/ws`, household rooms, domain-event to WebSocket bridge.
+- `src/common/`: shared kernel, bound in the global `KernelModule` and `DatabaseModule`:
+    - `config/`: environment schema, validated once at boot (`ENV` token);
+    - `clock/`: `Clock` port (`now()`, `today()` as `TZDate` in `TZ`), the only source of the current time;
+    - `transactions/`: `DatabaseTransactionsFactory.spawn(work, { transaction? })` port and its Sequelize adapter;
+      `transaction.afterCommit(callback)` for side effects of committed changes (run only after a successful
+      COMMIT, each in its own try/catch: a failing callback is logged, never rethrown); `toSequelizeTransaction(t)`
+      in repositories; `*.mock.ts` doubles for specs;
+    - `persistence/`: `transformToDomain`, `parseJsonColumn(schema, value, column)` and
+      `UnableToTransformToDomainException` for the mappers;
+    - `domain/exceptions/`: `NotFoundDomainException` (404), `ConflictDomainException` (409) and
+      `RuleViolationDomainException` (422), each with a `DomainErrorCode`; extend them per rule;
+    - `http/`: `createArkDto(schema)` (requests) and `createArkResponseDto(schema)` (responses, morphs refused),
+      `@ApiErrorResponses(...kinds)`, the global `ArkValidationPipe` (422 `ValidationErrorResponse`) and the global
+      `DomainExceptionFilter` (`DomainErrorResponse`);
+    - `openapi/`: the OpenAPI 3.1 document builder.
+- `src/database/`: Sequelize connection, Umzug migration runner (`DB_MIGRATE_ON_START`), `migrations/`.
+- `src/realtime/`: socket.io gateway on `/api/ws` (every connection in the `app` room, `household:join` to follow one
+  household room), the `RealtimeEventPublisher` port services call (`publish(event, transaction)` sends after the
+  commit) and the bridge that validates each event and sends it to its room.
 - `src/modules/`: one bounded context per folder.
     - `core/`: households, layered settings.
     - `household/`: participants, accounts (scoped by household).
@@ -66,6 +82,7 @@ bun run lint           # oxlint --type-aware (errors fail, warnings do not)
 bun run format         # oxfmt
 bun run format:check   # what CI runs
 bun run start:dev      # turbo run start:dev
+bun run generate:openapi  # writes apps/api/openapi.json (git-ignored), no database or environment needed
 ```
 
 The API reads its configuration from environment variables (Bun loads `apps/api/.env`). `apps/api/.env.example` lists
@@ -180,3 +197,29 @@ The UI must feel simple, inviting and easy to use, on a professional base.
   `dist/` is built: a `tsconfig.json` sets `customConditions: ["buddy-source"]` and its `tsconfig.build.json` resets it
   to `[]` to compile against `dist/`. An app importing a package must do the same, or its build compiles the
   package sources.
+- A DTO is a subclass of `createArkDto(schema)`: `export class CreateXDto extends createArkDto(createXRequestSchema) {}`.
+  A whole `@Body()`, `@Query()` or `@Param()` must be typed with such a class: anything else fails with a 500, so a
+  route cannot skip validation. Named fields (`@Param("id")`) are not validated by the pipe. The exact JSON Schema
+  travels as the `x-ark-dto-schema` class extension and replaces the component `@nestjs/swagger` builds; predicates
+  and morphs are documented by their base (input). Response DTOs use `createArkResponseDto(schema)`, which refuses
+  morphs (the document would describe their input), with `@ApiOkResponse({ type: XDto })`.
+- Every route from step 4 on declares its errors with `@ApiErrorResponses(...)` from `common/http` (422 validation
+  always; `DomainErrorKind.NotFound` / `Conflict` / `RuleViolation` add 404, 409 and the domain 422), so the error
+  models reach the generated client. When `packages/api-client` is generated, set `ignoreUnusedModels: false` in
+  the `ng-openapi-gen` config as a safety net.
+- Migrations are TypeScript files in `apps/api/src/database/migrations/`, named `<yyyyMMddHHmm>-<description>.ts`,
+  exporting a `Migration` whose `name` is the file name. They are not discovered by a glob: append each one to
+  `MIGRATIONS` in `migrations/index.ts` (a spec checks names and order). Applied names are stored in
+  `schema_migrations`; never edit or rename an applied migration.
+- `generate:openapi` boots `AppModule` in NestJS preview mode (no provider is instantiated). Keep everything the
+  document needs in decorators and DTO classes, not in provider constructors. `apps/api/turbo.json` overrides its
+  cached outputs (`openapi.json`, `dist/**`) so a cache hit never restores `apps/api/src`.
+- Migrations run in `MigrationRunner.onModuleInit`. Jobs that must run at startup against the migrated schema (the
+  budget-month generation) use `onApplicationBootstrap`, which runs after every `onModuleInit`.
+- The global `ArkValidationPipe` (`APP_PIPE`) also runs on gateway handler parameters, where `@MessageBody()` counts
+  as a body and is refused. Gateway handlers read the payload with `@WsPayload()` (`src/realtime`), a custom
+  decorator the pipe skips, and validate it with its contracts schema, answering in the acknowledgement.
+- `household:join` only checks the id format for now; refusing unknown or archived households comes with the
+  households module (step 4).
+- Bun's `process.env` reports some unset variables (`TZ`) as present with an undefined value; `loadEnv` drops
+  undefined values so defaults apply. Setting `TZ` also sets the process time zone, which is intended.

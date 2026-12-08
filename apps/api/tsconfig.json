@@ -1,6 +1,7 @@
 {
     "extends": "../../tsconfig.base.json",
     "compilerOptions": {
+        "customConditions": ["buddy-source"],
         "experimentalDecorators": true,
         "emitDecoratorMetadata": true,
         "outDir": "./dist",

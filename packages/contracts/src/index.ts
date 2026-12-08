@@ -1,4 +1,6 @@
 export * from "./errors/domain-error-code.js";
+export * from "./errors/validation-error-response.js";
+export * from "./health/health.js";
 export * from "./household/account.js";
 export * from "./household/participant.js";
 export * from "./households/household.js";
@@ -20,6 +22,7 @@ export * from "./primitives/month.js";
 export * from "./primitives/name.js";
 export * from "./primitives/weekday.js";
 export * from "./realtime/realtime-event.js";
+export * from "./realtime/realtime-messages.js";
 export * from "./settings/rounding-impact.js";
 export * from "./settings/setting-scope.js";
 export * from "./settings/setting-values.js";

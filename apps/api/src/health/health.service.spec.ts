@@ -30,6 +30,12 @@ describe("HealthService", () => {
 
         sequelize.authenticate.mockRejectedValue(new Error("connection refused"));
 
-        await expect(service.check()).rejects.toBeInstanceOf(ServiceUnavailableException);
+        const error: unknown = await service.check().catch((reason: unknown) => reason);
+
+        expect(error).toBeInstanceOf(ServiceUnavailableException);
+        expect((error as ServiceUnavailableException).getResponse()).toStrictEqual({
+            database: "down",
+            status: "error"
+        });
     });
 });

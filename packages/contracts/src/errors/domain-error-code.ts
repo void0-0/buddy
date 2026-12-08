@@ -20,6 +20,8 @@ export const DomainErrorCode = {
     HOUSEHOLD_SETUP_REQUIRED: "HOUSEHOLD_SETUP_REQUIRED",
     /** At least one household must stay active. */
     LAST_ACTIVE_HOUSEHOLD: "LAST_ACTIVE_HOUSEHOLD",
+    /** The requested resource does not exist (or does not belong to the household of the route). */
+    NOT_FOUND: "NOT_FOUND",
     /** A contribution is negative. */
     TEMPLATE_CONTRIBUTION_NEGATIVE: "TEMPLATE_CONTRIBUTION_NEGATIVE",
     /** A line holds two contributions for the same paycheck occurrence. */

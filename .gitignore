@@ -33,3 +33,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Generated OpenAPI document (`bun run generate:openapi`), consumed by packages/api-client
+apps/api/openapi.json

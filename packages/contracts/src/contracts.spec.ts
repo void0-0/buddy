@@ -10,6 +10,8 @@ import {
     domainErrorCodeSchema,
     moduleSettingScope,
     realtimeEventSchema,
+    realtimeJoinHouseholdRequestSchema,
+    realtimeJoinHouseholdResponseSchema,
     SETTING_DEFAULTS,
     SETTING_KEYS,
     settingScopeSchema,
@@ -17,7 +19,8 @@ import {
     templateValidationErrorSchema,
     updateBudgetMonthLineRequestSchema,
     updateSettingsRequestSchema,
-    updateTemplateRequestSchema
+    updateTemplateRequestSchema,
+    validationErrorResponseSchema
 } from "./index.js";
 
 const ID_A = "019b0e2a-3c4d-7e5f-8a6b-7c8d9e0f1a2b";
@@ -196,6 +199,68 @@ describe("realtimeEventSchema", () => {
         expect.hasAssertions();
         expect(realtimeEventSchema({ action: "moved", entity: "template", id: ID_A })).toBeInstanceOf(type.errors);
         expect(realtimeEventSchema({ action: "created", entity: "sheet", id: ID_A })).toBeInstanceOf(type.errors);
+    });
+});
+
+describe("health", () => {
+    it("accepts the ok and unavailable bodies", () => {
+        expect.hasAssertions();
+        expect(contracts.healthStatusSchema({ database: "ok", status: "ok" })).not.toBeInstanceOf(type.errors);
+        expect(contracts.healthUnavailableResponseSchema({ database: "down", status: "error" })).not.toBeInstanceOf(
+            type.errors
+        );
+    });
+
+    it("rejects a mixed body", () => {
+        expect.hasAssertions();
+        expect(contracts.healthStatusSchema({ database: "down", status: "ok" })).toBeInstanceOf(type.errors);
+    });
+});
+
+describe("realtime messages", () => {
+    it("accepts a household id and drops undeclared keys", () => {
+        expect.hasAssertions();
+        expect(realtimeJoinHouseholdRequestSchema({ extra: 1, householdId: ID_A })).toStrictEqual({
+            householdId: ID_A
+        });
+    });
+
+    it("rejects a household id that is not a UUID v7", () => {
+        expect.hasAssertions();
+        expect(realtimeJoinHouseholdRequestSchema({ householdId: "1" })).toBeInstanceOf(type.errors);
+    });
+
+    it("accepts both acknowledgements", () => {
+        expect.hasAssertions();
+        expect(realtimeJoinHouseholdResponseSchema({ householdId: ID_A, joined: true })).not.toBeInstanceOf(
+            type.errors
+        );
+        expect(
+            realtimeJoinHouseholdResponseSchema({
+                issues: [{ code: "pattern", message: "must be a UUID", path: ["householdId"] }],
+                joined: false
+            })
+        ).not.toBeInstanceOf(type.errors);
+    });
+});
+
+describe("validationErrorResponseSchema", () => {
+    it("accepts issues with nested paths", () => {
+        expect.hasAssertions();
+        expect(
+            validationErrorResponseSchema({
+                code: "VALIDATION_FAILED",
+                issues: [{ code: "required", message: "must be present", path: ["lines", 0, "amountCents"] }],
+                message: "Invalid request body"
+            })
+        ).not.toBeInstanceOf(type.errors);
+    });
+
+    it("rejects a response without issues", () => {
+        expect.hasAssertions();
+        expect(
+            validationErrorResponseSchema({ code: "VALIDATION_FAILED", issues: [], message: "Invalid request body" })
+        ).toBeInstanceOf(type.errors);
     });
 });
 
