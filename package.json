@@ -3,6 +3,7 @@
     "private": true,
     "scripts": {
         "build": "turbo run build",
+        "check:generated": "sh tools/check-generated.sh",
         "format": "oxfmt",
         "format:check": "oxfmt --check",
         "generate:openapi": "turbo run generate:openapi",

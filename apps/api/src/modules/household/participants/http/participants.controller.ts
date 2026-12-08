@@ -1,6 +1,6 @@
 import type { Participant } from "@buddy/contracts";
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { DomainErrorKind } from "../../../../common/domain/exceptions/domain.exception";
 import { CurrentHousehold } from "../../../../common/household-context/current-household.decorator";
@@ -23,6 +23,7 @@ export class ParticipantsController {
 
     /** The household's participants, by `sortOrder`. */
     @Get()
+    @ApiOperation({ operationId: "listParticipants" })
     @ApiOkResponse({ type: [ParticipantDto] })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async list(
@@ -35,6 +36,7 @@ export class ParticipantsController {
 
     /** Adds a participant; without `sortOrder`, it goes last. */
     @Post()
+    @ApiOperation({ operationId: "createParticipant" })
     @ApiCreatedResponse({ type: ParticipantDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async create(
@@ -46,6 +48,7 @@ export class ParticipantsController {
     }
 
     @Get(":id")
+    @ApiOperation({ operationId: "getParticipant" })
     @ApiOkResponse({ type: ParticipantDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async get(
@@ -57,6 +60,7 @@ export class ParticipantsController {
 
     /** Renames or reorders a participant; only the given fields change. */
     @Patch(":id")
+    @ApiOperation({ operationId: "updateParticipant" })
     @ApiOkResponse({ type: ParticipantDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async update(
@@ -69,6 +73,7 @@ export class ParticipantsController {
 
     /** Soft-deletes the participant. */
     @Delete(":id")
+    @ApiOperation({ operationId: "deleteParticipant" })
     @HttpCode(HttpStatus.NO_CONTENT)
     @ApiNoContentResponse({ description: "The participant is deleted." })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)

@@ -1,6 +1,6 @@
 import type { RoundingImpactResponse, SettingsResponse } from "@buddy/contracts";
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put } from "@nestjs/common";
-import { ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { DomainErrorKind } from "../../../../common/domain/exceptions/domain.exception";
 import { ApiErrorResponses } from "../../../../common/http/api-error-responses.decorator";
@@ -22,6 +22,7 @@ export class SettingsController {
 
     /** The values stored in the layer (a missing key is inherited) and the effective values. */
     @Get()
+    @ApiOperation({ operationId: "getSettings" })
     @ApiOkResponse({ type: SettingsResponseDto })
     @ApiErrorResponses()
     public async get(@Param() params: SettingsScopeParamsDto): Promise<SettingsResponse> {
@@ -30,6 +31,7 @@ export class SettingsController {
 
     /** Stores the given values in the layer; `null` removes a key, so it is inherited (the code default for `app`). */
     @Put()
+    @ApiOperation({ operationId: "updateSettings" })
     @ApiOkResponse({ type: SettingsResponseDto })
     @ApiErrorResponses(DomainErrorKind.Conflict)
     public async update(
@@ -44,6 +46,7 @@ export class SettingsController {
      * shown before it is saved. Nothing is written.
      */
     @Post("rounding-impact")
+    @ApiOperation({ operationId: "previewRoundingImpact" })
     @HttpCode(HttpStatus.OK)
     @ApiOkResponse({ type: RoundingImpactResponseDto })
     @ApiErrorResponses()

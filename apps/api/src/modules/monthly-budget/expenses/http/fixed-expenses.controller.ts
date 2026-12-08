@@ -1,7 +1,7 @@
 import { MONTHLY_BUDGET_MODULE_ID } from "@buddy/contracts";
 import type { FixedExpense } from "@buddy/contracts";
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { DomainErrorKind } from "../../../../common/domain/exceptions/domain.exception";
 import { CurrentHousehold } from "../../../../common/household-context/current-household.decorator";
@@ -25,6 +25,7 @@ export class FixedExpensesController {
 
     /** The household's fixed expenses, by name. */
     @Get()
+    @ApiOperation({ operationId: "listFixedExpenses" })
     @ApiOkResponse({ type: [FixedExpenseDto] })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async list(
@@ -41,6 +42,7 @@ export class FixedExpensesController {
      * `UNKNOWN_ACCOUNT`.
      */
     @Post()
+    @ApiOperation({ operationId: "createFixedExpense" })
     @ApiCreatedResponse({ type: FixedExpenseDto })
     @ApiErrorResponses(
         DomainErrorKind.NotFound,
@@ -56,6 +58,7 @@ export class FixedExpensesController {
     }
 
     @Get(":id")
+    @ApiOperation({ operationId: "getFixedExpense" })
     @ApiOkResponse({ type: FixedExpenseDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async get(
@@ -67,6 +70,7 @@ export class FixedExpensesController {
 
     /** Changes a fixed expense; only the given fields change, with the same rules as a creation. */
     @Patch(":id")
+    @ApiOperation({ operationId: "updateFixedExpense" })
     @ApiOkResponse({ type: FixedExpenseDto })
     @ApiErrorResponses(
         DomainErrorKind.NotFound,
@@ -83,6 +87,7 @@ export class FixedExpensesController {
 
     /** Soft-deletes the fixed expense. */
     @Delete(":id")
+    @ApiOperation({ operationId: "deleteFixedExpense" })
     @HttpCode(HttpStatus.NO_CONTENT)
     @ApiNoContentResponse({ description: "The fixed expense is deleted." })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)

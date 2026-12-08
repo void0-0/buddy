@@ -1,7 +1,7 @@
 import { MONTHLY_BUDGET_MODULE_ID } from "@buddy/contracts";
 import type { AutoBalanceProposal, TemplateResponse } from "@buddy/contracts";
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, UseGuards } from "@nestjs/common";
-import { ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { DomainErrorKind } from "../../../../common/domain/exceptions/domain.exception";
 import { CurrentHousehold } from "../../../../common/household-context/current-household.decorator";
@@ -30,6 +30,7 @@ export class TemplateController {
      * effective rounding (valid when empty). Created on first read.
      */
     @Get()
+    @ApiOperation({ operationId: "getTemplate" })
     @ApiOkResponse({ type: TemplateResponseDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async get(
@@ -45,6 +46,7 @@ export class TemplateController {
      * paycheck the template does not plan is a 422 `TEMPLATE_UPDATE_INVALID`. An unbalanced template is saved.
      */
     @Put()
+    @ApiOperation({ operationId: "updateTemplate" })
     @ApiOkResponse({ type: TemplateResponseDto })
     @ApiErrorResponses(
         DomainErrorKind.NotFound,
@@ -64,6 +66,7 @@ export class TemplateController {
      * Lines that cannot be balanced are left out of the proposal and listed in `issues`.
      */
     @Post("auto-balance")
+    @ApiOperation({ operationId: "proposeAutoBalance" })
     @HttpCode(HttpStatus.OK)
     @ApiOkResponse({ type: AutoBalanceProposalDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)

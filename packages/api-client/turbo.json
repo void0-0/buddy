@@ -1,0 +1,14 @@
+{
+    "$schema": "https://turborepo.dev/schema.json",
+    "extends": ["//"],
+    "tasks": {
+        "build": {
+            "outputs": []
+        },
+        "generate:openapi": {
+            "dependsOn": ["@buddy/api#generate:openapi"],
+            "inputs": ["ng-openapi-gen.json", "package.json", "$TURBO_ROOT$/apps/api/openapi.json"],
+            "outputs": ["src/**"]
+        }
+    }
+}

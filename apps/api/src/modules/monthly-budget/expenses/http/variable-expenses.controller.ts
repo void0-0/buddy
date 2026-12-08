@@ -1,7 +1,7 @@
 import { MONTHLY_BUDGET_MODULE_ID } from "@buddy/contracts";
 import type { VariableExpense } from "@buddy/contracts";
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { DomainErrorKind } from "../../../../common/domain/exceptions/domain.exception";
 import { CurrentHousehold } from "../../../../common/household-context/current-household.decorator";
@@ -25,6 +25,7 @@ export class VariableExpensesController {
 
     /** The household's variable expenses, by name. */
     @Get()
+    @ApiOperation({ operationId: "listVariableExpenses" })
     @ApiOkResponse({ type: [VariableExpenseDto] })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async list(
@@ -41,6 +42,7 @@ export class VariableExpensesController {
      * `UNKNOWN_ACCOUNT`.
      */
     @Post()
+    @ApiOperation({ operationId: "createVariableExpense" })
     @ApiCreatedResponse({ type: VariableExpenseDto })
     @ApiErrorResponses(
         DomainErrorKind.NotFound,
@@ -56,6 +58,7 @@ export class VariableExpensesController {
     }
 
     @Get(":id")
+    @ApiOperation({ operationId: "getVariableExpense" })
     @ApiOkResponse({ type: VariableExpenseDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async get(
@@ -67,6 +70,7 @@ export class VariableExpensesController {
 
     /** Changes a variable expense; only the given fields change, with the same rules as a creation. */
     @Patch(":id")
+    @ApiOperation({ operationId: "updateVariableExpense" })
     @ApiOkResponse({ type: VariableExpenseDto })
     @ApiErrorResponses(
         DomainErrorKind.NotFound,
@@ -83,6 +87,7 @@ export class VariableExpensesController {
 
     /** Soft-deletes the variable expense. */
     @Delete(":id")
+    @ApiOperation({ operationId: "deleteVariableExpense" })
     @HttpCode(HttpStatus.NO_CONTENT)
     @ApiNoContentResponse({ description: "The variable expense is deleted." })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)

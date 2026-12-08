@@ -1,7 +1,7 @@
 import { MONTHLY_BUDGET_MODULE_ID } from "@buddy/contracts";
 import type { BudgetMonthDetail, BudgetMonthListResponse } from "@buddy/contracts";
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { DomainErrorKind } from "../../../../common/domain/exceptions/domain.exception";
 import { CurrentHousehold } from "../../../../common/household-context/current-household.decorator";
@@ -29,6 +29,7 @@ export class BudgetMonthsController {
      * and the month the Months page shows by default (`null` without one).
      */
     @Get()
+    @ApiOperation({ operationId: "listBudgetMonths" })
     @ApiOkResponse({ type: BudgetMonthListResponseDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async list(
@@ -40,6 +41,7 @@ export class BudgetMonthsController {
 
     /** The budget month of a month: its paychecks by date, each with its transfers, and its state. */
     @Get(":month")
+    @ApiOperation({ operationId: "getBudgetMonth" })
     @ApiOkResponse({ type: BudgetMonthDetailDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async get(
@@ -56,6 +58,7 @@ export class BudgetMonthsController {
      * generated (422 `BUDGET_MONTH_TOO_FAR`).
      */
     @Post(":month/generate")
+    @ApiOperation({ operationId: "generateBudgetMonth" })
     @HttpCode(HttpStatus.OK)
     @ApiOkResponse({ type: BudgetMonthDetailDto })
     @ApiErrorResponses(
@@ -77,6 +80,7 @@ export class BudgetMonthsController {
      * `BUDGET_MONTH_ARCHIVE_CONFIRMATION_REQUIRED` otherwise).
      */
     @Patch(":month/lines/:id")
+    @ApiOperation({ operationId: "updateBudgetMonthLine" })
     @ApiOkResponse({ type: BudgetMonthDetailDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async updateLine(

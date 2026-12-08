@@ -1,0 +1,35 @@
+{
+    "name": "@buddy/api-client",
+    "version": "0.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "type": "module",
+    "exports": {
+        ".": {
+            "buddy-source": "./src/index.ts",
+            "types": "./src/index.ts",
+            "default": "./src/index.ts"
+        }
+    },
+    "types": "./src/index.ts",
+    "scripts": {
+        "build": "tsc -p tsconfig.json --noEmit",
+        "generate:openapi": "ng-openapi-gen --config ng-openapi-gen.json",
+        "test": "vitest run"
+    },
+    "peerDependencies": {
+        "@angular/common": "^22.3.0",
+        "@angular/core": "^22.3.0",
+        "rxjs": "^7.8.0"
+    },
+    "devDependencies": {
+        "@angular/common": "22.3.2",
+        "@angular/core": "22.3.2",
+        "@buddy/contracts": "workspace:*",
+        "@types/bun": "1.4.5",
+        "ng-openapi-gen": "1.1.0",
+        "rxjs": "7.8.2",
+        "typescript": "6.0.3",
+        "vitest": "5.1.2"
+    }
+}

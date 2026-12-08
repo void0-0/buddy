@@ -1,6 +1,6 @@
 import type { HealthStatus } from "@buddy/contracts";
 import { Controller, Get } from "@nestjs/common";
-import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from "@nestjs/swagger";
+import { ApiOkResponse, ApiOperation, ApiServiceUnavailableResponse, ApiTags } from "@nestjs/swagger";
 
 import { HealthStatusDto } from "./health-status.dto";
 import { HealthUnavailableResponseDto } from "./health-unavailable-response.dto";
@@ -12,6 +12,7 @@ export class HealthController {
     constructor(private readonly healthService: HealthService) {}
 
     @Get()
+    @ApiOperation({ operationId: "getHealth" })
     @ApiOkResponse({ type: HealthStatusDto })
     @ApiServiceUnavailableResponse({ description: "The database is unreachable.", type: HealthUnavailableResponseDto })
     public async check(): Promise<HealthStatus> {

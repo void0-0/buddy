@@ -1,6 +1,6 @@
 import type { Account } from "@buddy/contracts";
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { DomainErrorKind } from "../../../../common/domain/exceptions/domain.exception";
 import { CurrentHousehold } from "../../../../common/household-context/current-household.decorator";
@@ -24,6 +24,7 @@ export class AccountsController {
 
     /** The household's accounts, by name. */
     @Get()
+    @ApiOperation({ operationId: "listAccounts" })
     @ApiOkResponse({ type: [AccountDto] })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async list(
@@ -36,6 +37,7 @@ export class AccountsController {
 
     /** Adds an account; its name must be free in the household. */
     @Post()
+    @ApiOperation({ operationId: "createAccount" })
     @ApiCreatedResponse({ type: AccountDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async create(
@@ -47,6 +49,7 @@ export class AccountsController {
     }
 
     @Get(":id")
+    @ApiOperation({ operationId: "getAccount" })
     @ApiOkResponse({ type: AccountDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async get(
@@ -58,6 +61,7 @@ export class AccountsController {
 
     /** Changes the name or the note of an account; only the given fields change (`note: null` clears it). */
     @Patch(":id")
+    @ApiOperation({ operationId: "updateAccount" })
     @ApiOkResponse({ type: AccountDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async update(
@@ -70,6 +74,7 @@ export class AccountsController {
 
     /** Soft-deletes the account; refused with 409 `ACCOUNT_IN_USE` (and the expenses) while an expense uses it. */
     @Delete(":id")
+    @ApiOperation({ operationId: "deleteAccount" })
     @HttpCode(HttpStatus.NO_CONTENT)
     @ApiNoContentResponse({ description: "The account is deleted." })
     @ApiErrorResponses(DomainErrorKind.NotFound, withErrorBody(DomainErrorKind.Conflict, AccountInUseResponseDto))

@@ -1,7 +1,7 @@
 import { MONTHLY_BUDGET_MODULE_ID } from "@buddy/contracts";
 import type { Income } from "@buddy/contracts";
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { DomainErrorKind } from "../../../../common/domain/exceptions/domain.exception";
 import { CurrentHousehold } from "../../../../common/household-context/current-household.decorator";
@@ -25,6 +25,7 @@ export class IncomesController {
 
     /** The household's incomes, by name. */
     @Get()
+    @ApiOperation({ operationId: "listIncomes" })
     @ApiOkResponse({ type: [IncomeDto] })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async list(
@@ -41,6 +42,7 @@ export class IncomesController {
      * `UNKNOWN_PARTICIPANT`.
      */
     @Post()
+    @ApiOperation({ operationId: "createIncome" })
     @ApiCreatedResponse({ type: IncomeDto })
     @ApiErrorResponses(
         DomainErrorKind.NotFound,
@@ -56,6 +58,7 @@ export class IncomesController {
     }
 
     @Get(":id")
+    @ApiOperation({ operationId: "getIncome" })
     @ApiOkResponse({ type: IncomeDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async get(
@@ -67,6 +70,7 @@ export class IncomesController {
 
     /** Changes an income; only the given fields change, with the same rules as a creation. */
     @Patch(":id")
+    @ApiOperation({ operationId: "updateIncome" })
     @ApiOkResponse({ type: IncomeDto })
     @ApiErrorResponses(
         DomainErrorKind.NotFound,
@@ -83,6 +87,7 @@ export class IncomesController {
 
     /** Soft-deletes the income. */
     @Delete(":id")
+    @ApiOperation({ operationId: "deleteIncome" })
     @HttpCode(HttpStatus.NO_CONTENT)
     @ApiNoContentResponse({ description: "The income is deleted." })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)

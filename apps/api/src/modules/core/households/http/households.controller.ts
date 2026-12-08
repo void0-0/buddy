@@ -1,6 +1,6 @@
 import type { Household, SetupStatusResponse } from "@buddy/contracts";
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from "@nestjs/common";
-import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { DomainErrorKind } from "../../../../common/domain/exceptions/domain.exception";
 import { ApiErrorResponses } from "../../../../common/http/api-error-responses.decorator";
@@ -19,6 +19,7 @@ export class HouseholdsController {
 
     /** Every household, archived ones included, by name. */
     @Get()
+    @ApiOperation({ operationId: "listHouseholds" })
     @ApiOkResponse({ type: [HouseholdDto] })
     @ApiErrorResponses()
     public async list(): Promise<Household[]> {
@@ -28,6 +29,7 @@ export class HouseholdsController {
 
     /** Whether the setup must run first: it is required while no household exists. */
     @Get("setup-status")
+    @ApiOperation({ operationId: "getSetupStatus" })
     @ApiOkResponse({ type: SetupStatusDto })
     @ApiErrorResponses()
     public async setupStatus(): Promise<SetupStatusResponse> {
@@ -35,6 +37,7 @@ export class HouseholdsController {
     }
 
     @Post()
+    @ApiOperation({ operationId: "createHousehold" })
     @ApiCreatedResponse({ type: HouseholdDto })
     @ApiErrorResponses()
     public async create(@Body() body: CreateHouseholdDto): Promise<Household> {
@@ -42,6 +45,7 @@ export class HouseholdsController {
     }
 
     @Get(":id")
+    @ApiOperation({ operationId: "getHousehold" })
     @ApiOkResponse({ type: HouseholdDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async get(@Param() params: HouseholdIdParamsDto): Promise<Household> {
@@ -49,6 +53,7 @@ export class HouseholdsController {
     }
 
     @Patch(":id")
+    @ApiOperation({ operationId: "updateHousehold" })
     @ApiOkResponse({ type: HouseholdDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
     public async update(@Param() params: HouseholdIdParamsDto, @Body() body: UpdateHouseholdDto): Promise<Household> {
@@ -57,6 +62,7 @@ export class HouseholdsController {
 
     /** Deletes the household with its data. An archived household and the last active household cannot be deleted. */
     @Delete(":id")
+    @ApiOperation({ operationId: "deleteHousehold" })
     @HttpCode(HttpStatus.NO_CONTENT)
     @ApiNoContentResponse({ description: "The household is deleted." })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
@@ -66,6 +72,7 @@ export class HouseholdsController {
 
     /** Archives the household: it becomes read-only. The last active household cannot be archived. */
     @Post(":id/archive")
+    @ApiOperation({ operationId: "archiveHousehold" })
     @HttpCode(HttpStatus.OK)
     @ApiOkResponse({ type: HouseholdDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
@@ -75,6 +82,7 @@ export class HouseholdsController {
 
     /** Makes an archived household active again. */
     @Post(":id/unarchive")
+    @ApiOperation({ operationId: "unarchiveHousehold" })
     @HttpCode(HttpStatus.OK)
     @ApiOkResponse({ type: HouseholdDto })
     @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)

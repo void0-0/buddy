@@ -10,7 +10,7 @@
         "generate:openapi": {
             "dependsOn": ["^build"],
             "inputs": ["$TURBO_DEFAULT$", "!**/*.spec.ts"],
-            "outputs": ["openapi.json", "src/**"]
+            "outputs": ["openapi.json"]
         },
         "start:dev": {
             "cache": false,
