@@ -6,7 +6,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { ConflictDomainException } from "../../../../../common/domain/exceptions/domain.exception";
 import { HouseholdContextResolver } from "../../../../../common/household-context/household-context-resolver";
 import { HouseholdDeletionCascade } from "../../../../../common/household-context/household-deletion-cascade";
+import { AccountDeletionChecks } from "../../../../../common/household-resources/account-deletion-checks";
 import { IdGenerator } from "../../../../../common/ids/id-generator";
+import { RowLock } from "../../../../../common/persistence/row-lock";
 import { DatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory";
 import { MockDatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory.mock";
 import { MockDatabaseTransactions } from "../../../../../common/transactions/database-transactions.mock";
@@ -23,6 +25,7 @@ describe("AccountsService", () => {
     let publisher: Mocked<RealtimeEventPublisher>;
     let transactions: MockDatabaseTransactionsFactory;
     let householdContext: Mocked<HouseholdContextResolver>;
+    let deletionChecks: Mocked<AccountDeletionChecks>;
 
     beforeEach(async () => {
         transactions = new MockDatabaseTransactionsFactory();
@@ -36,6 +39,7 @@ describe("AccountsService", () => {
         repository = unitRef.get(AccountRepository);
         publisher = unitRef.get(RealtimeEventPublisher);
         householdContext = unitRef.get(HouseholdContextResolver);
+        deletionChecks = unitRef.get(AccountDeletionChecks);
         repository.existsWithName.mockResolvedValue(false);
     });
 
@@ -76,6 +80,27 @@ describe("AccountsService", () => {
                 transaction
             });
         });
+    });
+
+    describe("concurrent deletion", () => {
+        it.each([
+            ["update", async (unit: AccountsService) => unit.update(HOUSEHOLD_ID, ACCOUNT_ID, { name: "Savings" })],
+            ["delete", async (unit: AccountsService) => unit.delete(HOUSEHOLD_ID, ACCOUNT_ID)]
+        ])(
+            "reads the row FOR UPDATE to %s it, so a row deleted meanwhile is NOT_FOUND, without event",
+            async (_label, write) => {
+                expect.hasAssertions();
+
+                repository.findById.mockResolvedValue(null);
+
+                await expect(write(service)).rejects.toThrow(AccountNotFoundException);
+                expect(repository.findById).toHaveBeenCalledWith(HOUSEHOLD_ID, ACCOUNT_ID, {
+                    lock: RowLock.Update,
+                    transaction: transactions.spawned[0]
+                });
+                expect(publisher.publish).not.toHaveBeenCalled();
+            }
+        );
     });
 
     describe("create", () => {
@@ -206,12 +231,22 @@ describe("AccountsService", () => {
     });
 
     describe("delete", () => {
-        it("soft-deletes the account and publishes it", async () => {
+        it("locks the account, checks no module still uses it, soft-deletes it and publishes it", async () => {
             expect.hasAssertions();
 
             repository.findById.mockResolvedValue(accountFixture());
 
             await service.delete(HOUSEHOLD_ID, ACCOUNT_ID);
+
+            expect(repository.findById).toHaveBeenCalledWith(HOUSEHOLD_ID, ACCOUNT_ID, {
+                lock: RowLock.Update,
+                transaction: transactions.spawned[0]
+            });
+            expect(deletionChecks.assertDeletable).toHaveBeenCalledWith(
+                HOUSEHOLD_ID,
+                ACCOUNT_ID,
+                transactions.spawned[0]
+            );
 
             expect(repository.softDelete).toHaveBeenCalledWith(HOUSEHOLD_ID, ACCOUNT_ID, {
                 transaction: transactions.spawned[0]
@@ -229,6 +264,18 @@ describe("AccountsService", () => {
 
             await expect(service.delete(HOUSEHOLD_ID, ACCOUNT_ID)).rejects.toThrow(AccountNotFoundException);
             expect(repository.softDelete).not.toHaveBeenCalled();
+        });
+
+        it("refuses to delete an account a module still uses, without writing or publishing", async () => {
+            expect.hasAssertions();
+
+            const inUse = new ConflictDomainException(DomainErrorCode.ACCOUNT_IN_USE, "in use");
+            repository.findById.mockResolvedValue(accountFixture());
+            deletionChecks.assertDeletable.mockRejectedValue(inUse);
+
+            await expect(service.delete(HOUSEHOLD_ID, ACCOUNT_ID)).rejects.toBe(inUse);
+            expect(repository.softDelete).not.toHaveBeenCalled();
+            expect(publisher.publish).not.toHaveBeenCalled();
         });
     });
 });

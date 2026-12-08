@@ -5,8 +5,9 @@ import { isDefined, isPropertyDefined } from "@recursyve/nice-ts-utils";
 
 import { HouseholdContextResolver } from "../../../../../common/household-context/household-context-resolver";
 import { HouseholdDeletionCascade } from "../../../../../common/household-context/household-deletion-cascade";
+import { ParticipantDeletionCascade } from "../../../../../common/household-resources/participant-deletion-cascade";
 import { IdGenerator } from "../../../../../common/ids/id-generator";
-import type { RepositoryOptions } from "../../../../../common/persistence/repository-options";
+import type { LockingRepositoryOptions } from "../../../../../common/persistence/repository-options";
 import { RowLock } from "../../../../../common/persistence/row-lock";
 import type { DatabaseTransactions } from "../../../../../common/transactions/database-transactions";
 import { DatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory";
@@ -20,7 +21,8 @@ import { ParticipantRepository } from "../repositories/participant.repository";
 /**
  * Use cases of the participants of a household. Every write locks the household first (`lockWritable`), so it fails
  * on an archived or deleted household even if the guard checked it before. Every change is pushed to the household
- * room. Deleting a household soft-deletes its participants.
+ * room. Deleting a household soft-deletes its participants; deleting a participant soft-deletes what other modules keep
+ * for it (`ParticipantDeletionCascade`: the monthly budget's incomes).
  */
 @Injectable()
 export class ParticipantsService implements OnModuleInit {
@@ -28,6 +30,7 @@ export class ParticipantsService implements OnModuleInit {
         private readonly participantRepository: ParticipantRepository,
         private readonly householdContextResolver: HouseholdContextResolver,
         private readonly householdDeletionCascade: HouseholdDeletionCascade,
+        private readonly participantDeletionCascade: ParticipantDeletionCascade,
         private readonly transactionsFactory: DatabaseTransactionsFactory,
         private readonly realtimeEventPublisher: RealtimeEventPublisher,
         private readonly idGenerator: IdGenerator
@@ -48,11 +51,16 @@ export class ParticipantsService implements OnModuleInit {
         });
     }
 
-    /** Soft-deletes the participant. */
+    /**
+     * Soft-deletes the participant, with what other modules keep for it (its incomes), in the same transaction. The
+     * participant row is locked first, so a concurrent write referring to it (reading it `FOR SHARE`) either commits
+     * before (and its rows are cascaded) or sees it deleted.
+     */
     public async delete(householdId: EntityId, id: EntityId): Promise<void> {
         await this.transactionsFactory.spawn(async (transaction) => {
             await this.householdContextResolver.lockWritable(householdId, transaction);
-            const participant = await this.findOrThrow(householdId, id, { transaction });
+            const participant = await this.findOrThrow(householdId, id, { lock: RowLock.Update, transaction });
+            await this.participantDeletionCascade.run(householdId, id, transaction);
             await this.participantRepository.softDelete(householdId, id, { transaction });
             this.publish("deleted", participant, transaction);
         });
@@ -77,7 +85,7 @@ export class ParticipantsService implements OnModuleInit {
     public async update(householdId: EntityId, id: EntityId, request: UpdateParticipantRequest): Promise<Participant> {
         return this.transactionsFactory.spawn(async (transaction) => {
             await this.householdContextResolver.lockWritable(householdId, transaction);
-            const participant = await this.findOrThrow(householdId, id, { transaction });
+            const participant = await this.findOrThrow(householdId, id, { lock: RowLock.Update, transaction });
             if (isPropertyDefined(request, "name")) {
                 await this.assertNameFree(householdId, request.name, { excludeId: id, transaction });
                 participant.name = request.name;
@@ -100,7 +108,11 @@ export class ParticipantsService implements OnModuleInit {
         }
     }
 
-    private async findOrThrow(householdId: EntityId, id: EntityId, options?: RepositoryOptions): Promise<Participant> {
+    private async findOrThrow(
+        householdId: EntityId,
+        id: EntityId,
+        options?: LockingRepositoryOptions
+    ): Promise<Participant> {
         const participant = await this.participantRepository.findById(householdId, id, options);
         if (!isDefined(participant)) {
             throw new ParticipantNotFoundException();

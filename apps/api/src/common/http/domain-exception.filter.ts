@@ -17,14 +17,15 @@ export const DOMAIN_ERROR_STATUS: Record<DomainErrorKind, HttpStatus> = {
 };
 
 /**
- * Global filter answering a {@link DomainException} with the status of its kind and a `DomainErrorResponse` body.
+ * Global filter answering a {@link DomainException} with the status of its kind and its body
+ * (`DomainException.toResponse()`: a `DomainErrorResponse`, with the details some errors add).
  * Every other error keeps the default NestJS handling.
  */
 @Catch(DomainException)
 export class DomainExceptionFilter implements ExceptionFilter<DomainException> {
     public catch(exception: DomainException, host: ArgumentsHost): void {
         const response = host.switchToHttp().getResponse<JsonResponse>();
-        const body: DomainErrorResponse = { code: exception.code, message: exception.message };
+        const body: DomainErrorResponse = exception.toResponse();
         response.status(DOMAIN_ERROR_STATUS[exception.kind]).json(body);
     }
 }

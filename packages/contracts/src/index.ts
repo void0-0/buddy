@@ -5,6 +5,7 @@ export * from "./household/account.js";
 export * from "./household/participant.js";
 export * from "./households/household.js";
 export * from "./http/route-params.js";
+export * from "./monthly-budget/amount-not-rounded-response.js";
 export * from "./monthly-budget/auto-balance.js";
 export * from "./monthly-budget/budget-month.js";
 export * from "./monthly-budget/expense-kind.js";

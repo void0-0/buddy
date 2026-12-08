@@ -3,10 +3,10 @@ import { MONTHLY_BUDGET_MODULE_ID, moduleSettingScope } from "@buddy/contracts";
 import type { RoundingImpactRequest, RoundingImpactResponse, SettingScope } from "@buddy/contracts";
 import { Injectable } from "@nestjs/common";
 
+import { MonthlyBudgetStateReader } from "../../../../../common/settings/monthly-budget-state-reader";
 import { HouseholdsService } from "../../../households/application/services/households.service";
 import { settingLayerScopes } from "../../domain/setting-layer-scopes";
 import { SettingsResolver } from "../../domain/settings-resolver";
-import { MonthlyBudgetStateReader } from "../ports/monthly-budget-state-reader";
 import { SettingsRepository } from "../repositories/settings.repository";
 
 /**

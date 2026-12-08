@@ -5,11 +5,10 @@ import type { Mocked } from "@suites/unit";
 import { type } from "arktype";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { MonthlyBudgetStateReader } from "../../../../../common/settings/monthly-budget-state-reader";
 import { HouseholdsService } from "../../../households/application/services/households.service";
 import { HOUSEHOLD_ID, householdFixture, OTHER_HOUSEHOLD_ID } from "../../../households/testing/household.mock";
 import { SettingsLayer } from "../../domain/settings-layer.domain";
-import { EmptyMonthlyBudgetStateReader } from "../../infrastructure/monthly-budget/empty-monthly-budget-state-reader";
-import { MonthlyBudgetStateReader } from "../ports/monthly-budget-state-reader";
 import { SettingsRepository } from "../repositories/settings.repository";
 import { RoundingImpactService } from "./rounding-impact.service";
 
@@ -129,11 +128,18 @@ describe("RoundingImpactService", () => {
         await expect(service.preview("app", { amountRounding: null })).resolves.toMatchObject({ rounding: "exact" });
     });
 
-    it("returns an empty preview with the provisional state reader", async () => {
+    it("returns an empty impact for a household without incomes or expenses", async () => {
         expect.hasAssertions();
 
         householdsService.listActive.mockResolvedValue([householdFixture()]);
-        stateReader.read.mockImplementation(async () => new EmptyMonthlyBudgetStateReader().read());
+        stateReader.read.mockResolvedValue({
+            accounts: [],
+            fixedExpenses: [],
+            incomes: [],
+            participants: [],
+            template: { lines: [] },
+            variableExpenses: []
+        });
 
         const response = await service.preview("app", { amountRounding: "evenDollar" });
 

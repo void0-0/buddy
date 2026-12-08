@@ -38,7 +38,12 @@ A Bun + Turborepo monorepo (`workspaces: apps/*, packages/*`).
     - `ids/`: `IdGenerator` port (UUID v7 adapter), the only source of new entity ids;
     - `household-context/`: `HouseholdContextGuard`, `@CurrentHousehold()`, `HouseholdContext` and the
       `HouseholdContextResolver` / `HouseholdDeletionCascade` ports every household-scoped module uses;
-    - `persistence/` also holds `RepositoryOptions` and `RowLock` (`FOR SHARE` / `FOR UPDATE` reads);
+    - `household-resources/`: the `ParticipantLookup` / `AccountLookup` ports (read participants and accounts, with a
+      `RowLock`), the `ParticipantDeletionCascade` registry and the `AccountDeletionChecks` registry (a check throws
+      to refuse an account deletion), bound by the global `HouseholdResourcesModule` of `modules/household`;
+    - `settings/`: the `EffectiveSettingsReader` port (bound by the global `SettingsAccessModule`, which exports only the port) the modules applying a
+      setting use, and the `MonthlyBudgetStateReader` port the rounding impact preview reads (bound by the global
+      `MonthlyBudgetStateModule` of `modules/monthly-budget`);
     - `transactions/`: `DatabaseTransactionsFactory.spawn(work, { transaction? })` port and its Sequelize adapter,
       which runs a top-level unit of work again (up to 3 attempts, jittered backoff) when it loses a MySQL lock
       conflict (deadlock 1213, lock wait timeout 1205), then answers 409 `CONCURRENT_UPDATE`
@@ -49,11 +54,14 @@ A Bun + Turborepo monorepo (`workspaces: apps/*, packages/*`).
       COMMIT, each in its own try/catch: a failing callback is logged, never rethrown); `toSequelizeTransaction(t)`
       in repositories; `*.mock.ts` doubles for specs;
     - `persistence/`: `transformToDomain`, `parseJsonColumn(schema, value, column)` and
-      `UnableToTransformToDomainException` for the mappers;
+      `UnableToTransformToDomainException` for the mappers, `RepositoryOptions` / `LockingRepositoryOptions` and
+      `RowLock` (`FOR SHARE` / `FOR UPDATE` reads);
     - `domain/exceptions/`: `NotFoundDomainException` (404), `ConflictDomainException` (409) and
-      `RuleViolationDomainException` (422), each with a `DomainErrorCode`; extend them per rule;
+      `RuleViolationDomainException` (422), each with a `DomainErrorCode`; extend them per rule. An error whose body
+      carries details (`AMOUNT_NOT_ROUNDED`, `ACCOUNT_IN_USE`) overrides `toResponse()` with its contracts response
+      schema;
     - `http/`: `createArkDto(schema)` (requests) and `createArkResponseDto(schema)` (responses, morphs refused),
-      `@ApiErrorResponses(...kinds)`, the global `ArkValidationPipe` (422 `ValidationErrorResponse`) and the global
+      `@ApiErrorResponses(...kinds)` (`withErrorBody(kind, Dto)` documents a detailed error body), the global `ArkValidationPipe` (422 `ValidationErrorResponse`) and the global
       `DomainExceptionFilter` (`DomainErrorResponse`);
     - `openapi/`: the OpenAPI 3.1 document builder.
 - `src/database/`: Sequelize connection, Umzug migration runner (`DB_MIGRATE_ON_START`), `migrations/`.
@@ -237,6 +245,10 @@ The UI must feel simple, inviting and easy to use, on a professional base.
   `src/database/common-columns.spec.ts` fails when a migration or a `*.model.ts` lacks one. `archived_at` only has a
   behaviour where the domain defines one (households, later budget months); elsewhere it stays null, and domain
   classes and API responses carry it only where it is used.
+- **Every table name is lowercase snake_case** (`households`, `fixed_expenses`...), the migrations table included
+  (`sequelize_meta`, `MIGRATIONS_TABLE` in `database.module.ts`): `^[a-z][a-z0-9]*(_[a-z0-9]+)*$`.
+  `src/database/common-columns.spec.ts` fails when a migration's `createTable`, a model's `tableName` or
+  `MIGRATIONS_TABLE` does not match it.
 - **Database columns are snake_case** (`household_id`, `archived_at`, `sort_order`, `created_at`, `deleted_at`...),
   TypeScript attributes camelCase (`underscored: true`); migrations write the snake_case names. Tables are created
   with `TABLE_OPTIONS` (`utf8mb4`, `utf8mb4_0900_ai_ci`).
@@ -244,7 +256,14 @@ The UI must feel simple, inviting and easy to use, on a professional base.
   every read: models set `paranoid: true` and repositories expose `softDelete...`, never a hard delete. Deleting a
   resource soft-deletes its sub-resources in the same transaction. For households, each household-scoped module
   registers a handler with `HouseholdDeletionCascade` in `onModuleInit` that soft-deletes its rows of the household
-  (participants and accounts do; incomes, expenses, template and budget months must too). Deleting a household
+  (participants, accounts, incomes and expenses do; template and budget months must too). Deleting a participant
+  soft-deletes its incomes (`ParticipantDeletionCascade`, each income publishes its `deleted` event); deleting an
+  account an expense still uses is refused with 409 `ACCOUNT_IN_USE` and the expenses (`AccountDeletionChecks`). The
+  deleted row is locked `FOR UPDATE` first and every write referring to a participant or an account reads it
+  `FOR SHARE`, so neither side can slip between the check and the write. Update and delete use cases read their row `FOR UPDATE`
+  in the transaction, so a row deleted meanwhile answers 404 with no event. **Step 6:** template shares and
+  contributions must register with `ParticipantDeletionCascade` (shares of a deleted participant) and hook into the
+  income and expense deletion paths (contributions of a deleted income, the line of a deleted expense). Deleting a household
   publishes its `deleted` event to the `app` room and to the household's room; children publish no event.
   Settings too: a key set to `null` soft-deletes its row, and setting it again inserts a new row (the generated
   `active_scope` column keeps (scope, key) unique among live rows). A settings PUT reads only the target scope's
@@ -259,7 +278,7 @@ The UI must feel simple, inviting and easy to use, on a professional base.
 - Migrations are TypeScript files in `apps/api/src/database/migrations/`, named `<yyyyMMddHHmm>-<description>.ts`,
   exporting a `Migration` whose `name` is the file name. They are not discovered by a glob: append each one to
   `MIGRATIONS` in `migrations/index.ts` (a spec checks names and order). Applied names are stored in
-  `schema_migrations`. Until the first release (no deployed database), existing migrations may be edited in place;
+  `sequelize_meta`. Until the first release (no deployed database), existing migrations may be edited in place;
   from the first release on, never edit or rename an applied migration: add a new one.
 - `generate:openapi` boots `AppModule` in NestJS preview mode (no provider is instantiated). Keep everything the
   document needs in decorators and DTO classes, not in provider constructors. `apps/api/turbo.json` overrides its
@@ -276,6 +295,11 @@ The UI must feel simple, inviting and easy to use, on a professional base.
 - Household events (`entity: "household"`) and settings events carry no `householdId`, so they go to the `app` room;
   every household-scoped event sets `householdId` (a household deletion publishes both). A failure while checking
   the household answers `joined: false` with the issue code `JOIN_FAILED`.
+- Every income and expense write checks its amount against the monthly budget's effective `amountRounding`
+  (`MonthlyBudgetRoundingService`, through `EffectiveSettingsReader`): 422 `AMOUNT_NOT_ROUNDED` with `direction` and
+  `suggestedCents` (rounded down for an income, up for an expense). A PATCH checks the amount only when it carries
+  one. A reference to a participant or an account the household does not have (unknown, deleted, other household) is
+  a 422 `UNKNOWN_PARTICIPANT` / `UNKNOWN_ACCOUNT`, not a 404 (which stays for the resource of the route).
 - Settings scopes are `app` or `module:<id>` for an id of `MODULE_IDS` (contracts); anything else is a 422. A
   `PUT /api/settings/:scope` body refuses unknown keys, writes only the keys that change, and publishes only if one did.
 - Bun's `process.env` reports some unset variables (`TZ`) as present with an undefined value; `loadEnv` drops

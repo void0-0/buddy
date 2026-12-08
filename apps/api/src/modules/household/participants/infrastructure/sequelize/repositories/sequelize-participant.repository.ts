@@ -71,9 +71,10 @@ export class SequelizeParticipantRepository extends ParticipantRepository {
     public async findById(
         householdId: EntityId,
         id: EntityId,
-        options: RepositoryOptions = {}
+        options: LockingRepositoryOptions = {}
     ): Promise<Participant | null> {
         const row = await this.model.findOne({
+            lock: toSequelizeLock(options.lock),
             transaction: toSequelizeTransaction(options.transaction),
             where: { householdId, id }
         });

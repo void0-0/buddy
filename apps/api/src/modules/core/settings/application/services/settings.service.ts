@@ -4,6 +4,7 @@ import { isDefined } from "@recursyve/nice-ts-utils";
 
 import { ConcurrentUpdateException } from "../../../../../common/domain/exceptions/concurrent-update.exception";
 import { RowLock } from "../../../../../common/persistence/row-lock";
+import { EffectiveSettingsReader } from "../../../../../common/settings/effective-settings-reader";
 import { DatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory";
 import { RealtimeEventPublisher } from "../../../../../realtime/realtime-event-publisher";
 import { SettingConcurrentUpdateException } from "../../domain/exceptions/setting-concurrent-update.exception";
@@ -17,7 +18,7 @@ import { SettingsRepository } from "../repositories/settings.repository";
  * ones (`module:<id>` → `app` → code defaults). Every change is pushed to the app room.
  */
 @Injectable()
-export class SettingsService {
+export class SettingsService implements EffectiveSettingsReader {
     private readonly resolver = new SettingsResolver();
 
     constructor(

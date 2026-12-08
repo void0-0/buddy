@@ -2,7 +2,7 @@ import { type } from "arktype";
 import { getDay, parse } from "date-fns";
 import { describe, expect, it } from "vitest";
 
-import { centsSchema } from "./cents.js";
+import { CENTS_MAX, centsSchema } from "./cents.js";
 import { entityIdSchema } from "./entity-id.js";
 import { isoDateTimeSchema } from "./iso-date-time.js";
 import { isoDateSchema } from "./iso-date.js";
@@ -68,12 +68,12 @@ describe("isoDateTimeSchema", () => {
 });
 
 describe("centsSchema", () => {
-    it.each([0, 1, 123_456])("accepts %d", (value) => {
+    it.each([0, 1, 123_456, CENTS_MAX])("accepts %d", (value) => {
         expect.hasAssertions();
         expect(centsSchema(value)).toBe(value);
     });
 
-    it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53, "100"])("rejects %s", (value) => {
+    it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, CENTS_MAX + 1, 2 ** 53, "100"])("rejects %s", (value) => {
         expect.hasAssertions();
         expect(centsSchema(value)).toBeInstanceOf(type.errors);
     });

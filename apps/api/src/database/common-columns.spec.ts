@@ -6,10 +6,14 @@ import type { ModelCtor } from "sequelize-typescript";
 import { describe, expect, it } from "vitest";
 
 import { CommonColumnsModel } from "../common/persistence/sequelize/common-columns.model";
+import { MIGRATIONS_TABLE } from "./database.module";
 import { COMMON_COLUMN_NAMES, commonColumns } from "./migrations/common-columns";
 import { MIGRATIONS } from "./migrations/index";
 
 const SOURCE_ROOT = join(__dirname, "..");
+
+/** Every table name: lowercase snake_case (`fixed_expenses`, `sequelize_meta`). */
+const TABLE_NAME_PATTERN = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/u;
 
 /** The parts of a column definition the common columns fix: SQL type, nullability, primary key. */
 interface ColumnShape {
@@ -196,8 +200,44 @@ describe("common columns", () => {
                 "modules/core/households/infrastructure/sequelize/models/household.model.ts",
                 "modules/core/settings/infrastructure/sequelize/models/setting.model.ts",
                 "modules/household/accounts/infrastructure/sequelize/models/account.model.ts",
-                "modules/household/participants/infrastructure/sequelize/models/participant.model.ts"
+                "modules/household/participants/infrastructure/sequelize/models/participant.model.ts",
+                "modules/monthly-budget/incomes/infrastructure/sequelize/models/income.model.ts",
+                "modules/monthly-budget/expenses/infrastructure/sequelize/models/fixed-expense.model.ts",
+                "modules/monthly-budget/expenses/infrastructure/sequelize/models/variable-expense.model.ts"
             ])
         );
     });
+});
+
+describe("table names", () => {
+    it("are lowercase snake_case in every migration's createTable", async () => {
+        expect.hasAssertions();
+
+        const { run } = await setup();
+        const invalid = run.tables.map(({ table }) => table).filter((table) => !TABLE_NAME_PATTERN.test(table));
+
+        expect(invalid).toStrictEqual([]);
+    });
+
+    it("are lowercase snake_case in every model", async () => {
+        expect.hasAssertions();
+
+        const { models } = await setup();
+        const invalid = models.map((model) => model.tableName).filter((table) => !TABLE_NAME_PATTERN.test(table));
+
+        expect(invalid).toStrictEqual([]);
+    });
+
+    it("include the migrations table", () => {
+        expect.hasAssertions();
+        expect(MIGRATIONS_TABLE).toMatch(TABLE_NAME_PATTERN);
+    });
+
+    it.each(["fixedExpenses", "Fixed_expenses", "fixed-expenses", "fixed__expenses", "_fixed", "fixed_", "1fixed"])(
+        "refuse %s",
+        (name) => {
+            expect.hasAssertions();
+            expect(name).not.toMatch(TABLE_NAME_PATTERN);
+        }
+    );
 });

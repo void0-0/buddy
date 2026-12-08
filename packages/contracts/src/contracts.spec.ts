@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import * as contracts from "./index.js";
 import {
+    accountInUseResponseSchema,
+    amountNotRoundedResponseSchema,
     autoBalanceRequestSchema,
     createIncomeRequestSchema,
     createVariableExpenseRequestSchema,
@@ -269,6 +271,36 @@ describe("validationErrorResponseSchema", () => {
         expect(
             validationErrorResponseSchema({ code: "VALIDATION_FAILED", issues: [], message: "Invalid request body" })
         ).toBeInstanceOf(type.errors);
+    });
+});
+
+describe("domain error bodies with details", () => {
+    it("carries the suggested amount of an AMOUNT_NOT_ROUNDED error", () => {
+        expect.hasAssertions();
+        expect(
+            amountNotRoundedResponseSchema({
+                amountCents: 1234,
+                code: "AMOUNT_NOT_ROUNDED",
+                direction: "floor",
+                message: "Not rounded",
+                rounding: "dollar",
+                suggestedCents: 1200
+            })
+        ).not.toBeInstanceOf(type.errors);
+    });
+
+    it("lists the expenses of an ACCOUNT_IN_USE error, at least one", () => {
+        expect.hasAssertions();
+        expect(
+            accountInUseResponseSchema({
+                code: "ACCOUNT_IN_USE",
+                expenses: [{ id: ID_A, kind: "fixed", name: "Rent" }],
+                message: "In use"
+            })
+        ).not.toBeInstanceOf(type.errors);
+        expect(accountInUseResponseSchema({ code: "ACCOUNT_IN_USE", expenses: [], message: "In use" })).toBeInstanceOf(
+            type.errors
+        );
     });
 });
 

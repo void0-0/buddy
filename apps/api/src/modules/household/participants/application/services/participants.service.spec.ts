@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { ConflictDomainException } from "../../../../../common/domain/exceptions/domain.exception";
 import { HouseholdContextResolver } from "../../../../../common/household-context/household-context-resolver";
 import { HouseholdDeletionCascade } from "../../../../../common/household-context/household-deletion-cascade";
+import { ParticipantDeletionCascade } from "../../../../../common/household-resources/participant-deletion-cascade";
 import { IdGenerator } from "../../../../../common/ids/id-generator";
 import { RowLock } from "../../../../../common/persistence/row-lock";
 import { DatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory";
@@ -25,6 +26,7 @@ describe("ParticipantsService", () => {
     let publisher: Mocked<RealtimeEventPublisher>;
     let transactions: MockDatabaseTransactionsFactory;
     let householdContext: Mocked<HouseholdContextResolver>;
+    let participantCascade: Mocked<ParticipantDeletionCascade>;
 
     beforeEach(async () => {
         transactions = new MockDatabaseTransactionsFactory();
@@ -38,6 +40,7 @@ describe("ParticipantsService", () => {
         repository = unitRef.get(ParticipantRepository);
         publisher = unitRef.get(RealtimeEventPublisher);
         householdContext = unitRef.get(HouseholdContextResolver);
+        participantCascade = unitRef.get(ParticipantDeletionCascade);
         repository.existsWithName.mockResolvedValue(false);
     });
 
@@ -89,6 +92,27 @@ describe("ParticipantsService", () => {
                 transaction
             });
         });
+    });
+
+    describe("concurrent deletion", () => {
+        it.each([
+            ["update", async (unit: ParticipantsService) => unit.update(HOUSEHOLD_ID, PARTICIPANT_ID, { name: "Sam" })],
+            ["delete", async (unit: ParticipantsService) => unit.delete(HOUSEHOLD_ID, PARTICIPANT_ID)]
+        ])(
+            "reads the row FOR UPDATE to %s it, so a row deleted meanwhile is NOT_FOUND, without event",
+            async (_label, write) => {
+                expect.hasAssertions();
+
+                repository.findById.mockResolvedValue(null);
+
+                await expect(write(service)).rejects.toThrow(ParticipantNotFoundException);
+                expect(repository.findById).toHaveBeenCalledWith(HOUSEHOLD_ID, PARTICIPANT_ID, {
+                    lock: RowLock.Update,
+                    transaction: transactions.spawned[0]
+                });
+                expect(publisher.publish).not.toHaveBeenCalled();
+            }
+        );
     });
 
     describe("create", () => {
@@ -243,13 +267,20 @@ describe("ParticipantsService", () => {
     });
 
     describe("delete", () => {
-        it("soft-deletes the participant and publishes it", async () => {
+        it("locks the participant, cascades to what other modules keep for it, soft-deletes it and publishes it", async () => {
             expect.hasAssertions();
 
             repository.findById.mockResolvedValue(participantFixture());
 
             await service.delete(HOUSEHOLD_ID, PARTICIPANT_ID);
 
+            const transaction = transactions.spawned[0];
+
+            expect(repository.findById).toHaveBeenCalledWith(HOUSEHOLD_ID, PARTICIPANT_ID, {
+                lock: RowLock.Update,
+                transaction
+            });
+            expect(participantCascade.run).toHaveBeenCalledWith(HOUSEHOLD_ID, PARTICIPANT_ID, transaction);
             expect(repository.softDelete).toHaveBeenCalledWith(HOUSEHOLD_ID, PARTICIPANT_ID, {
                 transaction: transactions.spawned[0]
             });
@@ -265,7 +296,21 @@ describe("ParticipantsService", () => {
             repository.findById.mockResolvedValue(null);
 
             await expect(service.delete(HOUSEHOLD_ID, PARTICIPANT_ID)).rejects.toThrow(ParticipantNotFoundException);
+            expect(participantCascade.run).not.toHaveBeenCalled();
             expect(repository.softDelete).not.toHaveBeenCalled();
+        });
+
+        it("rolls back without publishing when the cascade fails", async () => {
+            expect.hasAssertions();
+
+            const failure = new Error("cascade failed");
+            repository.findById.mockResolvedValue(participantFixture());
+            participantCascade.run.mockRejectedValue(failure);
+
+            await expect(service.delete(HOUSEHOLD_ID, PARTICIPANT_ID)).rejects.toBe(failure);
+            expect(repository.softDelete).not.toHaveBeenCalled();
+            expect(publisher.publish).not.toHaveBeenCalled();
+            expect(transactions.spawned[0]?.rolledBack).toBe(true);
         });
     });
 });

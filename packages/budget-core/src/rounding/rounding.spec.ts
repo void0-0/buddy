@@ -1,3 +1,4 @@
+import { AMOUNT_ROUNDINGS, CENTS_MAX, centsSchema } from "@buddy/contracts";
 import { describe, expect, it } from "vitest";
 
 import { isConforming, ROUNDING_DIRECTIONS, roundingStep, suggest } from "./rounding.js";
@@ -67,5 +68,23 @@ describe("ROUNDING_DIRECTIONS", () => {
             income: "floor",
             share: "ceil"
         });
+    });
+});
+
+describe("the cents limit", () => {
+    it.each(AMOUNT_ROUNDINGS)("keeps every rounded-up suggestion of a valid amount valid with %s", (rounding) => {
+        expect.hasAssertions();
+
+        for (const amount of [CENTS_MAX, CENTS_MAX - 1, CENTS_MAX - roundingStep(rounding) + 1]) {
+            const suggested = suggest(amount, rounding, "ceil");
+
+            expect(suggested).toBeLessThanOrEqual(CENTS_MAX);
+            expect(centsSchema(suggested)).toBe(suggested);
+        }
+    });
+
+    it.each(AMOUNT_ROUNDINGS)("is a multiple of the %s step", (rounding) => {
+        expect.hasAssertions();
+        expect(isConforming(CENTS_MAX, rounding)).toBe(true);
     });
 });

@@ -1,5 +1,7 @@
 import { type } from "arktype";
 
+import { DomainErrorCode } from "../errors/domain-error-code.js";
+import { expenseKindSchema } from "../monthly-budget/expense-kind.js";
 import { entityIdSchema } from "../primitives/entity-id.js";
 import { nameSchema } from "../primitives/name.js";
 
@@ -36,3 +38,26 @@ export const updateAccountRequestSchema = type({
 });
 
 export type UpdateAccountRequest = typeof updateAccountRequestSchema.infer;
+
+/** An expense that still transfers money to an account, listed in the `ACCOUNT_IN_USE` error body. */
+export const accountUsageSchema = type({
+    "+": "delete",
+    id: entityIdSchema,
+    kind: expenseKindSchema,
+    name: nameSchema
+});
+
+export type AccountUsage = typeof accountUsageSchema.infer;
+
+/**
+ * Body of the 409 `ACCOUNT_IN_USE` answered by `DELETE /api/households/:householdId/accounts/:id` while expenses
+ * still use the account as their destination: the expenses to move to another account (or delete) first.
+ */
+export const accountInUseResponseSchema = type({
+    "+": "delete",
+    code: type.unit(DomainErrorCode.ACCOUNT_IN_USE),
+    expenses: accountUsageSchema.array().atLeastLength(1),
+    message: "string"
+});
+
+export type AccountInUseResponse = typeof accountInUseResponseSchema.infer;

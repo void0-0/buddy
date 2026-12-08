@@ -7,6 +7,17 @@ import {
     RuleViolationDomainException
 } from "../domain/exceptions/domain.exception";
 import type { DomainException } from "../domain/exceptions/domain.exception";
+
+/** A rule violation whose body carries a detail. */
+class DetailedRuleViolation extends RuleViolationDomainException {
+    constructor() {
+        super("AMOUNT_NOT_ROUNDED", "Amount must be a multiple of 500");
+    }
+
+    public override toResponse(): { code: "AMOUNT_NOT_ROUNDED"; message: string; suggestedCents: number } {
+        return { code: "AMOUNT_NOT_ROUNDED", message: this.message, suggestedCents: 500 };
+    }
+}
 import { DomainExceptionFilter } from "./domain-exception.filter";
 
 function respond(exception: DomainException): { body: unknown; status: number | undefined } {
@@ -46,6 +57,14 @@ describe("DomainExceptionFilter", () => {
             respond(new RuleViolationDomainException("AMOUNT_NOT_ROUNDED", "Amount must be a multiple of 500"))
         ).toStrictEqual({
             body: { code: "AMOUNT_NOT_ROUNDED", message: "Amount must be a multiple of 500" },
+            status: 422
+        });
+    });
+
+    it("answers the body of the exception, with its details", () => {
+        expect.hasAssertions();
+        expect(respond(new DetailedRuleViolation())).toStrictEqual({
+            body: { code: "AMOUNT_NOT_ROUNDED", message: "Amount must be a multiple of 500", suggestedCents: 500 },
             status: 422
         });
     });

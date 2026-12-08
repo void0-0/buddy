@@ -6,10 +6,11 @@ import { DomainErrorKind } from "../../../../common/domain/exceptions/domain.exc
 import { CurrentHousehold } from "../../../../common/household-context/current-household.decorator";
 import type { HouseholdContext } from "../../../../common/household-context/household-context";
 import { HouseholdContextGuard } from "../../../../common/household-context/household-context.guard";
-import { ApiErrorResponses } from "../../../../common/http/api-error-responses.decorator";
+import { ApiErrorResponses, withErrorBody } from "../../../../common/http/api-error-responses.decorator";
 import { HouseholdParamsDto } from "../../../../common/http/dto/household-params.dto";
 import { HouseholdResourceParamsDto } from "../../../../common/http/dto/household-resource-params.dto";
 import { AccountsService } from "../application/services/accounts.service";
+import { AccountInUseResponseDto } from "./dto/account-in-use-response.dto";
 import { AccountDto } from "./dto/account.dto";
 import { CreateAccountDto } from "./dto/create-account.dto";
 import { UpdateAccountDto } from "./dto/update-account.dto";
@@ -67,11 +68,11 @@ export class AccountsController {
         return toAccountResponse(await this.accountsService.update(household.id, params.id, body));
     }
 
-    /** Soft-deletes the account. */
+    /** Soft-deletes the account; refused with 409 `ACCOUNT_IN_USE` (and the expenses) while an expense uses it. */
     @Delete(":id")
     @HttpCode(HttpStatus.NO_CONTENT)
     @ApiNoContentResponse({ description: "The account is deleted." })
-    @ApiErrorResponses(DomainErrorKind.NotFound, DomainErrorKind.Conflict)
+    @ApiErrorResponses(DomainErrorKind.NotFound, withErrorBody(DomainErrorKind.Conflict, AccountInUseResponseDto))
     public async delete(
         @Param() params: HouseholdResourceParamsDto,
         @CurrentHousehold() household: HouseholdContext

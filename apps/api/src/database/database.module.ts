@@ -11,8 +11,8 @@ import { MIGRATION_STORAGE, MIGRATIONS_TOKEN } from "./database.tokens";
 import { MigrationRunner } from "./migration-runner";
 import { MIGRATIONS } from "./migrations";
 
-/** Table recording the applied migrations. */
-export const MIGRATIONS_TABLE = "schema_migrations";
+/** Table recording the applied migrations (lowercase snake_case, like every table). */
+export const MIGRATIONS_TABLE = "sequelize_meta";
 
 /**
  * The MySQL connection, the migrations applied at boot and the transactions factory. Models are registered by the

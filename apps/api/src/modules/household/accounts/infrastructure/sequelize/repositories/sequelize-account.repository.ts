@@ -4,8 +4,12 @@ import { InjectModel } from "@nestjs/sequelize";
 import { isDefined, isPropertyDefined } from "@recursyve/nice-ts-utils";
 import { col, fn, Op, where } from "sequelize";
 
-import type { RepositoryOptions } from "../../../../../../common/persistence/repository-options";
+import type {
+    LockingRepositoryOptions,
+    RepositoryOptions
+} from "../../../../../../common/persistence/repository-options";
 import { isUniqueIndexViolation } from "../../../../../../common/persistence/sequelize/is-unique-index-violation";
+import { toSequelizeLock } from "../../../../../../common/transactions/sequelize/to-sequelize-lock";
 import { toSequelizeTransaction } from "../../../../../../common/transactions/sequelize/to-sequelize-transaction";
 import { AccountRepository } from "../../../application/repositories/account.repository";
 import type { CreateAccountRepositoryAttributes } from "../../../application/repositories/attributes/create-account.repository-attributes";
@@ -66,9 +70,10 @@ export class SequelizeAccountRepository extends AccountRepository {
     public async findById(
         householdId: EntityId,
         id: EntityId,
-        options: RepositoryOptions = {}
+        options: LockingRepositoryOptions = {}
     ): Promise<Account | null> {
         const row = await this.model.findOne({
+            lock: toSequelizeLock(options.lock),
             transaction: toSequelizeTransaction(options.transaction),
             where: { householdId, id }
         });

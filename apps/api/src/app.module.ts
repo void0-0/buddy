@@ -7,6 +7,7 @@ import { DatabaseModule } from "./database/database.module";
 import { HealthModule } from "./health/health.module";
 import { CoreModule } from "./modules/core/core.module";
 import { HouseholdModule } from "./modules/household/household.module";
+import { MonthlyBudgetModule } from "./modules/monthly-budget/monthly-budget.module";
 import { RealtimeModule } from "./realtime/realtime.module";
 
 @Module({
@@ -18,7 +19,8 @@ import { RealtimeModule } from "./realtime/realtime.module";
         RealtimeModule,
         HealthModule,
         CoreModule,
-        HouseholdModule
+        HouseholdModule,
+        MonthlyBudgetModule
     ]
 })
 export class AppModule {}

@@ -1,4 +1,5 @@
 import { DomainErrorCode } from "@buddy/contracts";
+import type { DomainErrorResponse } from "@buddy/contracts";
 
 /**
  * What kind of rule a {@link DomainException} enforces. The domain stays free of HTTP: the global exception filter
@@ -29,6 +30,14 @@ export abstract class DomainException extends Error {
     ) {
         super(message);
         this.name = new.target.name;
+    }
+
+    /**
+     * The body of the error response: the code and the message. An error whose body carries details the web app needs
+     * (a suggested amount, the resources in the way) overrides it with its own contracts response schema.
+     */
+    public toResponse(): DomainErrorResponse {
+        return { code: this.code, message: this.message };
     }
 }
 

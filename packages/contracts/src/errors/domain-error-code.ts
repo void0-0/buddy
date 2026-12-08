@@ -6,6 +6,8 @@ import { type } from "arktype";
  * by `@buddy/budget-core`.
  */
 export const DomainErrorCode = {
+    /** An account cannot be deleted while an expense still transfers money to it. */
+    ACCOUNT_IN_USE: "ACCOUNT_IN_USE",
     /** An amount is not a multiple of the effective rounding step. */
     AMOUNT_NOT_ROUNDED: "AMOUNT_NOT_ROUNDED",
     /** Ticking the last unpaid line of a late budget month archives it, which must be confirmed. */
@@ -61,7 +63,11 @@ export const DomainErrorCode = {
     /** A share refers to a participant that does not exist. */
     TEMPLATE_UNKNOWN_PARTICIPANT: "TEMPLATE_UNKNOWN_PARTICIPANT",
     /** The template was changed since it was read: its `version` is stale. */
-    TEMPLATE_VERSION_CONFLICT: "TEMPLATE_VERSION_CONFLICT"
+    TEMPLATE_VERSION_CONFLICT: "TEMPLATE_VERSION_CONFLICT",
+    /** The request refers to an account that does not exist in the household (or is deleted). */
+    UNKNOWN_ACCOUNT: "UNKNOWN_ACCOUNT",
+    /** The request refers to a participant that does not exist in the household (or is deleted). */
+    UNKNOWN_PARTICIPANT: "UNKNOWN_PARTICIPANT"
 } as const;
 
 export type DomainErrorCode = (typeof DomainErrorCode)[keyof typeof DomainErrorCode];

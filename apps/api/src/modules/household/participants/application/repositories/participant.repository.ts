@@ -25,7 +25,7 @@ export abstract class ParticipantRepository {
     public abstract findById(
         householdId: EntityId,
         id: EntityId,
-        options?: RepositoryOptions
+        options?: LockingRepositoryOptions
     ): Promise<Participant | null>;
 
     /**

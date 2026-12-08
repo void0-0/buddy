@@ -3,8 +3,8 @@ import type { EntityId } from "@buddy/contracts";
 
 /**
  * Reads everything the monthly budget rules need for one household (participants, accounts, incomes, expenses,
- * template), for the rounding impact preview (port). The monthly budget module provides the adapter once its
- * incomes, expenses and template exist; until then `EmptyMonthlyBudgetStateReader` stands in.
+ * template), for the rounding impact preview of the settings module (port). The monthly budget module binds the
+ * adapter in its global `MonthlyBudgetStateModule`, so the settings module never imports the monthly budget.
  */
 export abstract class MonthlyBudgetStateReader {
     public abstract read(householdId: EntityId): Promise<MonthlyBudgetState>;
