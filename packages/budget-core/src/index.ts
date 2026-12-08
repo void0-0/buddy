@@ -2,6 +2,7 @@ export * from "./allocation/largest-remainder.js";
 export * from "./budget-month/budget-month-status.js";
 export * from "./budget-month/default-budget-month.js";
 export * from "./budget-month/generate-budget-month.js";
+export * from "./budget-month/generation-window.js";
 export { parseMonth } from "./dates/calendar.js";
 export type { YearMonth } from "./dates/calendar.js";
 export * from "./dates/occurrences-in-month.js";

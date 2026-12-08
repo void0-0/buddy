@@ -49,6 +49,13 @@ describe("MonthlyBudgetRoundingService", () => {
         await expect(service.assertRounded(1234, "expense")).resolves.toBeUndefined();
     });
 
+    it("exposes the effective rounding", async () => {
+        expect.hasAssertions();
+
+        await expect(service.effectiveRounding()).resolves.toBe("multipleOf5");
+        expect(settings.effective).toHaveBeenCalledWith("module:monthly-budget");
+    });
+
     it("throws an AmountNotRoundedException", async () => {
         expect.hasAssertions();
 

@@ -16,6 +16,7 @@ import { RowLock } from "../../../../../common/persistence/row-lock";
 import type { DatabaseTransactions } from "../../../../../common/transactions/database-transactions";
 import { DatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory";
 import { RealtimeEventPublisher } from "../../../../../realtime/realtime-event-publisher";
+import { ExpenseSyncHooks } from "../../../shared/application/registries/expense-sync-hooks";
 import { MonthlyBudgetRoundingService } from "../../../shared/application/services/monthly-budget-rounding.service";
 import { VariableExpenseNotFoundException } from "../../domain/exceptions/variable-expense-not-found.exception";
 import type { VariableExpense } from "../../domain/variable-expense.domain";
@@ -26,7 +27,8 @@ import { ExpenseAccountsService } from "./expense-accounts.service";
  * Use cases of the variable expenses of a household. Every write locks the household first (`lockWritable`), refuses an
  * amount that is not a multiple of the monthly budget's rounding step (`AMOUNT_NOT_ROUNDED`, suggestion rounded up)
  * and an account the household does not have (`UNKNOWN_ACCOUNT`), and is pushed to the household room. Deleting a
- * household soft-deletes its variable expenses.
+ * household soft-deletes its variable expenses. Creating or deleting an expense runs the {@link ExpenseSyncHooks} in the
+ * same transaction (the template adds or removes its line).
  */
 @Injectable()
 export class VariableExpensesService implements OnModuleInit {
@@ -38,7 +40,8 @@ export class VariableExpensesService implements OnModuleInit {
         private readonly householdDeletionCascade: HouseholdDeletionCascade,
         private readonly transactionsFactory: DatabaseTransactionsFactory,
         private readonly realtimeEventPublisher: RealtimeEventPublisher,
-        private readonly idGenerator: IdGenerator
+        private readonly idGenerator: IdGenerator,
+        private readonly expenseSyncHooks: ExpenseSyncHooks
     ) {}
 
     /** Adds a variable expense, transferred to an account of the household; without `dueDay`, it has no due day. */
@@ -58,17 +61,27 @@ export class VariableExpensesService implements OnModuleInit {
                 },
                 { transaction }
             );
+            await this.expenseSyncHooks.expenseCreated(
+                householdId,
+                { expenseId: expense.id, expenseKind: "variable" },
+                transaction
+            );
             this.publish("created", expense, transaction);
             return expense;
         });
     }
 
-    /** Soft-deletes the variable expense. */
+    /** Soft-deletes the variable expense, with its template line. */
     public async delete(householdId: EntityId, id: EntityId): Promise<void> {
         await this.transactionsFactory.spawn(async (transaction) => {
             await this.householdContextResolver.lockWritable(householdId, transaction);
             const expense = await this.findOrThrow(householdId, id, { lock: RowLock.Update, transaction });
             await this.variableExpenseRepository.softDelete(householdId, id, { transaction });
+            await this.expenseSyncHooks.expenseDeleted(
+                householdId,
+                { expenseId: id, expenseKind: "variable" },
+                transaction
+            );
             this.publish("deleted", expense, transaction);
         });
     }

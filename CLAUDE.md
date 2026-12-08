@@ -34,16 +34,20 @@ A Bun + Turborepo monorepo (`workspaces: apps/*, packages/*`).
 
 - `src/common/`: shared kernel, bound in the global `KernelModule` and `DatabaseModule`:
     - `config/`: environment schema, validated once at boot (`ENV` token);
-    - `clock/`: `Clock` port (`now()`, `today()` as `TZDate` in `TZ`), the only source of the current time;
+    - `clock/`: `Clock` port (`now()`, `today()` as `TZDate` in `TZ`), the only source of the current time; its
+      `TZDate` is the ES module declaration `@buddy/budget-core` takes (see Known traps);
     - `ids/`: `IdGenerator` port (UUID v7 adapter), the only source of new entity ids;
     - `household-context/`: `HouseholdContextGuard`, `@CurrentHousehold()`, `HouseholdContext` and the
-      `HouseholdContextResolver` / `HouseholdDeletionCascade` ports every household-scoped module uses;
+      `HouseholdContextResolver` / `HouseholdDeletionCascade` ports every household-scoped module uses, and the
+      `ActiveHouseholdsReader` port the jobs list the active households with;
     - `household-resources/`: the `ParticipantLookup` / `AccountLookup` ports (read participants and accounts, with a
       `RowLock`), the `ParticipantDeletionCascade` registry and the `AccountDeletionChecks` registry (a check throws
       to refuse an account deletion), bound by the global `HouseholdResourcesModule` of `modules/household`;
     - `settings/`: the `EffectiveSettingsReader` port (bound by the global `SettingsAccessModule`, which exports only the port) the modules applying a
-      setting use, and the `MonthlyBudgetStateReader` port the rounding impact preview reads (bound by the global
-      `MonthlyBudgetStateModule` of `modules/monthly-budget`);
+      setting use, and the `MonthlyBudgetStateReader` port the rounding impact preview and the budget month
+      generation read (bound by the global `MonthlyBudgetStateModule` of `modules/monthly-budget`, which also binds
+      the `MonthlyBudgetResourcesReader` port of monthly-budget `shared` the template reads participants, accounts,
+      incomes and expenses with; the template module exports the `TemplateStateReader` the state module reads);
     - `transactions/`: `DatabaseTransactionsFactory.spawn(work, { transaction? })` port and its Sequelize adapter,
       which runs a top-level unit of work again (up to 3 attempts, jittered backoff) when it loses a MySQL lock
       conflict (deadlock 1213, lock wait timeout 1205), then answers 409 `CONCURRENT_UPDATE`
@@ -256,14 +260,20 @@ The UI must feel simple, inviting and easy to use, on a professional base.
   every read: models set `paranoid: true` and repositories expose `softDelete...`, never a hard delete. Deleting a
   resource soft-deletes its sub-resources in the same transaction. For households, each household-scoped module
   registers a handler with `HouseholdDeletionCascade` in `onModuleInit` that soft-deletes its rows of the household
-  (participants, accounts, incomes and expenses do; template and budget months must too). Deleting a participant
+  (participants, accounts, incomes, expenses, the template and the budget months do). Deleting a participant
   soft-deletes its incomes (`ParticipantDeletionCascade`, each income publishes its `deleted` event); deleting an
   account an expense still uses is refused with 409 `ACCOUNT_IN_USE` and the expenses (`AccountDeletionChecks`). The
   deleted row is locked `FOR UPDATE` first and every write referring to a participant or an account reads it
   `FOR SHARE`, so neither side can slip between the check and the write. Update and delete use cases read their row `FOR UPDATE`
-  in the transaction, so a row deleted meanwhile answers 404 with no event. **Step 6:** template shares and
-  contributions must register with `ParticipantDeletionCascade` (shares of a deleted participant) and hook into the
-  income and expense deletion paths (contributions of a deleted income, the line of a deleted expense). Deleting a household
+  in the transaction, so a row deleted meanwhile answers 404 with no event. The template follows the other domains
+  through registries, so none imports it: `ExpenseSyncHooks` (monthly-budget `shared`; creating an expense creates
+  its line, deleting it soft-deletes the line with its shares and contributions), `IncomeDeletionCascade` (`shared`;
+  contributions of deleted incomes, including those of a deleted participant), `IncomeChangeHooks` (`shared`; an
+  income moved to another participant loses its contributions, a schedule with fewer planned paychecks loses those
+  of the paychecks it no longer plans) and `ParticipantDeletionCascade` (shares of a deleted participant). Each of
+  these changes locks the template row `FOR UPDATE`, increments its `version` once per transaction and publishes it;
+  a new participant or income needs no row (the template is read in step with the resources, with 0 until amounts
+  are saved). Deleting a household
   publishes its `deleted` event to the `app` room and to the household's room; children publish no event.
   Settings too: a key set to `null` soft-deletes its row, and setting it again inserts a new row (the generated
   `active_scope` column keeps (scope, key) unique among live rows). A settings PUT reads only the target scope's
@@ -284,7 +294,20 @@ The UI must feel simple, inviting and easy to use, on a professional base.
   document needs in decorators and DTO classes, not in provider constructors. `apps/api/turbo.json` overrides its
   cached outputs (`openapi.json`, `dist/**`) so a cache hit never restores `apps/api/src`.
 - Migrations run in `MigrationRunner.onModuleInit`. Jobs that must run at startup against the migrated schema (the
-  budget-month generation) use `onApplicationBootstrap`, which runs after every `onModuleInit`.
+  budget-month generation) use `onApplicationBootstrap`, which runs after every `onModuleInit`. The
+  `BudgetMonthGenerationTask` registers its daily cron (`BUDGET_MONTH_JOB_TIME` in `TZ`) in the `SchedulerRegistry`
+  there, then starts one run without awaiting it, so the API listens right away; a run never throws, skips while
+  another one is in progress, and a failing household never stops the others.
+- Unique keys among live rows use a generated `active_<scope>` column (`addActiveUniqueIndex` in `migrations/`):
+  one template per household, one line per expense in a template, one share per participant and one contribution
+  per paycheck occurrence in a line, one budget month per household and month. Creating a template or a budget month
+  maps a concurrent duplicate on its index to 409 `CONCURRENT_UPDATE`; the other rows are only written under the
+  template or budget month lock, so they never race.
+- `@buddy/budget-core` takes `today` as the ES module `TZDate`, while the API compiles against the CommonJS
+  declarations of `@date-fns/tz`: TypeScript sees two unrelated types (each declares its own symbol). The `Clock` port
+  is typed with the ES module declaration (`import type { TZDate } from "@date-fns/tz" with { "resolution-mode":
+  "import" }`, exposed as `ClockDate`), and `SystemClock` holds the only cast (`toClockDate`): pass `Clock` dates to
+  budget-core as they are.
 - The global `ArkValidationPipe` (`APP_PIPE`) also runs on gateway handler parameters, where `@MessageBody()` counts
   as a body and is refused. Gateway handlers read the payload with `@WsPayload()` (`src/realtime`), a custom
   decorator the pipe skips, and validate it with its contracts schema, answering in the acknowledgement.

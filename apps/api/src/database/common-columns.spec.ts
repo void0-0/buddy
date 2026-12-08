@@ -203,7 +203,14 @@ describe("common columns", () => {
                 "modules/household/participants/infrastructure/sequelize/models/participant.model.ts",
                 "modules/monthly-budget/incomes/infrastructure/sequelize/models/income.model.ts",
                 "modules/monthly-budget/expenses/infrastructure/sequelize/models/fixed-expense.model.ts",
-                "modules/monthly-budget/expenses/infrastructure/sequelize/models/variable-expense.model.ts"
+                "modules/monthly-budget/expenses/infrastructure/sequelize/models/variable-expense.model.ts",
+                "modules/monthly-budget/template/infrastructure/sequelize/models/template.model.ts",
+                "modules/monthly-budget/template/infrastructure/sequelize/models/template-line.model.ts",
+                "modules/monthly-budget/template/infrastructure/sequelize/models/template-share.model.ts",
+                "modules/monthly-budget/template/infrastructure/sequelize/models/template-contribution.model.ts",
+                "modules/monthly-budget/budget-months/infrastructure/sequelize/models/budget-month.model.ts",
+                "modules/monthly-budget/budget-months/infrastructure/sequelize/models/budget-month-paycheck.model.ts",
+                "modules/monthly-budget/budget-months/infrastructure/sequelize/models/budget-month-line.model.ts"
             ])
         );
     });

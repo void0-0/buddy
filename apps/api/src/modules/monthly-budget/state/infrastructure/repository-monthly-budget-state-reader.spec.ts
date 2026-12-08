@@ -3,123 +3,94 @@ import { TestBed } from "@suites/unit";
 import type { Mocked } from "@suites/unit";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { AccountLookup } from "../../../../common/household-resources/account-lookup";
-import { ParticipantLookup } from "../../../../common/household-resources/participant-lookup";
-import { FixedExpenseRepository } from "../../expenses/application/repositories/fixed-expense.repository";
-import { VariableExpenseRepository } from "../../expenses/application/repositories/variable-expense.repository";
+import { MockDatabaseTransactions } from "../../../../common/transactions/database-transactions.mock";
+import { MonthlyBudgetResourcesReader } from "../../shared/application/ports/monthly-budget-resources-reader";
+import { TemplateStateReader } from "../../shared/application/ports/template-state-reader";
 import {
-    ACCOUNT_ID,
-    FIXED_EXPENSE_ID,
-    fixedExpenseFixture,
-    VARIABLE_EXPENSE_ID,
-    variableExpenseFixture
-} from "../../expenses/testing/expense.mock";
-import { IncomeRepository } from "../../incomes/application/repositories/income.repository";
-import {
+    ALEX_ID,
+    groceriesLineFixture,
     HOUSEHOLD_ID,
-    INCOME_ID,
-    incomeFixture,
-    OTHER_PARTICIPANT_ID,
-    PARTICIPANT_ID
-} from "../../incomes/testing/income.mock";
-import { TemplateStateReader } from "../application/ports/template-state-reader";
+    RENT_LINE_ID,
+    rentLineFixture,
+    resourcesFixture,
+    SAM_ID
+} from "../../shared/testing/monthly-budget-state.mock";
 import { RepositoryMonthlyBudgetStateReader } from "./repository-monthly-budget-state-reader";
 
-const SAM_INCOME_ID = "019b0e2a-c5d6-77e8-83f4-6f708192a3b4";
+const DELETED_EXPENSE_LINE_ID = "019b0e2a-5c6d-7e8f-8a9b-0c1d2e3f4a5b";
 
 describe("RepositoryMonthlyBudgetStateReader", () => {
     let reader: RepositoryMonthlyBudgetStateReader;
-    let participants: Mocked<ParticipantLookup>;
-    let incomes: Mocked<IncomeRepository>;
+    let resources: Mocked<MonthlyBudgetResourcesReader>;
+    let templates: Mocked<TemplateStateReader>;
 
     beforeEach(async () => {
         const { unit, unitRef } = await TestBed.solitary(RepositoryMonthlyBudgetStateReader).compile();
         reader = unit;
-        participants = unitRef.get(ParticipantLookup);
-        incomes = unitRef.get(IncomeRepository);
-        participants.list.mockResolvedValue([
-            { id: OTHER_PARTICIPANT_ID, name: "Sam", sortOrder: 0 },
-            { id: PARTICIPANT_ID, name: "Alex", sortOrder: 1 }
-        ]);
-        unitRef.get(AccountLookup).list.mockResolvedValue([{ id: ACCOUNT_ID, name: "Joint" }]);
-        incomes.findAllByHouseholdId.mockResolvedValue([
-            incomeFixture({ amountCents: 200_050 }),
-            incomeFixture({ id: SAM_INCOME_ID, name: "Wages", participantId: OTHER_PARTICIPANT_ID })
-        ]);
-        unitRef.get(FixedExpenseRepository).findAllByHouseholdId.mockResolvedValue([fixedExpenseFixture()]);
-        unitRef
-            .get(VariableExpenseRepository)
-            .findAllByHouseholdId.mockResolvedValue([variableExpenseFixture({ amountCents: 60_001 })]);
-        unitRef.get(TemplateStateReader).read.mockResolvedValue({ lines: [] });
+        resources = unitRef.get(MonthlyBudgetResourcesReader);
+        templates = unitRef.get(TemplateStateReader);
+        resources.read.mockResolvedValue(resourcesFixture());
     });
 
-    it("reads the household's resources, incomes in participant order", async () => {
+    it("joins the resources and the stored template, in step with them, without adding lines", async () => {
         expect.hasAssertions();
 
-        await expect(reader.read(HOUSEHOLD_ID)).resolves.toStrictEqual({
-            accounts: [{ id: ACCOUNT_ID, name: "Joint" }],
-            fixedExpenses: [
+        templates.read.mockResolvedValue({
+            lines: [
+                rentLineFixture({ shares: [{ amountCents: 120_000, participantId: ALEX_ID }] }),
                 {
-                    accountId: ACCOUNT_ID,
-                    amountCents: 120_000,
-                    dueDay: { day: 1, kind: "day" },
-                    id: FIXED_EXPENSE_ID,
-                    name: "Rent"
+                    contributions: [],
+                    expenseId: "019b0e2a-6d7e-7f80-8b9c-1d2e3f4a5b6c",
+                    expenseKind: "fixed",
+                    id: DELETED_EXPENSE_LINE_ID,
+                    shares: []
                 }
-            ],
-            incomes: [
-                {
-                    amountCents: 200_000,
-                    id: SAM_INCOME_ID,
-                    name: "Wages",
-                    participantId: OTHER_PARTICIPANT_ID,
-                    schedule: { kind: "first" }
-                },
-                {
-                    amountCents: 200_050,
-                    id: INCOME_ID,
-                    name: "Salary",
-                    participantId: PARTICIPANT_ID,
-                    schedule: { kind: "first" }
-                }
-            ],
-            participants: [
-                { id: OTHER_PARTICIPANT_ID, name: "Sam", sortOrder: 0 },
-                { id: PARTICIPANT_ID, name: "Alex", sortOrder: 1 }
-            ],
-            template: { lines: [] },
-            variableExpenses: [
-                { accountId: ACCOUNT_ID, amountCents: 60_001, dueDay: null, id: VARIABLE_EXPENSE_ID, name: "Groceries" }
             ]
         });
-        expect(participants.list).toHaveBeenCalledWith(HOUSEHOLD_ID);
-        expect(incomes.findAllByHouseholdId).toHaveBeenCalledWith(HOUSEHOLD_ID);
+
+        const state = await reader.read(HOUSEHOLD_ID);
+
+        // The groceries expense has no line: it stays without one (TEMPLATE_MISSING_LINE).
+        expect(state.template.lines.map((line) => line.id)).toStrictEqual([RENT_LINE_ID]);
+        expect(state.template.lines[0]?.shares).toStrictEqual([
+            { amountCents: 120_000, participantId: ALEX_ID },
+            { amountCents: 0, participantId: SAM_ID }
+        ]);
+        expect(state.participants).toStrictEqual(resourcesFixture().participants);
     });
 
-    it("lets the rounding impact name the incomes and expenses that will not conform", async () => {
+    it("reads both in the given transaction", async () => {
         expect.hasAssertions();
 
-        const { items } = roundingImpact(await reader.read(HOUSEHOLD_ID), "dollar");
+        const transaction = new MockDatabaseTransactions();
+        templates.read.mockResolvedValue({ lines: [] });
 
-        expect(items).toStrictEqual([
-            {
-                amountCents: 200_050,
-                direction: "floor",
-                expenseName: null,
-                incomeName: "Salary",
-                participantName: "Alex",
-                suggestedCents: 200_000,
-                target: { incomeId: INCOME_ID, kind: "income" }
-            },
-            {
-                amountCents: 60_001,
-                direction: "ceil",
-                expenseName: "Groceries",
-                incomeName: null,
-                participantName: null,
-                suggestedCents: 60_100,
-                target: { expenseId: VARIABLE_EXPENSE_ID, kind: "variableExpense" }
-            }
-        ]);
+        await reader.read(HOUSEHOLD_ID, { transaction });
+
+        expect(resources.read).toHaveBeenCalledWith(HOUSEHOLD_ID, { transaction });
+        expect(templates.read).toHaveBeenCalledWith(HOUSEHOLD_ID, { transaction });
+    });
+
+    it("lets the rounding impact see the template amounts", async () => {
+        expect.hasAssertions();
+
+        templates.read.mockResolvedValue({
+            lines: [
+                rentLineFixture(),
+                groceriesLineFixture({ shares: [{ amountCents: 30_050, participantId: SAM_ID }] })
+            ]
+        });
+
+        const { items, templateWillBeInvalid } = roundingImpact(await reader.read(HOUSEHOLD_ID), "dollar");
+
+        expect(templateWillBeInvalid).toBe(true);
+        expect(items).toStrictEqual(
+            expect.arrayContaining([
+                expect.objectContaining({
+                    amountCents: 30_050,
+                    target: { kind: "share", lineId: groceriesLineFixture().id, participantId: SAM_ID }
+                })
+            ])
+        );
     });
 });

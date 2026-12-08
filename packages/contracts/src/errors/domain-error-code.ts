@@ -16,6 +16,8 @@ export const DomainErrorCode = {
     BUDGET_MONTH_ARCHIVED: "BUDGET_MONTH_ARCHIVED",
     /** A budget month with at least one paid line cannot be regenerated. */
     BUDGET_MONTH_HAS_PAID_LINES: "BUDGET_MONTH_HAS_PAID_LINES",
+    /** A budget month can only be generated for a past month, the current month or the next month. */
+    BUDGET_MONTH_TOO_FAR: "BUDGET_MONTH_TOO_FAR",
     /** Concurrent requests kept conflicting on the same data (deadlocks) even after retries: try again. */
     CONCURRENT_UPDATE: "CONCURRENT_UPDATE",
     /** An archived household is read-only. */
@@ -62,6 +64,11 @@ export const DomainErrorCode = {
     TEMPLATE_UNKNOWN_OCCURRENCE: "TEMPLATE_UNKNOWN_OCCURRENCE",
     /** A share refers to a participant that does not exist. */
     TEMPLATE_UNKNOWN_PARTICIPANT: "TEMPLATE_UNKNOWN_PARTICIPANT",
+    /**
+     * A template update refers to lines, participants, incomes or paycheck occurrences the template does not have, or
+     * lists one of them twice.
+     */
+    TEMPLATE_UPDATE_INVALID: "TEMPLATE_UPDATE_INVALID",
     /** The template was changed since it was read: its `version` is stale. */
     TEMPLATE_VERSION_CONFLICT: "TEMPLATE_VERSION_CONFLICT",
     /** The request refers to an account that does not exist in the household (or is deleted). */

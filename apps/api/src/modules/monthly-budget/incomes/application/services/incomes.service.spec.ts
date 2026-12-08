@@ -15,6 +15,8 @@ import { DatabaseTransactionsFactory } from "../../../../../common/transactions/
 import { MockDatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory.mock";
 import { MockDatabaseTransactions } from "../../../../../common/transactions/database-transactions.mock";
 import { RealtimeEventPublisher } from "../../../../../realtime/realtime-event-publisher";
+import { IncomeChangeHooks } from "../../../shared/application/registries/income-change-hooks";
+import { IncomeDeletionCascade } from "../../../shared/application/registries/income-deletion-cascade";
 import { MonthlyBudgetRoundingService } from "../../../shared/application/services/monthly-budget-rounding.service";
 import { AmountNotRoundedException } from "../../../shared/domain/exceptions/amount-not-rounded.exception";
 import { IncomeNotFoundException } from "../../domain/exceptions/income-not-found.exception";
@@ -46,6 +48,7 @@ describe("IncomesService", () => {
     let publisher: Mocked<RealtimeEventPublisher>;
     let transactions: MockDatabaseTransactionsFactory;
     let householdContext: Mocked<HouseholdContextResolver>;
+    let incomeCascade: Mocked<IncomeDeletionCascade>;
 
     beforeEach(async () => {
         transactions = new MockDatabaseTransactionsFactory();
@@ -61,6 +64,7 @@ describe("IncomesService", () => {
         rounding = unitRef.get(MonthlyBudgetRoundingService);
         publisher = unitRef.get(RealtimeEventPublisher);
         householdContext = unitRef.get(HouseholdContextResolver);
+        incomeCascade = unitRef.get(IncomeDeletionCascade);
         participants.find.mockResolvedValue({ id: PARTICIPANT_ID, name: "Alex", sortOrder: 0 });
     });
 
@@ -86,6 +90,7 @@ describe("IncomesService", () => {
     describe("cascades", () => {
         async function withRealCascades(): Promise<{
             householdCascade: HouseholdDeletionCascade;
+            incomeCascade: Mocked<IncomeDeletionCascade>;
             participantCascade: ParticipantDeletionCascade;
             publisher: Mocked<RealtimeEventPublisher>;
             repository: Mocked<IncomeRepository>;
@@ -101,6 +106,7 @@ describe("IncomesService", () => {
             unit.onModuleInit();
             return {
                 householdCascade,
+                incomeCascade: unitRef.get(IncomeDeletionCascade),
                 participantCascade,
                 publisher: unitRef.get(RealtimeEventPublisher),
                 repository: unitRef.get(IncomeRepository)
@@ -127,6 +133,7 @@ describe("IncomesService", () => {
             expect.hasAssertions();
 
             const {
+                incomeCascade: cascadeIncomes,
                 participantCascade,
                 publisher: cascadePublisher,
                 repository: cascadeRepository
@@ -146,6 +153,7 @@ describe("IncomesService", () => {
             expect(cascadeRepository.softDeleteByParticipantId).toHaveBeenCalledWith(HOUSEHOLD_ID, PARTICIPANT_ID, {
                 transaction
             });
+            expect(cascadeIncomes.run).toHaveBeenCalledWith(HOUSEHOLD_ID, [INCOME_ID, SECOND_INCOME_ID], transaction);
             expect(cascadePublisher.publish.mock.calls).toStrictEqual([
                 [{ action: "deleted", entity: "income", householdId: HOUSEHOLD_ID, id: INCOME_ID }, transaction],
                 [{ action: "deleted", entity: "income", householdId: HOUSEHOLD_ID, id: SECOND_INCOME_ID }, transaction]
@@ -339,6 +347,44 @@ describe("IncomesService", () => {
             );
         });
 
+        it("runs the income change hooks with the participant and schedule before and after", async () => {
+            expect.hasAssertions();
+
+            const { unit, unitRef } = await TestBed.solitary(IncomesService)
+                .mock(DatabaseTransactionsFactory)
+                .final(transactions)
+                .compile();
+            unitRef
+                .get(IncomeRepository)
+                .findById.mockResolvedValue(incomeFixture({ schedule: CREATE_REQUEST.schedule }));
+
+            await unit.update(HOUSEHOLD_ID, INCOME_ID, { schedule: { kind: "first" } });
+
+            expect(unitRef.get(IncomeChangeHooks).run).toHaveBeenCalledWith(
+                HOUSEHOLD_ID,
+                {
+                    incomeId: INCOME_ID,
+                    next: { participantId: PARTICIPANT_ID, schedule: { kind: "first" } },
+                    previous: { participantId: PARTICIPANT_ID, schedule: CREATE_REQUEST.schedule }
+                },
+                transactions.spawned[0]
+            );
+        });
+
+        it("does not run the income change hooks for a new name or amount", async () => {
+            expect.hasAssertions();
+
+            const { unit, unitRef } = await TestBed.solitary(IncomesService)
+                .mock(DatabaseTransactionsFactory)
+                .final(transactions)
+                .compile();
+            unitRef.get(IncomeRepository).findById.mockResolvedValue(incomeFixture());
+
+            await unit.update(HOUSEHOLD_ID, INCOME_ID, { amountCents: 150_000, name: "Wages" });
+
+            expect(unitRef.get(IncomeChangeHooks).run).not.toHaveBeenCalled();
+        });
+
         it("refuses a new amount that is not rounded", async () => {
             expect.hasAssertions();
 
@@ -387,6 +433,7 @@ describe("IncomesService", () => {
             expect(repository.softDelete).toHaveBeenCalledWith(HOUSEHOLD_ID, INCOME_ID, {
                 transaction: transactions.spawned[0]
             });
+            expect(incomeCascade.run).toHaveBeenCalledWith(HOUSEHOLD_ID, [INCOME_ID], transactions.spawned[0]);
             expect(publisher.publish).toHaveBeenCalledWith(
                 { action: "deleted", entity: "income", householdId: HOUSEHOLD_ID, id: INCOME_ID },
                 transactions.spawned[0]
@@ -400,6 +447,7 @@ describe("IncomesService", () => {
 
             await expect(service.delete(HOUSEHOLD_ID, INCOME_ID)).rejects.toThrow(IncomeNotFoundException);
             expect(repository.softDelete).not.toHaveBeenCalled();
+            expect(incomeCascade.run).not.toHaveBeenCalled();
         });
     });
 });

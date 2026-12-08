@@ -46,7 +46,7 @@ export const budgetMonthPaycheckSchema = type({
 
 export type BudgetMonthPaycheck = typeof budgetMonthPaycheckSchema.infer;
 
-/** `GET /api/households/:householdId/monthly-budget/months` item. */
+/** An item of the `GET /api/households/:householdId/monthly-budget/months` response. */
 export const budgetMonthSummarySchema = type({
     "+": "delete",
     archivedAt: isoDateTimeSchema.or("null"),
@@ -59,6 +59,19 @@ export const budgetMonthSummarySchema = type({
 });
 
 export type BudgetMonthSummary = typeof budgetMonthSummarySchema.infer;
+
+/**
+ * `GET /api/households/:householdId/monthly-budget/months` response: the generated budget months, oldest first, and the
+ * one the Months page shows by default (`@buddy/budget-core` `defaultBudgetMonth` on the API's today, in its `TZ`), or
+ * `null` when there is none.
+ */
+export const budgetMonthListResponseSchema = type({
+    "+": "delete",
+    defaultMonth: monthSchema.or("null"),
+    months: budgetMonthSummarySchema.array()
+});
+
+export type BudgetMonthListResponse = typeof budgetMonthListResponseSchema.infer;
 
 /**
  * `GET /api/households/:householdId/monthly-budget/months/:month` response, also returned by `generate` and by a

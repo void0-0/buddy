@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { EventEmitterModule } from "@nestjs/event-emitter";
+import { ScheduleModule } from "@nestjs/schedule";
 
 import { ConfigModule } from "./common/config/config.module";
 import { KernelModule } from "./common/kernel.module";
@@ -14,6 +15,7 @@ import { RealtimeModule } from "./realtime/realtime.module";
     imports: [
         ConfigModule,
         EventEmitterModule.forRoot(),
+        ScheduleModule.forRoot(),
         KernelModule,
         DatabaseModule,
         RealtimeModule,

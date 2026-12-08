@@ -5,6 +5,13 @@ import { createAccounts } from "./202612081003-create-accounts";
 import { createIncomes } from "./202612081004-create-incomes";
 import { createFixedExpenses } from "./202612081005-create-fixed-expenses";
 import { createVariableExpenses } from "./202612081006-create-variable-expenses";
+import { createTemplates } from "./202612081007-create-templates";
+import { createTemplateLines } from "./202612081008-create-template-lines";
+import { createTemplateShares } from "./202612081009-create-template-shares";
+import { createTemplateContributions } from "./202612081010-create-template-contributions";
+import { createBudgetMonths } from "./202612081011-create-budget-months";
+import { createBudgetMonthPaychecks } from "./202612081012-create-budget-month-paychecks";
+import { createBudgetMonthLines } from "./202612081013-create-budget-month-lines";
 import type { Migration } from "./migration";
 
 /**
@@ -18,5 +25,12 @@ export const MIGRATIONS: readonly Migration[] = [
     createAccounts,
     createIncomes,
     createFixedExpenses,
-    createVariableExpenses
+    createVariableExpenses,
+    createTemplates,
+    createTemplateLines,
+    createTemplateShares,
+    createTemplateContributions,
+    createBudgetMonths,
+    createBudgetMonthPaychecks,
+    createBudgetMonthLines
 ];

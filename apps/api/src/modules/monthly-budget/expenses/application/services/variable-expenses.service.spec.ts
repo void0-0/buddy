@@ -13,6 +13,7 @@ import { DatabaseTransactionsFactory } from "../../../../../common/transactions/
 import { MockDatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory.mock";
 import { MockDatabaseTransactions } from "../../../../../common/transactions/database-transactions.mock";
 import { RealtimeEventPublisher } from "../../../../../realtime/realtime-event-publisher";
+import { ExpenseSyncHooks } from "../../../shared/application/registries/expense-sync-hooks";
 import { MonthlyBudgetRoundingService } from "../../../shared/application/services/monthly-budget-rounding.service";
 import { AmountNotRoundedException } from "../../../shared/domain/exceptions/amount-not-rounded.exception";
 import { UnknownAccountException } from "../../domain/exceptions/unknown-account.exception";
@@ -302,6 +303,78 @@ describe("VariableExpensesService", () => {
                 VariableExpenseNotFoundException
             );
             expect(repository.update).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("template sync", () => {
+        it("runs the expense sync hooks in the creating transaction, after the write", async () => {
+            expect.hasAssertions();
+
+            const hooks = new ExpenseSyncHooks();
+            const order: string[] = [];
+            hooks.onCreated(async (householdId, expense, transaction) => {
+                order.push(`line ${householdId} ${expense.expenseKind} ${expense.expenseId}`);
+
+                expect(transaction).toBe(transactions.spawned[0]);
+
+                return Promise.resolve();
+            });
+            const { unit, unitRef } = await TestBed.solitary(VariableExpensesService)
+                .mock(ExpenseSyncHooks)
+                .final(hooks)
+                .mock(DatabaseTransactionsFactory)
+                .final(transactions)
+                .compile();
+            unitRef.get(VariableExpenseRepository).create.mockImplementation(async () => {
+                order.push("expense");
+                return Promise.resolve(variableExpenseFixture());
+            });
+
+            await unit.create(HOUSEHOLD_ID, CREATE_REQUEST);
+
+            expect(order).toStrictEqual(["expense", `line ${HOUSEHOLD_ID} variable ${VARIABLE_EXPENSE_ID}`]);
+        });
+
+        it("runs the expense deletion hooks in the deleting transaction, after the soft delete", async () => {
+            expect.hasAssertions();
+
+            const hooks = new ExpenseSyncHooks();
+            const order: string[] = [];
+            hooks.onDeleted(async (_householdId, expense) => {
+                order.push(`line ${expense.expenseKind} ${expense.expenseId}`);
+                return Promise.resolve();
+            });
+            const { unit, unitRef } = await TestBed.solitary(VariableExpensesService)
+                .mock(ExpenseSyncHooks)
+                .final(hooks)
+                .mock(DatabaseTransactionsFactory)
+                .final(transactions)
+                .compile();
+            const expenses = unitRef.get(VariableExpenseRepository);
+            expenses.findById.mockResolvedValue(variableExpenseFixture());
+            expenses.softDelete.mockImplementation(async () => {
+                order.push("expense");
+                return Promise.resolve();
+            });
+
+            await unit.delete(HOUSEHOLD_ID, VARIABLE_EXPENSE_ID);
+
+            expect(order).toStrictEqual(["expense", `line variable ${VARIABLE_EXPENSE_ID}`]);
+        });
+
+        it("does not touch the template when the deletion is refused", async () => {
+            expect.hasAssertions();
+
+            const { unit, unitRef } = await TestBed.solitary(VariableExpensesService)
+                .mock(DatabaseTransactionsFactory)
+                .final(transactions)
+                .compile();
+            unitRef.get(VariableExpenseRepository).findById.mockResolvedValue(null);
+
+            await expect(unit.delete(HOUSEHOLD_ID, VARIABLE_EXPENSE_ID)).rejects.toThrow(
+                VariableExpenseNotFoundException
+            );
+            expect(unitRef.get(ExpenseSyncHooks).expenseDeleted).not.toHaveBeenCalled();
         });
     });
 

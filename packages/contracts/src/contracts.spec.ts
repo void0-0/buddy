@@ -6,6 +6,7 @@ import {
     accountInUseResponseSchema,
     amountNotRoundedResponseSchema,
     autoBalanceRequestSchema,
+    budgetMonthListResponseSchema,
     createIncomeRequestSchema,
     createVariableExpenseRequestSchema,
     DomainErrorCode,
@@ -18,6 +19,8 @@ import {
     SETTING_KEYS,
     settingScopeSchema,
     settingValueSchemas,
+    templateInvalidResponseSchema,
+    templateUpdateInvalidResponseSchema,
     templateValidationErrorSchema,
     updateBudgetMonthLineRequestSchema,
     updateSettingsRequestSchema,
@@ -301,6 +304,49 @@ describe("domain error bodies with details", () => {
         expect(accountInUseResponseSchema({ code: "ACCOUNT_IN_USE", expenses: [], message: "In use" })).toBeInstanceOf(
             type.errors
         );
+    });
+});
+
+describe("template and budget month responses", () => {
+    it("validates a template update refusal, which only lists reference errors", () => {
+        expect.hasAssertions();
+
+        const body = {
+            code: "TEMPLATE_UPDATE_INVALID",
+            duplicateLineIds: [],
+            errors: [{ code: "TEMPLATE_UNKNOWN_PARTICIPANT", lineId: ID_A, participantId: ID_B }],
+            message: "refused",
+            unknownLineIds: [ID_B]
+        };
+
+        expect(templateUpdateInvalidResponseSchema(body)).toStrictEqual(body);
+        expect(
+            templateUpdateInvalidResponseSchema({
+                ...body,
+                errors: [{ actualCents: 1, code: "TEMPLATE_LINE_SHARES_MISMATCH", expectedCents: 2, lineId: ID_A }]
+            })
+        ).toBeInstanceOf(type.errors);
+    });
+
+    it("validates the template invalid refusal of a generation", () => {
+        expect.hasAssertions();
+
+        const body = {
+            code: "TEMPLATE_INVALID",
+            errors: [{ actualCents: 1, code: "TEMPLATE_LINE_SHARES_MISMATCH", expectedCents: 2, lineId: ID_A }],
+            message: "invalid"
+        };
+
+        expect(templateInvalidResponseSchema(body)).toStrictEqual(body);
+    });
+
+    it("validates the budget month list with its default month", () => {
+        expect.hasAssertions();
+        expect(budgetMonthListResponseSchema({ defaultMonth: null, months: [] })).toStrictEqual({
+            defaultMonth: null,
+            months: []
+        });
+        expect(budgetMonthListResponseSchema({ defaultMonth: "2026-13", months: [] })).toBeInstanceOf(type.errors);
     });
 });
 

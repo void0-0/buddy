@@ -13,6 +13,8 @@ import { RowLock } from "../../../../../common/persistence/row-lock";
 import type { DatabaseTransactions } from "../../../../../common/transactions/database-transactions";
 import { DatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory";
 import { RealtimeEventPublisher } from "../../../../../realtime/realtime-event-publisher";
+import { IncomeChangeHooks } from "../../../shared/application/registries/income-change-hooks";
+import { IncomeDeletionCascade } from "../../../shared/application/registries/income-deletion-cascade";
 import { MonthlyBudgetRoundingService } from "../../../shared/application/services/monthly-budget-rounding.service";
 import { IncomeNotFoundException } from "../../domain/exceptions/income-not-found.exception";
 import { UnknownParticipantException } from "../../domain/exceptions/unknown-participant.exception";
@@ -23,7 +25,9 @@ import { IncomeRepository } from "../repositories/income.repository";
  * Use cases of the incomes of a household. Every write locks the household first (`lockWritable`), refuses an amount
  * that is not a multiple of the monthly budget's rounding step (`AMOUNT_NOT_ROUNDED`, suggestion rounded down) and a
  * participant the household does not have (`UNKNOWN_PARTICIPANT`), and is pushed to the household room. Deleting a
- * household or a participant soft-deletes its incomes in the same transaction.
+ * household or a participant soft-deletes its incomes in the same transaction; deleting incomes runs the
+ * {@link IncomeDeletionCascade} (the template contributions taken from them), and changing an income's participant or
+ * schedule runs the {@link IncomeChangeHooks}.
  */
 @Injectable()
 export class IncomesService implements OnModuleInit {
@@ -34,6 +38,8 @@ export class IncomesService implements OnModuleInit {
         private readonly householdContextResolver: HouseholdContextResolver,
         private readonly householdDeletionCascade: HouseholdDeletionCascade,
         private readonly participantDeletionCascade: ParticipantDeletionCascade,
+        private readonly incomeDeletionCascade: IncomeDeletionCascade,
+        private readonly incomeChangeHooks: IncomeChangeHooks,
         private readonly transactionsFactory: DatabaseTransactionsFactory,
         private readonly realtimeEventPublisher: RealtimeEventPublisher,
         private readonly idGenerator: IdGenerator
@@ -61,12 +67,13 @@ export class IncomesService implements OnModuleInit {
         });
     }
 
-    /** Soft-deletes the income. */
+    /** Soft-deletes the income, with the template contributions taken from it. */
     public async delete(householdId: EntityId, id: EntityId): Promise<void> {
         await this.transactionsFactory.spawn(async (transaction) => {
             await this.householdContextResolver.lockWritable(householdId, transaction);
             const income = await this.findOrThrow(householdId, id, { lock: RowLock.Update, transaction });
             await this.incomeRepository.softDelete(householdId, id, { transaction });
+            await this.incomeDeletionCascade.run(householdId, [id], transaction);
             this.publish("deleted", income, transaction);
         });
     }
@@ -97,6 +104,7 @@ export class IncomesService implements OnModuleInit {
         return this.transactionsFactory.spawn(async (transaction) => {
             await this.householdContextResolver.lockWritable(householdId, transaction);
             const income = await this.findOrThrow(householdId, id, { lock: RowLock.Update, transaction });
+            const previous = { participantId: income.participantId, schedule: income.schedule };
             if (isPropertyDefined(request, "amountCents")) {
                 await this.roundingService.assertRounded(request.amountCents, "income");
                 income.amountCents = request.amountCents;
@@ -118,6 +126,10 @@ export class IncomesService implements OnModuleInit {
                 },
                 { transaction }
             );
+            if (isPropertyDefined(request, "participantId") || isPropertyDefined(request, "schedule")) {
+                const next = { participantId: income.participantId, schedule: income.schedule };
+                await this.incomeChangeHooks.run(householdId, { incomeId: id, next, previous }, transaction);
+            }
             this.publish("updated", income, transaction);
             return income;
         });
@@ -155,6 +167,11 @@ export class IncomesService implements OnModuleInit {
             return;
         }
         await this.incomeRepository.softDeleteByParticipantId(householdId, participantId, { transaction });
+        await this.incomeDeletionCascade.run(
+            householdId,
+            incomes.map((income) => income.id),
+            transaction
+        );
         for (const income of incomes) {
             this.publish("deleted", income, transaction);
         }
