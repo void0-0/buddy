@@ -19,10 +19,10 @@
             "title": "{{ name }} est encore utilisé"
         },
         "name": "Nom du compte",
-        "newLabel": "Nom du nouveau compte",
-        "newPlaceholder": "ex. Compte conjoint",
+        "newLabel": "Nom du compte à ajouter",
+        "newPlaceholder": "Ex: Compte conjoint",
         "note": "Note",
-        "notePlaceholder": "Note (facultative)",
+        "notePlaceholder": "Ex: Dépenses courantes",
         "subtitle": "Là où va l'argent de vos dépenses. Les changements sont enregistrés au fil de la saisie.",
         "title": "Comptes"
     },
@@ -46,7 +46,8 @@
     "dueDay": {
         "day": "Le {{ day }}",
         "last": "Dernier jour",
-        "none": "Sans échéance"
+        "none": "Sans échéance",
+        "placeholder": "Ex: Le 1er"
     },
     "errors": {
         "domain": {
@@ -92,6 +93,7 @@
     "expenses": {
         "account": "Compte",
         "accountOf": "Compte de {{ name }}",
+        "accountPlaceholder": "Ex: Compte conjoint",
         "amount": "Montant",
         "amountOf": "Montant de {{ name }}",
         "delete": {
@@ -105,13 +107,12 @@
         "dueDayOf": "Échéance de {{ name }}",
         "fixed": {
             "description": "Le même montant chaque mois, à date fixe : loyer, assurances, téléphone…",
-            "newLabel": "Nom de la nouvelle dépense fixe",
-            "newPlaceholder": "ex. Loyer",
+            "newLabel": "Nom de la dépense fixe à ajouter",
+            "newPlaceholder": "Ex: Loyer",
             "none": "Aucune dépense fixe pour l'instant.",
             "title": "Dépenses fixes"
         },
         "name": "Nom de la dépense",
-        "noAccount": "Choisissez un compte",
         "noAccounts": {
             "action": "Ajouter un compte",
             "description": "Chaque dépense verse son argent dans un compte. Ajoutez-en un d'abord, ça ne prend qu'un instant.",
@@ -122,8 +123,8 @@
         "total": "Total par mois",
         "variable": {
             "description": "Un budget mis de côté chaque mois : épicerie, essence, sorties… L'échéance est facultative.",
-            "newLabel": "Nom de la nouvelle dépense variable",
-            "newPlaceholder": "ex. Épicerie",
+            "newLabel": "Nom de la dépense variable à ajouter",
+            "newPlaceholder": "Ex: Épicerie",
             "none": "Aucune dépense variable pour l'instant.",
             "title": "Dépenses variables"
         }
@@ -158,8 +159,8 @@
         "deleted": "{{ name }} a été supprimé.",
         "lastActive": "C'est votre seul foyer actif : créez-en un autre pour pouvoir l'archiver ou le supprimer.",
         "name": "Nom du foyer",
-        "newLabel": "Nom du nouveau foyer",
-        "newPlaceholder": "ex. Le chalet",
+        "newLabel": "Nom du foyer à ajouter",
+        "newPlaceholder": "Ex: Le chalet",
         "noArchived": "Aucun foyer archivé.",
         "open": "Ouvrir",
         "openReadOnly": "Ouvrir en lecture seule",
@@ -181,8 +182,8 @@
         "householdTotal": "Foyer, par mois :",
         "monthlyTotal": "Par mois :",
         "name": "Nom du revenu",
-        "newLabel": "Nouveau revenu de {{ name }}",
-        "newPlaceholder": "ex. Salaire",
+        "newLabel": "Nom du revenu pour {{ name }}",
+        "newPlaceholder": "Ex: Salaire",
         "noParticipants": {
             "action": "Ajouter des participants",
             "description": "Les revenus appartiennent aux personnes qui partagent le budget. Ajoutez-les d'abord.",
@@ -294,8 +295,8 @@
         "moveDown": "Descendre {{ name }}",
         "moveUp": "Monter {{ name }}",
         "name": "Nom du participant",
-        "newLabel": "Nom du nouveau participant",
-        "newPlaceholder": "ex. Alex",
+        "newLabel": "Nom du participant à ajouter",
+        "newPlaceholder": "Ex: Alex",
         "subtitle": "Les personnes qui partagent ce budget, dans l'ordre où le template les affiche.",
         "title": "Participants"
     },
@@ -383,7 +384,7 @@
     "schedule": {
         "anchor": "Date d'une paye",
         "day": "Jour du mois",
-        "kind": "Quand est-ce payé ?",
+        "kind": "Payé",
         "kinds": {
             "biweekly": "Aux 2 semaines",
             "day": "Un jour du mois",
@@ -392,6 +393,12 @@
             "lastWeekday": "Le dernier jour de semaine",
             "middle": "Le 15",
             "nthWeekday": "Un jour de semaine"
+        },
+        "placeholders": {
+            "day": "Ex: 15",
+            "kind": "Ex: Le 1er",
+            "position": "Ex: 1er",
+            "weekday": "Ex: vendredi"
         },
         "position": "Lequel",
         "positions": {
@@ -434,7 +441,7 @@
         "name": {
             "hint": "Vous pourrez le renommer en tout temps.",
             "label": "Nom du foyer",
-            "placeholder": "p. ex. Notre maison",
+            "placeholder": "Ex: Notre maison",
             "submit": "Créer mon foyer"
         },
         "subtitle": "Configurons votre foyer. Ça ne prend qu'un instant.",
@@ -479,10 +486,12 @@
             "titleAll": "Auto-balance du template",
             "titleLine": "Auto-balance de {{ expense }}"
         },
+        "cellFor": "{{ label }}, pour {{ expense }}",
         "conflict": {
             "message": "Le template a été modifié dans une autre session. Chargez la dernière version : vos montants non enregistrés resteront listés pour que vous puissiez les reporter.",
             "reload": "Charger la dernière version"
         },
+        "contributionLabel": "{{ income }} (paye {{ n }})",
         "due": "Dû le {{ day }}",
         "dueLast": "Dû le dernier jour",
         "empty": {
@@ -533,7 +542,6 @@
             "allocated": "{{ allocated }} planifié sur {{ amount }}",
             "title": "Payes"
         },
-        "share": "Part",
         "status": {
             "conflict": "Non enregistré : modifié ailleurs",
             "failed": "Échec de l'enregistrement.",

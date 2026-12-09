@@ -16,6 +16,7 @@ import { EmptyStateComponent } from "../../core/empty-state/empty-state.componen
 import { apiErrorMessageKey, toApiError } from "../../core/errors/api-error";
 import { arkValidator } from "../../core/forms/ark-validator";
 import { FieldErrorsComponent } from "../../core/forms/field-errors.component";
+import { FloatingFieldComponent } from "../../core/forms/floating-field/floating-field.component";
 import { HouseholdContextService } from "../../core/households/household-context.service";
 import { householdResource } from "../../core/households/household-resource";
 import { InlineTextInputComponent } from "../../core/inline-edit/inline-text-input.component";
@@ -35,6 +36,7 @@ import { reorderedSortOrders } from "./reorder-participants";
         ConfirmDialogComponent,
         EmptyStateComponent,
         FieldErrorsComponent,
+        FloatingFieldComponent,
         FormField,
         HlmButton,
         HlmCardImports,

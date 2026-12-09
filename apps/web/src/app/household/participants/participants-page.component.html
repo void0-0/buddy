@@ -23,6 +23,7 @@
                         [value]="participant.name"
                         [disabled]="readOnly()"
                         [label]="'participants.name' | transloco"
+                        [placeholder]="'participants.newPlaceholder' | transloco"
                         [errorKey]="renameErrors()[participant.id] ?? null"
                         (saved)="rename(participant, $event)"
                     />
@@ -86,16 +87,19 @@
         (submit)="add($event)"
     >
         <div class="flex flex-1 flex-col gap-1">
-            <input
-                hlmInput
-                id="new-participant-name"
-                autocomplete="off"
-                data-buddy-field
-                [formField]="addForm.name"
-                [placeholder]="'participants.newPlaceholder' | transloco"
-                [attr.aria-label]="'participants.newLabel' | transloco"
-                aria-describedby="new-participant-errors"
-            />
+            <buddy-floating-field required for="new-participant-name" [label]="'participants.name' | transloco">
+                <input
+                    hlmInput
+                    id="new-participant-name"
+                    autocomplete="off"
+                    data-buddy-field
+                    aria-required="true"
+                    [formField]="addForm.name"
+                    [placeholder]="'participants.newPlaceholder' | transloco"
+                    [attr.aria-label]="'participants.newLabel' | transloco"
+                    aria-describedby="new-participant-errors"
+                />
+            </buddy-floating-field>
             <div id="new-participant-errors" class="flex flex-col gap-1">
                 <buddy-field-errors [field]="addForm.name" />
                 @if (addErrorKey(); as key) {
@@ -103,7 +107,7 @@
                 }
             </div>
         </div>
-        <button hlmBtn type="submit" data-buddy-field [disabled]="adding()">
+        <button hlmBtn type="submit" class="sm:h-12" data-buddy-field [disabled]="adding()">
             <ng-icon name="lucidePlus" />
             {{ "common.add" | transloco }}
         </button>

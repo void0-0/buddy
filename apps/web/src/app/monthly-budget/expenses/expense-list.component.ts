@@ -35,6 +35,7 @@ import { ConfirmDialogComponent } from "../../core/dialogs/confirm-dialog.compon
 import { apiErrorMessageKey, toApiError } from "../../core/errors/api-error";
 import { arkValidator } from "../../core/forms/ark-validator";
 import { FieldErrorsComponent } from "../../core/forms/field-errors.component";
+import { FloatingFieldComponent } from "../../core/forms/floating-field/floating-field.component";
 import { HouseholdContextService } from "../../core/households/household-context.service";
 import { householdResource } from "../../core/households/household-resource";
 import { BuddyAmountPipe } from "../../core/i18n/buddy-amount.pipe";
@@ -55,12 +56,12 @@ import type { ExpenseChange, ExpenseItem } from "./expenses";
 const NEW_FIXED_EXPENSE_DUE_DAY: DayOfMonthRule = { day: 1, kind: "day" };
 
 /**
- * A new expense being typed. The amount (and the account, until one exists) is empty (`null`) until typed; the row is
- * validated once submitted, when an empty one is refused ("required").
+ * A new expense being typed. The amount starts at 0 (an empty amount input is 0); the account is empty (`null`) until
+ * one exists. The row is validated once submitted, when an empty account is refused ("required").
  */
 const expenseDraftSchema = type({
     accountId: entityIdSchema.or("null").narrow((accountId, ctx) => accountId !== null || ctx.mustBe("an account")),
-    amountCents: centsSchema.or("null").narrow((amount, ctx) => amount !== null || ctx.mustBe("an amount")),
+    amountCents: centsSchema,
     dueDay: dayOfMonthRuleSchema.or("null"),
     name: nameSchema
 });
@@ -82,6 +83,7 @@ type ExpenseDraft = typeof expenseDraftSchema.infer;
         ConfirmDialogComponent,
         DueDaySelectComponent,
         FieldErrorsComponent,
+        FloatingFieldComponent,
         FormField,
         HlmButton,
         HlmInput,
@@ -126,7 +128,7 @@ export class ExpenseListComponent {
     protected readonly toDelete = signal<ExpenseItem | null>(null);
     protected readonly deleting = signal(false);
 
-    protected readonly draft = signal<ExpenseDraft>({ accountId: null, amountCents: null, dueDay: null, name: "" });
+    protected readonly draft = signal<ExpenseDraft>({ accountId: null, amountCents: 0, dueDay: null, name: "" });
     /** The quick-add row is validated once submitted, so an empty row losing the focus shows no error. */
     protected readonly submitted = signal(false);
     protected readonly draftForm = form(this.draft, (path) => {
@@ -177,7 +179,7 @@ export class ExpenseListComponent {
         this.submitted.set(true);
         await submit(this.draftForm, async () => {
             const { accountId, amountCents, dueDay, name } = this.draft();
-            if (accountId === null || amountCents === null) {
+            if (accountId === null) {
                 return;
             }
             this.adding.set(true);
@@ -187,7 +189,7 @@ export class ExpenseListComponent {
                 this.lastUsedAccount.remember(householdId, accountId);
                 this.draftAccountTouched.set(false);
                 this.draftDueDayTouched.set(false);
-                this.draft.set({ accountId: null, amountCents: null, dueDay: null, name: "" });
+                this.draft.set({ accountId: null, amountCents: 0, dueDay: null, name: "" });
                 this.draftForm().reset();
                 this.submitted.set(false);
             } catch (error) {

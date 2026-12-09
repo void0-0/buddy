@@ -47,17 +47,17 @@
                             [value]="income.name"
                             [disabled]="readOnly()"
                             [label]="'incomes.name' | transloco"
+                            [placeholder]="'incomes.newPlaceholder' | transloco"
                             [errorKey]="errors.get(income.id)"
                             (saved)="rename(income, $event)"
                         />
                         <buddy-amount-input
-                            compact
                             kind="income"
-                            empty="revert"
                             [value]="income.amountCents"
                             [rounding]="rounding()"
                             [disabled]="readOnly()"
-                            [label]="'incomes.amountOf' | transloco: { name: income.name }"
+                            [label]="'incomes.amount' | transloco"
+                            [ariaLabel]="'incomes.amountOf' | transloco: { name: income.name }"
                             (committed)="save(income, { amountCents: $event })"
                         />
                         <buddy-schedule-editor

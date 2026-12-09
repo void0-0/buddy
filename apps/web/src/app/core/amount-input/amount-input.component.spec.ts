@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { required } from "../../../testing/dom";
 import { createFakeApi, provideFakeApi } from "../../../testing/fake-api";
 import { translocoTesting } from "../../../testing/transloco-testing";
+import { LanguageService } from "../i18n/language.service";
 import { AmountInputComponent, ROUNDED_NOTE_DURATION_MS } from "./amount-input.component";
+import { formatAmountForInput } from "./amount-text";
 import { focusNextField } from "./focus-next-field";
 
 describe("the amount input", () => {
@@ -15,6 +17,7 @@ describe("the amount input", () => {
 
     async function render(inputs: Record<string, unknown> = {}): Promise<ComponentFixture<AmountInputComponent>> {
         const fixture = TestBed.createComponent(AmountInputComponent);
+        fixture.componentRef.setInput("label", "Amount");
         for (const [name, value] of Object.entries(inputs)) {
             fixture.componentRef.setInput(name, value);
         }
@@ -33,7 +36,7 @@ describe("the amount input", () => {
     async function type(fixture: ComponentFixture<AmountInputComponent>, text: string, end = "blur"): Promise<void> {
         const input = field(fixture);
         input.value = text;
-        input.dispatchEvent(new Event("input"));
+        input.dispatchEvent(new InputEvent("input", { data: text, inputType: "insertFromPaste" }));
         if (end === "blur") {
             input.dispatchEvent(new Event("blur"));
         } else {
@@ -58,7 +61,7 @@ describe("the amount input", () => {
 
         expect(field(fixture).value).toBe("1,234.50");
 
-        await type(fixture, "12,5");
+        await type(fixture, "12.5");
 
         expect(committed).toHaveBeenCalledExactlyOnceWith(1250);
         expect(fixture.componentInstance.value()).toBe(1250);
@@ -113,6 +116,7 @@ describe("the amount input", () => {
         /** Renders an expense input to the dollar and commits `text`, under fake timers. */
         function commitUnderFakeTimers(text: string): ComponentFixture<AmountInputComponent> {
             const fixture = TestBed.createComponent(AmountInputComponent);
+            fixture.componentRef.setInput("label", "Amount");
             fixture.componentRef.setInput("kind", "expense");
             fixture.componentRef.setInput("rounding", "dollar");
             fixture.detectChanges();
@@ -168,10 +172,15 @@ describe("the amount input", () => {
         });
     });
 
-    it("shows the effective step, and nothing for amounts to the cent", async () => {
+    it("shows the effective step while focused, and nothing for amounts to the cent", async () => {
         expect.hasAssertions();
 
         const fixture = await render({ rounding: "evenDollar" });
+
+        expect(hint(fixture, "amount-step")).toBeUndefined();
+
+        field(fixture).dispatchEvent(new Event("focus"));
+        await fixture.whenStable();
 
         expect(hint(fixture, "amount-step")).toBe("Multiple of $2.00");
 
@@ -181,11 +190,11 @@ describe("the amount input", () => {
         expect(hint(fixture, "amount-step")).toBeUndefined();
     });
 
-    it("refuses text that is not an amount, and Escape puts the amount back", async () => {
+    it("refuses an amount out of range, and Escape puts the amount back", async () => {
         expect.hasAssertions();
 
         const fixture = await render({ value: 500 });
-        await type(fixture, "five");
+        await type(fixture, "1000000000.01");
 
         expect(hint(fixture, "amount-invalid")).toBe("Type an amount, like 12.50.");
         expect(fixture.componentInstance.value()).toBe(500);
@@ -196,19 +205,116 @@ describe("the amount input", () => {
         expect(hint(fixture, "amount-invalid")).toBeUndefined();
     });
 
-    it("reads an emptied input as configured", async () => {
+    it("reads an emptied input as 0, whatever the amount was", async () => {
         expect.hasAssertions();
 
-        const zero = await render({ empty: "zero", value: 500 });
-        await type(zero, "");
+        const fixture = await render({ value: 500 });
+        const committed = vi.fn<(cents: number) => void>();
+        fixture.componentInstance.committed.subscribe(committed);
+        await type(fixture, "");
 
-        expect(zero.componentInstance.value()).toBe(0);
+        expect(fixture.componentInstance.value()).toBe(0);
+        expect(committed).toHaveBeenCalledExactlyOnceWith(0);
+        expect(field(fixture).value).toBe("");
+    });
 
-        const revert = await render({ empty: "revert", value: 500 });
-        await type(revert, "");
+    it("shows 0 as an empty input, with the localized zero as placeholder", async () => {
+        expect.hasAssertions();
 
-        expect(revert.componentInstance.value()).toBe(500);
-        expect(field(revert).value).toBe("5.00");
+        const fixture = await render({ value: 0 });
+
+        expect(field(fixture).value).toBe("");
+        expect(field(fixture).placeholder).toBe("0.00");
+
+        TestBed.inject(LanguageService).setLanguage("fr");
+        await fixture.whenStable();
+
+        expect(field(fixture).placeholder).toBe("0,00");
+    });
+
+    it("shows a floating label, never required, and an accessible name that contains it", async () => {
+        expect.hasAssertions();
+
+        const fixture = await render({ ariaLabel: "Amount of Rent", inputId: "rent-amount" });
+        const label = required(
+            (fixture.nativeElement as HTMLElement).querySelector<HTMLLabelElement>("label"),
+            "floating label"
+        );
+
+        expect(label.textContent.trim()).toBe("Amount");
+        expect(label.htmlFor).toBe("rent-amount");
+        expect(label.dataset["required"]).toBeUndefined();
+        expect(field(fixture).getAttribute("aria-label")).toBe("Amount of Rent");
+        expect(field(fixture).getAttribute("aria-required")).toBeNull();
+    });
+
+    it("lets no letter in, as typed or pasted", async () => {
+        expect.hasAssertions();
+
+        const fixture = await render();
+        const input = field(fixture);
+        input.value = "12a";
+        input.dispatchEvent(new InputEvent("input", { data: "a", inputType: "insertText" }));
+        await fixture.whenStable();
+
+        expect(input.value).toBe("12");
+
+        await type(fixture, "abc4.5x");
+
+        expect(fixture.componentInstance.value()).toBe(450);
+        expect(input.value).toBe("4.50");
+    });
+
+    it("refuses a minus sign", async () => {
+        expect.hasAssertions();
+
+        const fixture = await render();
+        await type(fixture, "-25");
+
+        expect(fixture.componentInstance.value()).toBe(2500);
+    });
+
+    it("groups thousands with the separators of the language, as the formatted amount does", async () => {
+        expect.hasAssertions();
+
+        const fixture = await render();
+        const input = field(fixture);
+        input.value = "1234.5";
+        input.dispatchEvent(new InputEvent("input", { data: "5", inputType: "insertText" }));
+        await fixture.whenStable();
+
+        expect(input.value).toBe("1,234.5");
+
+        TestBed.inject(LanguageService).setLanguage("fr");
+        await fixture.whenStable();
+        input.value = "";
+        input.dispatchEvent(new InputEvent("input", { inputType: "deleteContentBackward" }));
+        input.value = "1234,5";
+        input.dispatchEvent(new InputEvent("input", { data: "5", inputType: "insertText" }));
+        await fixture.whenStable();
+
+        expect(input.value).toBe(formatAmountForInput(123_450, "fr").slice(0, -1));
+
+        input.dispatchEvent(new Event("blur"));
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.value()).toBe(123_450);
+        expect(input.value).toBe(formatAmountForInput(123_450, "fr"));
+    });
+
+    it("keeps an amount set from outside in step with the mask", async () => {
+        expect.hasAssertions();
+
+        const fixture = await render({ value: 123_450 });
+        fixture.componentRef.setInput("value", 987_654);
+        await fixture.whenStable();
+
+        expect(field(fixture).value).toBe("9,876.54");
+
+        fixture.componentRef.setInput("value", 0);
+        await fixture.whenStable();
+
+        expect(field(fixture).value).toBe("");
     });
 });
 

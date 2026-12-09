@@ -53,3 +53,22 @@
         bottom: calc(5rem + env(safe-area-inset-bottom));
     }
 }
+
+/*
+ * Controls projected into `buddy-floating-field`: a 48px field whose text sits under the floated label, and whose
+ * placeholder only shows while it is focused (Material style). Unlayered, so these win over the helm utilities.
+ */
+[data-floating-field] :is([data-slot="input"], [data-slot="select-trigger"]) {
+    height: calc(var(--spacing) * 12);
+    padding-top: calc(var(--spacing) * 5);
+    padding-bottom: calc(var(--spacing) * 1);
+}
+
+[data-floating-field] [data-slot="select-trigger"] {
+    align-items: flex-end;
+    padding-bottom: calc(var(--spacing) * 1.5);
+}
+
+[data-floating-field] [data-slot="input"]:not(:focus)::placeholder {
+    color: transparent;
+}

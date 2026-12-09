@@ -470,7 +470,23 @@ The UI must feel simple, inviting and easy to use, on a professional base.
     - The template editor saves one request at a time and sends the version its pending edits (or its auto-balance
       proposal) were based on, so a change saved elsewhere meanwhile is a `TEMPLATE_VERSION_CONFLICT`, never
       overwritten; switching household saves the pending edits to their household, then starts afresh.
-    - Amounts are typed in `buddy-amount-input` (cents; committed on blur or Enter; shows the effective step). The
+    - Every form field sits in `buddy-floating-field` (`core/forms/floating-field`, on spartan `HlmField`), directly or
+      through a component that uses it (`buddy-amount-input`, `buddy-inline-text-input`, `buddy-select`,
+      `buddy-due-day-select`, `buddy-schedule-editor`): a short visible floating label (inside the empty field, up on
+      focus, once it has a value, or always with `floated`: a date input, a select with a value), 48 px high (the
+      `[data-floating-field]` rules of `src/tailwind.css`), `required` (a discreet asterisk drawn by `HlmLabel`'s
+      `required` input, plus `aria-required="true"` on the control, never the HTML `required` attribute: ArkType
+      validates) and a placeholder written "Ex: …" in every language, shown only while focused. A row may add a more
+      precise `ariaLabel` that contains the visible label ("Amount of Rent"). Required: every name, an expense's account,
+      a fixed expense's due day, the schedule and its parts. Optional: every amount, an account's note, a variable
+      expense's due day. Selectors that are not form fields (the month selector) use `buddy-select` with `plain`.
+    - Amounts are typed in `buddy-amount-input` (cents; committed on blur or Enter; shows the effective step while
+      focused). An `ngx-mask` `separator.2` mask on its native input lets only digits and the active language's
+      separators in (read with `amountSeparators`, from the same `Intl.NumberFormat` as `formatAmountForInput`), no
+      minus sign, as typed or pasted; `parseAmountInput` still reads the text on commit, and the input's text goes
+      through the mask (`writeValue`) when it is reset. An empty input is 0, 0 shows as an empty input with the
+      localized zero as placeholder ("0.00", "0,00"), so amounts are never required. It keeps `type="text"` and
+      `inputmode="decimal"`. The
       input rounds a committed amount itself, in the direction of its kind (`suggest(cents, rounding,
       ROUNDING_DIRECTIONS[kind])`: an income down, an expense, a share or a contribution up), and shows "Rounded from X
       to Y" in its live region for `ROUNDED_NOTE_DURATION_MS` (4 s), until the next keystroke or its destruction. The
@@ -487,8 +503,8 @@ The UI must feel simple, inviting and easy to use, on a professional base.
       `buddy-rounding-impact-dialog` (per household: amounts before → after, new template problems, template invalid)
       before saving.
     - Quick-add rows validate only once submitted (`applyWhen(path, () => submitted(), arkValidator(draftSchema))`),
-      so an empty row that loses the focus shows no error; the draft schema refuses an empty (`null`) amount or account,
-      read as "required" by `arkErrorMessage`. They start on the 1st (incomes and fixed expenses; a variable expense
+      so an empty row that loses the focus shows no error; the draft schema refuses an empty (`null`) account, read as
+      "required" by `arkErrorMessage` (the amount starts at 0). They start on the 1st (incomes and fixed expenses; a variable expense
       has no due date) with the last account used (`LastUsedAccount`, a signal persisted per household).
     - Below `sm`, toasts are lifted above a module's bottom tab bar (`[data-bottom-tab-bar]`, rule in
       `src/tailwind.css`).

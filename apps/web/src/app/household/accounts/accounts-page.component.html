@@ -23,6 +23,7 @@
                             [value]="account.name"
                             [disabled]="readOnly()"
                             [label]="'accounts.name' | transloco"
+                            [placeholder]="'accounts.newPlaceholder' | transloco"
                             [errorKey]="rowErrors()[account.id] ?? null"
                             (saved)="rename(account, $event)"
                         />
@@ -72,16 +73,19 @@
         (submit)="add($event)"
     >
         <div class="flex flex-1 flex-col gap-1">
-            <input
-                hlmInput
-                id="new-account-name"
-                autocomplete="off"
-                data-buddy-field
-                [formField]="addForm.name"
-                [placeholder]="'accounts.newPlaceholder' | transloco"
-                [attr.aria-label]="'accounts.newLabel' | transloco"
-                aria-describedby="new-account-errors"
-            />
+            <buddy-floating-field required for="new-account-name" [label]="'accounts.name' | transloco">
+                <input
+                    hlmInput
+                    id="new-account-name"
+                    autocomplete="off"
+                    data-buddy-field
+                    aria-required="true"
+                    [formField]="addForm.name"
+                    [placeholder]="'accounts.newPlaceholder' | transloco"
+                    [attr.aria-label]="'accounts.newLabel' | transloco"
+                    aria-describedby="new-account-errors"
+                />
+            </buddy-floating-field>
             <div id="new-account-errors" class="flex flex-col gap-1">
                 <buddy-field-errors [field]="addForm.name" />
                 @if (addErrorKey(); as key) {
@@ -89,16 +93,17 @@
                 }
             </div>
         </div>
-        <input
-            hlmInput
-            class="sm:flex-1"
-            autocomplete="off"
-            data-buddy-field
-            [formField]="addForm.note"
-            [placeholder]="'accounts.notePlaceholder' | transloco"
-            [attr.aria-label]="'accounts.note' | transloco"
-        />
-        <button hlmBtn type="submit" data-buddy-field [disabled]="adding()">
+        <buddy-floating-field class="sm:flex-1" for="new-account-note" [label]="'accounts.note' | transloco">
+            <input
+                hlmInput
+                id="new-account-note"
+                autocomplete="off"
+                data-buddy-field
+                [formField]="addForm.note"
+                [placeholder]="'accounts.notePlaceholder' | transloco"
+            />
+        </buddy-floating-field>
+        <button hlmBtn type="submit" class="sm:h-12" data-buddy-field [disabled]="adding()">
             <ng-icon name="lucidePlus" />
             {{ "common.add" | transloco }}
         </button>

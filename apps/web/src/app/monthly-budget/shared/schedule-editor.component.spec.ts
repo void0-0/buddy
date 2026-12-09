@@ -68,4 +68,19 @@ describe("the schedule editor", () => {
 
         expect(changed).toHaveBeenCalledExactlyOnceWith({ anchorDate: "2026-01-02", kind: "biweekly" });
     });
+
+    it("gives every part a required floating label, the anchor date's label always up", async () => {
+        expect.hasAssertions();
+
+        const fixture = await render({ anchorDate: "2025-12-26", kind: "biweekly" });
+        const host = fixture.nativeElement as HTMLElement;
+        const labels = [...host.querySelectorAll<HTMLLabelElement>("label")];
+
+        expect(labels.map((label) => label.textContent.trim())).toStrictEqual(["Paid", "Date of one paycheck"]);
+        expect(labels.every((label) => label.dataset["required"] === "true")).toBe(true);
+        expect(host.querySelector('input[type="date"]')?.getAttribute("aria-required")).toBe("true");
+        expect(
+            host.querySelector<HTMLElement>('[data-floating-field]:has(input[type="date"])')?.dataset["floated"]
+        ).toBe("true");
+    });
 });

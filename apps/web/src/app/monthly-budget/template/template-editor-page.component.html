@@ -246,20 +246,15 @@
                     <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                         @for (lineParticipant of row.participants; track lineParticipant.participant.id) {
                             @let shareId = shareCell(row.id, lineParticipant.participant.id);
+                            @let shareLabel = lineParticipant.participant.name;
                             <div class="flex flex-col gap-2 rounded-xl bg-muted/50 p-3">
-                                <div class="flex items-center justify-between gap-2">
-                                    <label class="font-medium" [for]="shareId">{{
-                                        lineParticipant.participant.name
-                                    }}</label>
-                                    <span class="text-xs text-muted-foreground">{{
-                                        "template.share" | transloco
-                                    }}</span>
-                                </div>
                                 <buddy-amount-input
-                                    compact
                                     kind="share"
-                                    empty="zero"
                                     [inputId]="shareId"
+                                    [label]="shareLabel"
+                                    [ariaLabel]="
+                                        'template.cellFor' | transloco: { label: shareLabel, expense: row.expenseName }
+                                    "
                                     [value]="lineParticipant.shareCents"
                                     [rounding]="store.rounding()"
                                     [disabled]="readOnly()"
@@ -275,38 +270,36 @@
                                         track contribution.column.incomeId + contribution.column.occurrenceIndex
                                     ) {
                                         @let contributionId = contributionCell(row.id, contribution.column);
-                                        <div class="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-2">
-                                            <label class="truncate pt-1.5 text-sm" [for]="contributionId">
-                                                {{ contribution.column.incomeName }}
-                                                @if (contribution.column.occurrenceCount > 1) {
-                                                    <span class="text-muted-foreground">
-                                                        ({{
-                                                            "template.paycheckNumber"
-                                                                | transloco
-                                                                    : { n: contribution.column.occurrenceIndex + 1 }
-                                                        }})
-                                                    </span>
-                                                }
-                                            </label>
-                                            <buddy-amount-input
-                                                compact
-                                                kind="contribution"
-                                                empty="zero"
-                                                [inputId]="contributionId"
-                                                [value]="contribution.amountCents"
-                                                [rounding]="store.rounding()"
-                                                [disabled]="readOnly()"
-                                                [invalid]="cellInvalid(contributionId)"
-                                                (committed)="
-                                                    store.setContribution(
-                                                        row.id,
-                                                        contribution.column.incomeId,
-                                                        contribution.column.occurrenceIndex,
-                                                        $event
-                                                    )
-                                                "
-                                            />
-                                        </div>
+                                        @let contributionLabel =
+                                            contribution.column.occurrenceCount > 1
+                                                ? ("template.contributionLabel"
+                                                  | transloco
+                                                      : {
+                                                            income: contribution.column.incomeName,
+                                                            n: contribution.column.occurrenceIndex + 1
+                                                        })
+                                                : contribution.column.incomeName;
+                                        <buddy-amount-input
+                                            kind="contribution"
+                                            [inputId]="contributionId"
+                                            [label]="contributionLabel"
+                                            [ariaLabel]="
+                                                'template.cellFor'
+                                                    | transloco: { label: contributionLabel, expense: row.expenseName }
+                                            "
+                                            [value]="contribution.amountCents"
+                                            [rounding]="store.rounding()"
+                                            [disabled]="readOnly()"
+                                            [invalid]="cellInvalid(contributionId)"
+                                            (committed)="
+                                                store.setContribution(
+                                                    row.id,
+                                                    contribution.column.incomeId,
+                                                    contribution.column.occurrenceIndex,
+                                                    $event
+                                                )
+                                            "
+                                        />
                                     }
                                 }
                             </div>

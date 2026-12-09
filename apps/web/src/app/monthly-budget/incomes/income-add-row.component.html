@@ -5,15 +5,18 @@
     (submit)="add($event)"
 >
     <div class="flex flex-col gap-1">
-        <input
-            hlmInput
-            autocomplete="off"
-            data-buddy-field
-            [id]="idPrefix() + '-name'"
-            [formField]="draftForm.name"
-            [placeholder]="'incomes.newPlaceholder' | transloco"
-            [attr.aria-label]="'incomes.newLabel' | transloco: { name: participant().name }"
-        />
+        <buddy-floating-field required [for]="idPrefix() + '-name'" [label]="'incomes.name' | transloco">
+            <input
+                hlmInput
+                autocomplete="off"
+                data-buddy-field
+                aria-required="true"
+                [id]="idPrefix() + '-name'"
+                [formField]="draftForm.name"
+                [placeholder]="'incomes.newPlaceholder' | transloco"
+                [attr.aria-label]="'incomes.newLabel' | transloco: { name: participant().name }"
+            />
+        </buddy-floating-field>
         <buddy-field-errors [field]="draftForm.name" />
     </div>
     <div class="flex flex-col gap-1">
@@ -27,7 +30,7 @@
         <buddy-field-errors [field]="draftForm.amountCents" />
     </div>
     <buddy-schedule-editor [value]="model().schedule" [idPrefix]="idPrefix()" (changed)="changeSchedule($event)" />
-    <button hlmBtn type="submit" data-buddy-field [disabled]="saving()">
+    <button hlmBtn type="submit" class="md:h-12" data-buddy-field [disabled]="saving()">
         <ng-icon name="lucidePlus" />
         {{ "common.add" | transloco }}
     </button>

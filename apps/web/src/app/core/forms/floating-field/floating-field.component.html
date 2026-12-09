@@ -1,0 +1,17 @@
+<div
+    class="group/floating-field relative"
+    data-floating-field
+    [attr.data-floated]="floated() ? 'true' : null"
+    [attr.data-invalid]="invalid() ? 'true' : null"
+>
+    <ng-content />
+    <label
+        hlmLabel
+        data-testid="floating-label"
+        class="pointer-events-none absolute start-2.5 end-8 top-1/2 block -translate-y-1/2 truncate text-sm leading-normal font-normal text-muted-foreground transition-all duration-150 group-focus-within/floating-field:top-1 group-focus-within/floating-field:translate-y-0 group-focus-within/floating-field:text-xs group-has-[input:not(:placeholder-shown)]/floating-field:top-1 group-has-[input:not(:placeholder-shown)]/floating-field:translate-y-0 group-has-[input:not(:placeholder-shown)]/floating-field:text-xs group-data-[floated=true]/floating-field:top-1 group-data-[floated=true]/floating-field:translate-y-0 group-data-[floated=true]/floating-field:text-xs group-data-[invalid=true]/floating-field:text-destructive"
+        [for]="for()"
+        [required]="required()"
+    >
+        {{ label() }}
+    </label>
+</div>

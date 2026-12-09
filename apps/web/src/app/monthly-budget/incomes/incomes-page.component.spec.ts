@@ -3,11 +3,12 @@ import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { ComponentFixture } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
-import { listIncomes, listParticipants, updateIncome } from "@buddy/api-client";
+import { createIncome, listIncomes, listParticipants, updateIncome } from "@buddy/api-client";
 import type { AmountRounding } from "@buddy/contracts";
 import { TZDate } from "@date-fns/tz";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { required } from "../../../testing/dom";
 import { createFakeApi, provideFakeApi } from "../../../testing/fake-api";
 import type { FakeApi } from "../../../testing/fake-api";
 import { createFakeHouseholdContext, provideFakeHouseholdContext } from "../../../testing/fake-household-context";
@@ -105,6 +106,48 @@ describe("the incomes page", () => {
             body: { amountCents: 210_000 },
             householdId: IDS.household,
             id: IDS.salary
+        });
+    });
+
+    it("saves 0 when an amount is emptied, and shows it as an empty input with the zero placeholder", async () => {
+        expect.hasAssertions();
+
+        const fixture = await render();
+        await typeAmount(fixture, "");
+
+        expect(api.invoke).toHaveBeenCalledWith(updateIncome, {
+            body: { amountCents: 0 },
+            householdId: IDS.household,
+            id: IDS.salary
+        });
+        expect(amountInput(fixture).value).toBe("");
+        expect(amountInput(fixture).placeholder).toBe("0.00");
+    });
+
+    it("adds an income without an amount at 0", async () => {
+        expect.hasAssertions();
+
+        api.handlers.set(createIncome, (params) => ({
+            ...SALARY,
+            ...(params as { body: object }).body,
+            id: "0193f5a0-0000-7000-8000-0000000000d9"
+        }));
+        const fixture = await render();
+        const row = required(
+            (fixture.nativeElement as HTMLElement).querySelector<HTMLFormElement>(
+                `[data-testid="income-add-${IDS.alex}"]`
+            ),
+            "quick-add row"
+        );
+        const name = required(row.querySelector<HTMLInputElement>(`#new-income-${IDS.alex}-name`), "name input");
+        name.value = "Bonus";
+        name.dispatchEvent(new Event("input"));
+        row.dispatchEvent(new Event("submit"));
+        await settle(fixture);
+
+        expect(api.invoke).toHaveBeenCalledWith(createIncome, {
+            body: { amountCents: 0, name: "Bonus", participantId: IDS.alex, schedule: { kind: "first" } },
+            householdId: IDS.household
         });
     });
 
