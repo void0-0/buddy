@@ -1,3 +1,4 @@
+import type { AmountRewrite } from "@buddy/budget-core";
 import type { CreateFixedExpenseRequest, EntityId, RealtimeAction, UpdateFixedExpenseRequest } from "@buddy/contracts";
 import { Injectable } from "@nestjs/common";
 import type { OnModuleInit } from "@nestjs/common";
@@ -12,6 +13,7 @@ import type { DatabaseTransactions } from "../../../../../common/transactions/da
 import { DatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory";
 import { RealtimeEventPublisher } from "../../../../../realtime/realtime-event-publisher";
 import { ExpenseSyncHooks } from "../../../shared/application/registries/expense-sync-hooks";
+import { MonthlyBudgetRoundingAppliers } from "../../../shared/application/registries/monthly-budget-rounding-appliers";
 import { MonthlyBudgetRoundingService } from "../../../shared/application/services/monthly-budget-rounding.service";
 import { FixedExpenseNotFoundException } from "../../domain/exceptions/fixed-expense-not-found.exception";
 import type { FixedExpense } from "../../domain/fixed-expense.domain";
@@ -36,14 +38,15 @@ export class FixedExpensesService implements OnModuleInit {
         private readonly transactionsFactory: DatabaseTransactionsFactory,
         private readonly realtimeEventPublisher: RealtimeEventPublisher,
         private readonly idGenerator: IdGenerator,
-        private readonly expenseSyncHooks: ExpenseSyncHooks
+        private readonly expenseSyncHooks: ExpenseSyncHooks,
+        private readonly roundingAppliers: MonthlyBudgetRoundingAppliers
     ) {}
 
     /** Adds a fixed expense, transferred to an account of the household. */
     public async create(householdId: EntityId, request: CreateFixedExpenseRequest): Promise<FixedExpense> {
         return this.transactionsFactory.spawn(async (transaction) => {
             await this.householdContextResolver.lockWritable(householdId, transaction);
-            await this.roundingService.assertRounded(request.amountCents, "expense");
+            await this.roundingService.assertRounded(householdId, request.amountCents, "expense", transaction);
             await this.expenseAccountsService.assertAccount(householdId, request.accountId, transaction);
             const expense = await this.fixedExpenseRepository.create(
                 {
@@ -91,6 +94,9 @@ export class FixedExpensesService implements OnModuleInit {
     }
 
     public onModuleInit(): void {
+        this.roundingAppliers.register(async (householdId, rounding, transaction) =>
+            this.applyRounding(householdId, rounding.fixedExpenses, transaction)
+        );
         this.householdDeletionCascade.register(async (householdId, transaction) =>
             this.fixedExpenseRepository.softDeleteByHouseholdId(householdId, { transaction })
         );
@@ -109,7 +115,7 @@ export class FixedExpensesService implements OnModuleInit {
             await this.householdContextResolver.lockWritable(householdId, transaction);
             const expense = await this.findOrThrow(householdId, id, { lock: RowLock.Update, transaction });
             if (isPropertyDefined(request, "amountCents")) {
-                await this.roundingService.assertRounded(request.amountCents, "expense");
+                await this.roundingService.assertRounded(householdId, request.amountCents, "expense", transaction);
                 expense.amountCents = request.amountCents;
             }
             if (isPropertyDefined(request, "accountId")) {
@@ -132,6 +138,39 @@ export class FixedExpensesService implements OnModuleInit {
             this.publish("updated", expense, transaction);
             return expense;
         });
+    }
+
+    /**
+     * Writes the new amounts of a rounding rewrite (registered with {@link MonthlyBudgetRoundingAppliers}), each
+     * expense read `FOR UPDATE` and pushed as updated to the household room.
+     */
+    private async applyRounding(
+        householdId: EntityId,
+        rewrites: readonly AmountRewrite[],
+        transaction: DatabaseTransactions
+    ): Promise<void> {
+        for (const rewrite of rewrites) {
+            const expense = await this.fixedExpenseRepository.findById(householdId, rewrite.id, {
+                lock: RowLock.Update,
+                transaction
+            });
+            if (!isDefined(expense)) {
+                continue;
+            }
+            expense.amountCents = rewrite.afterCents;
+            await this.fixedExpenseRepository.update(
+                householdId,
+                rewrite.id,
+                {
+                    accountId: expense.accountId,
+                    amountCents: expense.amountCents,
+                    dueDay: expense.dueDay,
+                    name: expense.name
+                },
+                { transaction }
+            );
+            this.publish("updated", expense, transaction);
+        }
     }
 
     private async findOrThrow(

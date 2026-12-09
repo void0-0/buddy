@@ -8,7 +8,7 @@ import type { AmountRounding } from "@buddy/contracts";
 import { TZDate } from "@date-fns/tz";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiFailure, createFakeApi, provideFakeApi } from "../../../testing/fake-api";
+import { createFakeApi, provideFakeApi } from "../../../testing/fake-api";
 import type { FakeApi } from "../../../testing/fake-api";
 import { createFakeHouseholdContext, provideFakeHouseholdContext } from "../../../testing/fake-household-context";
 import { createFakeRealtime, provideFakeRealtime } from "../../../testing/fake-realtime";
@@ -108,43 +108,58 @@ describe("the incomes page", () => {
         });
     });
 
-    it("does not save an amount that breaks the rounding, and proposes it rounded down", async () => {
+    it("rounds a typed amount down to the rounding before saving it, with a note", async () => {
         expect.hasAssertions();
 
         rounding.set("multipleOf5");
         const fixture = await render();
-        await typeAmount(fixture, "2003");
+        await typeAmount(fixture, "2103");
 
-        expect(api.invoke).not.toHaveBeenCalledWith(updateIncome, expect.anything());
+        expect(api.invoke).toHaveBeenCalledWith(updateIncome, {
+            body: { amountCents: 210_000 },
+            householdId: IDS.household,
+            id: IDS.salary
+        });
         expect(
-            (fixture.nativeElement as HTMLElement).querySelector('[data-testid="amount-suggestion"]')?.textContent
-        ).toContain("Use $2,000.00");
+            (fixture.nativeElement as HTMLElement).querySelector('[data-testid="amount-rounded"]')?.textContent
+        ).toContain("Rounded from $2,103.00 to $2,100.00");
     });
 
-    it("maps AMOUNT_NOT_ROUNDED to the suggestion when the rounding changed elsewhere", async () => {
+    it("puts the amount back, shows the error and reloads the settings when the rounding changed elsewhere", async () => {
         expect.hasAssertions();
 
-        api.handlers.set(updateIncome, () =>
-            apiFailure(
-                new HttpErrorResponse({
-                    error: {
-                        amountCents: 200_300,
-                        code: "AMOUNT_NOT_ROUNDED",
-                        direction: "floor",
-                        message: "not rounded",
-                        rounding: "dollar",
-                        suggestedCents: 200_000
-                    },
-                    status: 422
+        const refusal = new HttpErrorResponse({
+            error: {
+                amountCents: 200_300,
+                code: "AMOUNT_NOT_ROUNDED",
+                direction: "floor",
+                message: "not rounded",
+                rounding: "dollar",
+                suggestedCents: 200_000
+            },
+            status: 422
+        });
+        // The answer comes after a network round trip, once the optimistic amount is shown.
+        api.handlers.set(
+            updateIncome,
+            async () =>
+                new Promise((_resolve, reject) => {
+                    setTimeout(() => {
+                        // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- the HTTP client rejects with HttpErrorResponse
+                        reject(refusal);
+                    }, 5);
                 })
-            )
         );
         const fixture = await render();
         await typeAmount(fixture, "2003");
+        await settle(fixture);
 
         expect(reloadSettings).toHaveBeenCalledTimes(1);
+        expect(amountInput(fixture).value).toBe("2,000.00");
         expect(
-            (fixture.nativeElement as HTMLElement).querySelector('[data-testid="amount-suggestion"]')?.textContent
-        ).toContain("Use $2,000.00");
+            (fixture.nativeElement as HTMLElement).querySelector(
+                `[data-testid="incomes-${IDS.alex}"] [data-testid="income-row"]`
+            )?.textContent
+        ).toContain("This amount doesn't follow the rounding rule of your budget.");
     });
 });

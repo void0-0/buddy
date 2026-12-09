@@ -17,6 +17,7 @@ import { MockDatabaseTransactions } from "../../../../../common/transactions/dat
 import { RealtimeEventPublisher } from "../../../../../realtime/realtime-event-publisher";
 import { IncomeChangeHooks } from "../../../shared/application/registries/income-change-hooks";
 import { IncomeDeletionCascade } from "../../../shared/application/registries/income-deletion-cascade";
+import { MonthlyBudgetRoundingAppliers } from "../../../shared/application/registries/monthly-budget-rounding-appliers";
 import { MonthlyBudgetRoundingService } from "../../../shared/application/services/monthly-budget-rounding.service";
 import { AmountNotRoundedException } from "../../../shared/domain/exceptions/amount-not-rounded.exception";
 import { IncomeNotFoundException } from "../../domain/exceptions/income-not-found.exception";
@@ -204,7 +205,12 @@ describe("IncomesService", () => {
 
             const transaction = transactions.spawned[0];
 
-            expect(rounding.assertRounded).toHaveBeenCalledWith(200_000, "income");
+            expect(rounding.assertRounded).toHaveBeenCalledWith(
+                HOUSEHOLD_ID,
+                200_000,
+                "income",
+                transactions.spawned[0]
+            );
             expect(participants.find).toHaveBeenCalledWith(HOUSEHOLD_ID, PARTICIPANT_ID, {
                 lock: RowLock.Share,
                 transaction
@@ -329,7 +335,12 @@ describe("IncomesService", () => {
                 schedule: { kind: "nthWeekday", n: 2, weekday: "friday" }
             });
 
-            expect(rounding.assertRounded).toHaveBeenCalledWith(150_000, "income");
+            expect(rounding.assertRounded).toHaveBeenCalledWith(
+                HOUSEHOLD_ID,
+                150_000,
+                "income",
+                transactions.spawned[0]
+            );
             expect(participants.find).toHaveBeenCalledWith(HOUSEHOLD_ID, OTHER_PARTICIPANT_ID, {
                 lock: RowLock.Share,
                 transaction: transactions.spawned[0]
@@ -448,6 +459,52 @@ describe("IncomesService", () => {
             await expect(service.delete(HOUSEHOLD_ID, INCOME_ID)).rejects.toThrow(IncomeNotFoundException);
             expect(repository.softDelete).not.toHaveBeenCalled();
             expect(incomeCascade.run).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("rounding rewrite", () => {
+        it("writes each rewritten income amount, locked first, and publishes it", async () => {
+            expect.hasAssertions();
+
+            const appliers = new MonthlyBudgetRoundingAppliers();
+            const { unit, unitRef } = await TestBed.solitary(IncomesService)
+                .mock(MonthlyBudgetRoundingAppliers)
+                .final(appliers)
+                .compile();
+            unit.onModuleInit();
+            const incomes = unitRef.get(IncomeRepository);
+            incomes.findById.mockResolvedValueOnce(incomeFixture({ amountCents: 200_050 })).mockResolvedValueOnce(null);
+            const transaction = new MockDatabaseTransactions();
+
+            await appliers.apply(
+                HOUSEHOLD_ID,
+                {
+                    fixedExpenses: [],
+                    incomes: [
+                        { afterCents: 200_000, beforeCents: 200_050, id: INCOME_ID },
+                        { afterCents: 1000, beforeCents: 1050, id: SECOND_INCOME_ID }
+                    ],
+                    lines: [],
+                    variableExpenses: []
+                },
+                transaction
+            );
+
+            expect(incomes.findById).toHaveBeenCalledWith(HOUSEHOLD_ID, INCOME_ID, {
+                lock: RowLock.Update,
+                transaction
+            });
+            expect(incomes.update).toHaveBeenCalledTimes(1);
+            expect(incomes.update).toHaveBeenCalledWith(
+                HOUSEHOLD_ID,
+                INCOME_ID,
+                expect.objectContaining({ amountCents: 200_000 }),
+                { transaction }
+            );
+            expect(unitRef.get(RealtimeEventPublisher).publish).toHaveBeenCalledWith(
+                { action: "updated", entity: "income", householdId: HOUSEHOLD_ID, id: INCOME_ID },
+                transaction
+            );
         });
     });
 });

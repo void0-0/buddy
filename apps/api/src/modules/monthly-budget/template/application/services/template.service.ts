@@ -5,12 +5,15 @@ import { isDefined } from "@recursyve/nice-ts-utils";
 
 import type { HouseholdContext } from "../../../../../common/household-context/household-context";
 import { HouseholdContextResolver } from "../../../../../common/household-context/household-context-resolver";
+import type { LockingRepositoryOptions } from "../../../../../common/persistence/repository-options";
+import { RowLock } from "../../../../../common/persistence/row-lock";
 import { transformToDomain } from "../../../../../common/persistence/transform-to-domain";
 import { DatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory";
 import { MonthlyBudgetResourcesReader } from "../../../shared/application/ports/monthly-budget-resources-reader";
 import type { MonthlyBudgetResources } from "../../../shared/application/ports/monthly-budget-resources-reader";
 import { MonthlyBudgetRoundingService } from "../../../shared/application/services/monthly-budget-rounding.service";
 import { hasMissingLines, templateView } from "../../../shared/domain/template-view";
+import { assertChangedAmountsRounded } from "../../domain/assert-changed-amounts-rounded";
 import { applyTemplateUpdate, checkTemplateUpdate, isTemplateUpdateRefused } from "../../domain/check-template-update";
 import { TemplateUpdateInvalidException } from "../../domain/exceptions/template-update-invalid.exception";
 import { TemplateVersionConflictException } from "../../domain/exceptions/template-version-conflict.exception";
@@ -46,7 +49,7 @@ export class TemplateService {
         return autoBalance(
             { ...resources, template: { lines } },
             request,
-            await this.roundingService.effectiveRounding()
+            await this.roundingService.effectiveRounding(householdId)
         );
     }
 
@@ -63,7 +66,7 @@ export class TemplateService {
                     household.id,
                     transaction
                 );
-                return this.snapshot(template, locked);
+                return this.snapshot(template, locked, { lock: RowLock.Share, transaction });
             });
         }
 
@@ -74,8 +77,10 @@ export class TemplateService {
     /**
      * Saves the amounts of the listed lines: each line has its shares and contributions replaced; lines not listed are
      * unchanged (rows are updated in place). `request.version` must be the stored version (otherwise
-     * `TEMPLATE_VERSION_CONFLICT`, with the stored one), and the lines must refer to what the template plans (otherwise `TEMPLATE_UPDATE_INVALID`). An
-     * unbalanced template is saved: its validation reports it, and it only blocks the budget month generation.
+     * `TEMPLATE_VERSION_CONFLICT`, with the stored one), and the lines must refer to what the template plans (otherwise `TEMPLATE_UPDATE_INVALID`).
+     * Each share or contribution whose amount changes must be a multiple of the household's effective rounding step,
+     * read `FOR SHARE` (otherwise `AMOUNT_NOT_ROUNDED`); an amount left as stored is accepted as it is. An unbalanced
+     * template is saved: its validation reports it, and it only blocks the budget month generation.
      */
     public async update(householdId: EntityId, request: UpdateTemplateRequest): Promise<TemplateSnapshot> {
         return this.transactionsFactory.spawn(async (transaction) => {
@@ -92,6 +97,9 @@ export class TemplateService {
             if (isTemplateUpdateRefused(check)) {
                 throw new TemplateUpdateInvalidException(check);
             }
+            const lockedRead = { lock: RowLock.Share, transaction };
+            const rounding = await this.roundingService.effectiveRounding(householdId, lockedRead);
+            assertChangedAmountsRounded(request.lines, template.lines, rounding);
 
             const updatedIds = new Set(request.lines.map((line) => line.id));
             template.lines = templateView(applyTemplateUpdate(template.lines, request.lines), resources);
@@ -104,7 +112,7 @@ export class TemplateService {
                 );
             }
             await this.templateWriter.saveVersion(template, transaction);
-            return this.snapshot(template, resources);
+            return this.snapshot(template, resources, lockedRead);
         });
     }
 
@@ -124,9 +132,10 @@ export class TemplateService {
 
     private async snapshot(
         template: Pick<Template, "householdId" | "lines" | "version">,
-        resources: MonthlyBudgetResources
+        resources: MonthlyBudgetResources,
+        options: LockingRepositoryOptions = {}
     ): Promise<TemplateSnapshot> {
-        const rounding = await this.roundingService.effectiveRounding();
+        const rounding = await this.roundingService.effectiveRounding(template.householdId, options);
         return transformToDomain(TemplateSnapshot, {
             householdId: template.householdId,
             lines: template.lines,

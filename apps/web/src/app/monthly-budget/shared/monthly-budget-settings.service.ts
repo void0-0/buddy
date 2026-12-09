@@ -1,28 +1,27 @@
-import { computed, DestroyRef, inject, resource, Service } from "@angular/core";
-import { Api, getSettings } from "@buddy/api-client";
-import { MONTHLY_BUDGET_MODULE_ID, moduleSettingScope, SETTING_DEFAULTS } from "@buddy/contracts";
+import { computed, DestroyRef, inject, Service } from "@angular/core";
+import { getHouseholdModuleSettings } from "@buddy/api-client";
+import { MONTHLY_BUDGET_MODULE_ID, SETTING_DEFAULTS } from "@buddy/contracts";
 import type { AmountRounding } from "@buddy/contracts";
 
+import { householdResource } from "../../core/households/household-resource";
 import { RealtimeService } from "../../core/realtime/realtime.service";
 
-/** The settings layer of the monthly budget module. */
-export const MONTHLY_BUDGET_SETTING_SCOPE = moduleSettingScope(MONTHLY_BUDGET_MODULE_ID);
-
 /**
- * The effective settings of the monthly budget (module layer, else the app layer, else the defaults), kept in step
- * with the changes made anywhere: the amount inputs and the template editor validate with {@link rounding}.
+ * The effective settings of the monthly budget of the current household (its module layer, else the household layer,
+ * else the app layer, else the defaults), loaded again when another household becomes current and kept in step with
+ * the changes made anywhere: the amount inputs round with {@link rounding} and the template editor validates with it.
  */
 @Service()
 export class MonthlyBudgetSettings {
-    private readonly api = inject(Api);
-    private readonly settings = resource({
-        loader: async () => this.api.invoke(getSettings, { scope: MONTHLY_BUDGET_SETTING_SCOPE })
-    });
+    private readonly settings = householdResource(async (api, householdId) =>
+        api.invoke(getHouseholdModuleSettings, { householdId, moduleId: MONTHLY_BUDGET_MODULE_ID })
+    );
 
     /** The effective amount rounding (the default until loaded). */
-    public readonly rounding = computed<AmountRounding>(() =>
-        this.settings.hasValue() ? this.settings.value().effective.amountRounding : SETTING_DEFAULTS.amountRounding
-    );
+    public readonly rounding = computed<AmountRounding>(() => {
+        const settings = this.settings.hasValue() ? this.settings.value() : undefined;
+        return settings?.effective.amountRounding ?? SETTING_DEFAULTS.amountRounding;
+    });
 
     /** Whether the effective settings were loaded. */
     public readonly loaded = computed(() => this.settings.hasValue());

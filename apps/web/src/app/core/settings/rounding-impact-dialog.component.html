@@ -15,7 +15,6 @@
                     }}
                 </p>
             </hlm-dialog-header>
-
             <section class="flex flex-col gap-2" [attr.aria-label]="'rounding.impact.rules' | transloco">
                 <h3 class="text-sm font-semibold">{{ "rounding.impact.rules" | transloco }}</h3>
                 <ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2" data-testid="rounding-rules">
@@ -39,31 +38,41 @@
                     }
                 </ul>
             </section>
-
             @for (household of households(); track household.householdId) {
                 <section class="flex flex-col gap-2" [attr.data-testid]="'rounding-impact-' + household.householdId">
-                    @if (households().length > 1) {
-                        <h3 class="text-sm font-semibold">{{ household.householdName }}</h3>
-                    }
-                    @if (household.items.length === 0) {
+                    <h3 class="text-sm font-semibold">{{ household.householdName }}</h3>
+                    @if (household.changes.length === 0) {
                         <p class="flex items-center gap-2 text-sm text-muted-foreground">
                             <ng-icon name="lucideCircleCheck" />
                             {{ "rounding.impact.nothing" | transloco }}
                         </p>
                     } @else {
                         <p class="text-sm">
-                            {{ "rounding.impact.nonConforming" | transloco: { count: household.items.length } }}
+                            {{ "rounding.impact.changes" | transloco: { count: household.changes.length } }}
                         </p>
-                        <ul class="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-lg border p-2 text-sm">
-                            @for (item of household.items; track $index) {
+                        <ul
+                            class="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-lg border p-2 text-sm"
+                            data-testid="rounding-changes"
+                        >
+                            @for (change of household.changes; track $index) {
                                 <li class="flex flex-wrap items-baseline justify-between gap-x-3 px-1 py-0.5">
-                                    <span>{{ item.label.key | transloco: item.label.params }}</span>
+                                    <span>{{ change.label.key | transloco: change.label.params }}</span>
                                     <span class="text-muted-foreground tabular-nums">
-                                        {{ item.amountCents | buddyAmount }} → {{ item.suggestedCents | buddyAmount }}
+                                        {{ change.beforeCents | buddyAmount }} → {{ change.afterCents | buddyAmount }}
                                     </span>
                                 </li>
                             }
                         </ul>
+                    }
+                    @if (household.newErrors.length > 0) {
+                        <div class="flex flex-col gap-1" data-testid="rounding-new-errors">
+                            <p class="text-sm">{{ "rounding.impact.newErrors" | transloco }}</p>
+                            <ul class="flex list-disc flex-col gap-0.5 pl-5 text-sm text-muted-foreground">
+                                @for (error of household.newErrors; track $index) {
+                                    <li>{{ error.key | transloco: error.params }}</li>
+                                }
+                            </ul>
+                        </div>
                     }
                     @if (household.impact.templateWillBeInvalid) {
                         <p
@@ -75,10 +84,13 @@
                         </p>
                     }
                 </section>
+            } @empty {
+                <p class="flex items-center gap-2 text-sm text-muted-foreground" data-testid="rounding-impact-none">
+                    <ng-icon name="lucideCircleCheck" />
+                    {{ "rounding.impact.noHousehold" | transloco }}
+                </p>
             }
-
-            <p class="text-xs text-muted-foreground">{{ "rounding.impact.notRewritten" | transloco }}</p>
-
+            <p class="text-xs text-muted-foreground">{{ "rounding.impact.untouched" | transloco }}</p>
             <hlm-dialog-footer>
                 <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="cancel()">
                     {{ "common.cancel" | transloco }}

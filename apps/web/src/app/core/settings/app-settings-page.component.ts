@@ -1,20 +1,22 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { APP_SETTING_SCOPE } from "@buddy/contracts";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { NgIcon, provideIcons } from "@ng-icons/core";
-import { lucideChevronRight, lucideKeyboard } from "@ng-icons/lucide";
+import { lucideChevronRight, lucideHouse, lucideKeyboard } from "@ng-icons/lucide";
 import { HlmButton } from "@spartan-ng/helm/button";
 import { HlmCardImports } from "@spartan-ng/helm/card";
 
+import { HouseholdContextService } from "../households/household-context.service";
 import { PreferencesPanelComponent } from "../layout/preferences-panel.component";
 import { BUDDY_MODULES } from "../modules/buddy-module";
 import { KeyboardShortcuts } from "../shortcuts/keyboard-shortcuts.service";
 import { RoundingSettingComponent } from "./rounding-setting.component";
+import type { SettingsLayerRef } from "./rounding-setting.component";
 
 /**
- * "App settings": the instance-wide layer of the settings (the amount rounding every module inherits unless its own
- * settings override it), the links to each module's settings, and this browser's preferences.
+ * "App settings": the global layer of the settings (the amount rounding every household inherits unless its own
+ * settings, or its modules', override it), the links to the current household's settings and to each module's, and
+ * this browser's preferences.
  */
 @Component({
     selector: "buddy-app-settings-page",
@@ -28,7 +30,7 @@ import { RoundingSettingComponent } from "./rounding-setting.component";
         TranslocoPipe
     ],
     templateUrl: "./app-settings-page.component.html",
-    providers: [provideIcons({ lucideChevronRight, lucideKeyboard })],
+    providers: [provideIcons({ lucideChevronRight, lucideHouse, lucideKeyboard })],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: "flex flex-col gap-8" }
 })
@@ -36,5 +38,6 @@ export class AppSettingsPageComponent {
     protected readonly modules = inject(BUDDY_MODULES);
     protected readonly shortcuts = inject(KeyboardShortcuts);
 
-    protected readonly appScope = APP_SETTING_SCOPE;
+    protected readonly household = inject(HouseholdContextService).current;
+    protected readonly appLayer: SettingsLayerRef = { kind: "app" };
 }

@@ -24,7 +24,6 @@
                         empty="revert"
                         [value]="expense.amountCents"
                         [rounding]="rounding()"
-                        [suggestedCents]="suggestions.get(expense.id)"
                         [disabled]="readOnly()"
                         [label]="'expenses.amountOf' | transloco: { name: expense.name }"
                         (committed)="save(expense, { amountCents: $event })"
@@ -98,7 +97,6 @@
                 kind="expense"
                 [formField]="draftForm.amountCents"
                 [rounding]="rounding()"
-                [suggestedCents]="addSuggestion()"
                 [inputId]="'new-' + kind() + '-expense-amount'"
                 [label]="'expenses.amount' | transloco"
             />

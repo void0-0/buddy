@@ -56,7 +56,6 @@
                             empty="revert"
                             [value]="income.amountCents"
                             [rounding]="rounding()"
-                            [suggestedCents]="suggestions.get(income.id)"
                             [disabled]="readOnly()"
                             [label]="'incomes.amountOf' | transloco: { name: income.name }"
                             (committed)="save(income, { amountCents: $event })"

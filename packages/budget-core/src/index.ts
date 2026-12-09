@@ -7,6 +7,7 @@ export { parseMonth } from "./dates/calendar.js";
 export type { YearMonth } from "./dates/calendar.js";
 export * from "./dates/occurrences-in-month.js";
 export * from "./dates/resolve-day.js";
+export * from "./rounding/round-monthly-budget.js";
 export * from "./rounding/rounding-impact.js";
 export * from "./rounding/rounding.js";
 export type * from "./state.js";

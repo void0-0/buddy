@@ -1,7 +1,5 @@
 import type { TemplateValidationError } from "@buddy/contracts";
 
-import type { TemplateData } from "./template-grid";
-
 /** Formats an amount in cents for a message. */
 export type AmountFormatter = (cents: number) => string;
 
@@ -9,6 +7,23 @@ export type AmountFormatter = (cents: number) => string;
 export interface TemplateErrorMessage {
     readonly key: string;
     readonly params: Readonly<Record<string, number | string>>;
+}
+
+/**
+ * Where the names of what errors point at are looked up: the editor's `TemplateData`, or the names a rounding impact
+ * carries. A missing name shows as `?`.
+ */
+export interface TemplateNameSource {
+    readonly fixedExpenses: readonly Named[];
+    readonly incomes: readonly Named[];
+    readonly participants: readonly Named[];
+    readonly variableExpenses: readonly Named[];
+}
+
+/** Something an error can name: an expense, an income or a participant. */
+interface Named {
+    readonly id: string;
+    readonly name: string;
 }
 
 /** Names of what errors point at, looked up by id. */
@@ -21,7 +36,7 @@ interface Names {
 /** The message of a template validation error, with the names and amounts it is about. */
 export function templateErrorMessage(
     error: TemplateValidationError,
-    data: TemplateData,
+    data: TemplateNameSource,
     formatAmount: AmountFormatter
 ): TemplateErrorMessage {
     const names = namesOf(data);
@@ -113,7 +128,7 @@ export function templateErrorMessage(
     }
 }
 
-function namesOf(data: TemplateData): Names {
+function namesOf(data: TemplateNameSource): Names {
     const find = (items: readonly { id: string; name: string }[], id: string): string =>
         items.find((item) => item.id === id)?.name ?? "?";
     return {

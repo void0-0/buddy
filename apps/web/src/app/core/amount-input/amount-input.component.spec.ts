@@ -1,11 +1,11 @@
 import { TestBed } from "@angular/core/testing";
 import type { ComponentFixture } from "@angular/core/testing";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { required } from "../../../testing/dom";
 import { createFakeApi, provideFakeApi } from "../../../testing/fake-api";
 import { translocoTesting } from "../../../testing/transloco-testing";
-import { AmountInputComponent } from "./amount-input.component";
+import { AmountInputComponent, ROUNDED_NOTE_DURATION_MS } from "./amount-input.component";
 import { focusNextField } from "./focus-next-field";
 
 describe("the amount input", () => {
@@ -65,38 +65,107 @@ describe("the amount input", () => {
         expect(field(fixture).value).toBe("12.50");
     });
 
-    it("proposes the closest conforming amount, rounded down for an income", async () => {
+    it("rounds a committed income down, with a note", async () => {
         expect.hasAssertions();
 
-        const fixture = await render({ kind: "income", rounding: "multipleOf5" });
-        await type(fixture, "1234");
+        const fixture = await render({ kind: "income", rounding: "dollar" });
+        const committed = vi.fn<(cents: number) => void>();
+        fixture.componentInstance.committed.subscribe(committed);
+        await type(fixture, "17.55");
 
-        expect(hint(fixture, "amount-suggestion")).toBe("Not a multiple of $5.00. Use $1,230.00");
-
-        (fixture.nativeElement as HTMLElement)
-            .querySelector<HTMLButtonElement>('[data-testid="amount-suggestion"] button')
-            ?.click();
-        await fixture.whenStable();
-
-        expect(fixture.componentInstance.value()).toBe(123_000);
-        expect(hint(fixture, "amount-suggestion")).toBeUndefined();
+        expect(committed).toHaveBeenCalledExactlyOnceWith(1700);
+        expect(fixture.componentInstance.value()).toBe(1700);
+        expect(field(fixture).value).toBe("17.00");
+        expect(hint(fixture, "amount-rounded")).toBe("Rounded from $17.55 to $17.00");
     });
 
-    it("proposes the amount rounded up for an expense, a share or a contribution", async () => {
+    it("rounds a committed expense, share or contribution up", async () => {
         expect.hasAssertions();
 
-        const fixture = await render({ kind: "share", rounding: "dollar" });
-        await type(fixture, "10.01");
+        for (const kind of ["expense", "share", "contribution"]) {
+            const fixture = await render({ kind, rounding: "dollar" });
+            await type(fixture, "17.55", "Enter");
 
-        expect(hint(fixture, "amount-suggestion")).toBe("Not a multiple of $1.00. Use $11.00");
+            expect(fixture.componentInstance.value()).toBe(1800);
+            expect(hint(fixture, "amount-rounded")).toBe("Rounded from $17.55 to $18.00");
+        }
     });
 
-    it("proposes the correction an AMOUNT_NOT_ROUNDED answer carried", async () => {
+    it("keeps a conforming amount as typed, without a note", async () => {
         expect.hasAssertions();
 
-        const fixture = await render({ kind: "expense", suggestedCents: 2000, value: 1999 });
+        const fixture = await render({ kind: "expense", rounding: "multipleOf5" });
+        await type(fixture, "1,235");
 
-        expect(hint(fixture, "amount-suggestion")).toBe("Not a multiple of $0.01. Use $20.00");
+        expect(fixture.componentInstance.value()).toBe(123_500);
+        expect(hint(fixture, "amount-rounded")).toBeUndefined();
+    });
+
+    describe("the rounded note", () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        /** Renders an expense input to the dollar and commits `text`, under fake timers. */
+        function commitUnderFakeTimers(text: string): ComponentFixture<AmountInputComponent> {
+            const fixture = TestBed.createComponent(AmountInputComponent);
+            fixture.componentRef.setInput("kind", "expense");
+            fixture.componentRef.setInput("rounding", "dollar");
+            fixture.detectChanges();
+            const input = field(fixture);
+            input.value = text;
+            input.dispatchEvent(new Event("input"));
+            input.dispatchEvent(new Event("blur"));
+            fixture.detectChanges();
+            return fixture;
+        }
+
+        it("goes away after a few seconds", () => {
+            expect.hasAssertions();
+
+            const fixture = commitUnderFakeTimers("10.01");
+
+            expect(hint(fixture, "amount-rounded")).toBe("Rounded from $10.01 to $11.00");
+
+            vi.advanceTimersByTime(ROUNDED_NOTE_DURATION_MS - 1);
+            fixture.detectChanges();
+
+            expect(hint(fixture, "amount-rounded")).toBe("Rounded from $10.01 to $11.00");
+
+            vi.advanceTimersByTime(1);
+            fixture.detectChanges();
+
+            expect(hint(fixture, "amount-rounded")).toBeUndefined();
+        });
+
+        it("goes away as soon as the user types again", () => {
+            expect.hasAssertions();
+
+            const fixture = commitUnderFakeTimers("3.5");
+
+            expect(hint(fixture, "amount-rounded")).toBe("Rounded from $3.50 to $4.00");
+
+            field(fixture).dispatchEvent(new Event("input"));
+            fixture.detectChanges();
+
+            expect(hint(fixture, "amount-rounded")).toBeUndefined();
+        });
+
+        it("leaves no timer behind once the input is destroyed", () => {
+            expect.hasAssertions();
+
+            const fixture = commitUnderFakeTimers("2.5");
+
+            expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+            fixture.destroy();
+
+            expect(vi.getTimerCount()).toBe(0);
+        });
     });
 
     it("shows the effective step, and nothing for amounts to the cent", async () => {

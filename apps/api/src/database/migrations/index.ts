@@ -12,6 +12,7 @@ import { createTemplateContributions } from "./202612081010-create-template-cont
 import { createBudgetMonths } from "./202612081011-create-budget-months";
 import { createBudgetMonthPaychecks } from "./202612081012-create-budget-month-paychecks";
 import { createBudgetMonthLines } from "./202612081013-create-budget-month-lines";
+import { moveModuleSettingsToHouseholds } from "./202612091000-move-module-settings-to-households";
 import type { Migration } from "./migration";
 
 /**
@@ -32,5 +33,6 @@ export const MIGRATIONS: readonly Migration[] = [
     createTemplateContributions,
     createBudgetMonths,
     createBudgetMonthPaychecks,
-    createBudgetMonthLines
+    createBudgetMonthLines,
+    moveModuleSettingsToHouseholds
 ];

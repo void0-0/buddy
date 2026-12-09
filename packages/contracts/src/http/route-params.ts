@@ -2,7 +2,7 @@ import { type } from "arktype";
 
 import { entityIdSchema } from "../primitives/entity-id.js";
 import { monthSchema } from "../primitives/month.js";
-import { settingScopeSchema } from "../settings/setting-scope.js";
+import { moduleIdSchema } from "../settings/setting-scope.js";
 
 /** `/api/households/:id` params. */
 export const idParamsSchema = type({ "+": "delete", id: entityIdSchema });
@@ -34,7 +34,11 @@ export const budgetMonthLineParamsSchema = type({
 
 export type BudgetMonthLineParams = typeof budgetMonthLineParamsSchema.infer;
 
-/** `/api/settings/:scope` params. */
-export const settingsScopeParamsSchema = type({ "+": "delete", scope: settingScopeSchema });
+/** `/api/households/:householdId/modules/:moduleId/settings` params: a household and a module id of `MODULE_IDS`. */
+export const householdModuleSettingsParamsSchema = type({
+    "+": "delete",
+    householdId: entityIdSchema,
+    moduleId: moduleIdSchema
+});
 
-export type SettingsScopeParams = typeof settingsScopeParamsSchema.infer;
+export type HouseholdModuleSettingsParams = typeof householdModuleSettingsParamsSchema.infer;

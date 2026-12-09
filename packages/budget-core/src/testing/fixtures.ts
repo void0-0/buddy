@@ -163,6 +163,25 @@ export function withLine(state: MonthlyBudgetState, line: TemplateLine): Monthly
     };
 }
 
+/** Returns the state with Groceries costing `amountCents`, all paid by Sam from his paycheck (still balanced). */
+export function withSamGroceries(state: MonthlyBudgetState, amountCents: number): MonthlyBudgetState {
+    const groceries = lineById(state, ID.lineGroceries);
+    return {
+        ...withLine(state, {
+            ...groceries,
+            contributions: groceries.contributions.map((contribution) =>
+                contribution.incomeId === ID.samPay ? { ...contribution, amountCents } : contribution
+            ),
+            shares: groceries.shares.map((share) =>
+                share.participantId === ID.sam ? { ...share, amountCents } : share
+            )
+        }),
+        variableExpenses: state.variableExpenses.map((expense) =>
+            expense.id === ID.groceries ? { ...expense, amountCents } : expense
+        )
+    };
+}
+
 /** Returns the state with one variable expense changed. */
 export function withVariableExpense(
     state: MonthlyBudgetState,

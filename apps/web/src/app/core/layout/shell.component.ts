@@ -5,6 +5,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { NgIcon, provideIcons } from "@ng-icons/core";
 import {
+    lucideHouse,
     lucideKeyboard,
     lucideLandmark,
     lucideMenu,
@@ -60,7 +61,15 @@ import { ThemeModeMenuComponent } from "./theme-mode-menu.component";
     ],
     templateUrl: "./shell.component.html",
     providers: [
-        provideIcons({ lucideKeyboard, lucideLandmark, lucideMenu, lucideSettings, lucideSettings2, lucideUsers })
+        provideIcons({
+            lucideHouse,
+            lucideKeyboard,
+            lucideLandmark,
+            lucideMenu,
+            lucideSettings,
+            lucideSettings2,
+            lucideUsers
+        })
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: "flex min-h-dvh flex-col" }

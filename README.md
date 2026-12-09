@@ -23,8 +23,10 @@ The first module is the **monthly budget**:
   **auto-balance** drafts it for you (pro rata of incomes or equal shares), keeping the amounts you set by hand.
 - **Months**: each budget month is a snapshot of the template, grouped by paycheck, with one checkbox per transfer. The
   next month is generated automatically a few days before the current one ends.
-- **Rounding rules**: amounts are exact to the cent by default; a setting (for the whole app or one module) can require
-  whole dollars, even dollars or multiples of 5 dollars.
+- **Rounding rules**: amounts are exact to the cent by default; a setting (for the whole app, one household or one
+  module of a household) can require whole dollars, even dollars or multiples of 5 dollars. Typed amounts are rounded
+  as you enter them (incomes down, expenses up), and changing the setting rounds the existing amounts of the households
+  it applies to, after showing you what changes.
 - **Real time**: changes made in one browser tab show up in every other tab, without reloading.
 - English and French, light and dark mode, keyboard shortcuts, mobile-friendly.
 

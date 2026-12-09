@@ -4,6 +4,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    DestroyRef,
     inject,
     input,
     linkedSignal,
@@ -13,10 +14,9 @@ import {
     viewChild
 } from "@angular/core";
 import type { FormValueControl } from "@angular/forms/signals";
-import { isConforming, ROUNDING_DIRECTIONS, roundingStep, suggest } from "@buddy/budget-core";
+import { ROUNDING_DIRECTIONS, roundingStep, suggest } from "@buddy/budget-core";
 import type { AmountRounding, RoundingDirections } from "@buddy/contracts";
 import { TranslocoPipe } from "@jsverse/transloco";
-import { isDefined } from "@recursyve/nice-ts-utils";
 import { HlmInput } from "@spartan-ng/helm/input";
 
 import { BuddyAmountPipe } from "../i18n/buddy-amount.pipe";
@@ -24,18 +24,27 @@ import { LanguageService } from "../i18n/language.service";
 import { formatAmountForInput, parseAmountInput } from "./amount-text";
 import { focusNextField } from "./focus-next-field";
 
-/** The kinds of amounts: an income is rounded down when a correction is suggested, everything else up. */
+/** The kinds of amounts: an income is rounded down, everything else up. */
 export type AmountKind = keyof RoundingDirections;
+
+/** How long the "rounded from … to …" note stays under the input. */
+export const ROUNDED_NOTE_DURATION_MS = 4000;
+
+/** An amount the input rounded when it was committed: what was typed and what was kept. */
+export interface RoundedNote {
+    readonly from: number;
+    readonly to: number;
+}
 
 let nextId = 0;
 
 /**
- * `buddy-amount-input`: an amount in cents typed in the active language (`1 234,50` or `1,234.50`). It shows the
- * effective rounding step when amounts must be rounded, and, when the typed amount is not a multiple of it, proposes
- * the closest conforming amount in the direction of its kind (down for an income, up otherwise) — or the
- * `suggestedCents` an `AMOUNT_NOT_ROUNDED` answer of the API carries. The value changes when the typing is committed
- * (blur or Enter, which also moves to the next field); Escape restores it. It works with signal forms (`[formField]`)
- * and on its own (`[value]` + `(committed)`, for inline editing with autosave).
+ * `buddy-amount-input`: an amount in cents typed in the active language (`1 234,50` or `1,234.50`). The value changes
+ * when the typing is committed (blur or Enter, which also moves to the next field); Escape restores it. A committed
+ * amount is rounded to the effective rounding step in the direction of its kind (down for an income, up otherwise),
+ * and a discreet note says so for a few seconds ("Rounded from 17.55 to 18.00"). It shows the step when amounts must
+ * be rounded. It works with signal forms (`[formField]`) and on its own (`[value]` + `(committed)`, for inline
+ * editing with autosave).
  */
 @Component({
     selector: "buddy-amount-input",
@@ -60,8 +69,6 @@ export class AmountInputComponent implements FormValueControl<number | null> {
     /** Accessible name when no `<label for>` names the input. */
     public readonly label = input<string>();
     public readonly rounding = input<AmountRounding>("exact");
-    /** The correction an `AMOUNT_NOT_ROUNDED` answer suggested, which wins over the one computed here. */
-    public readonly suggestedCents = input<number | null>(null);
     /** Emits the new amount when the typing is committed and changed it. */
     public readonly committed = output<number>();
     public readonly touch = output();
@@ -70,40 +77,26 @@ export class AmountInputComponent implements FormValueControl<number | null> {
     protected readonly hintId = computed(() => `${this.inputId()}-hint`);
     protected readonly focused = signal(false);
     protected readonly invalidText = signal(false);
+    /** The rounding applied to the last committed amount, shown for {@link ROUNDED_NOTE_DURATION_MS}. */
+    protected readonly roundedNote = signal<RoundedNote | null>(null);
     protected readonly step = computed(() => roundingStep(this.rounding()));
     protected readonly text = linkedSignal(() => formatAmountForInput(this.value(), this.languageService.language()));
 
-    /** The conforming amount to propose for the current value, or `null` when it conforms. */
-    protected readonly suggestion = computed((): number | null => {
-        const value = this.value();
-        if (!isDefined(value)) {
-            return null;
-        }
-        const fromApi = this.suggestedCents();
-        if (isDefined(fromApi) && fromApi !== value) {
-            return fromApi;
-        }
-        if (isConforming(value, this.rounding())) {
-            return null;
-        }
-        return suggest(value, this.rounding(), ROUNDING_DIRECTIONS[this.kind()]);
-    });
-
     protected readonly showStepHint = computed(() => this.step() > 1 && (!this.compact() || this.focused()));
-    protected readonly hasError = computed(() => this.invalid() || this.invalidText() || this.suggestion() !== null);
+    protected readonly hasError = computed(() => this.invalid() || this.invalidText());
 
     private readonly inputElement = viewChild.required<ElementRef<HTMLInputElement>>("field");
+    private noteTimer: ReturnType<typeof setTimeout> | null = null;
+
+    constructor() {
+        inject(DestroyRef).onDestroy(() => {
+            this.clearRoundedNote();
+        });
+    }
 
     /** Focuses the native input (signal forms call it to focus the first invalid field). */
     public focus(options?: FocusOptions): void {
         this.inputElement().nativeElement.focus(options);
-    }
-
-    protected applySuggestion(): void {
-        const suggestion = this.suggestion();
-        if (suggestion !== null) {
-            this.setValue(suggestion);
-        }
     }
 
     protected onBlur(): void {
@@ -123,6 +116,7 @@ export class AmountInputComponent implements FormValueControl<number | null> {
         if (event.target instanceof HTMLInputElement) {
             this.text.set(event.target.value);
             this.invalidText.set(false);
+            this.clearRoundedNote();
         }
     }
 
@@ -156,8 +150,29 @@ export class AmountInputComponent implements FormValueControl<number | null> {
             }
             return true;
         }
-        this.setValue(parsed.cents);
+        const rounded = suggest(parsed.cents, this.rounding(), ROUNDING_DIRECTIONS[this.kind()]);
+        if (rounded !== parsed.cents) {
+            this.showRoundedNote({ from: parsed.cents, to: rounded });
+        }
+        this.setValue(rounded);
         return true;
+    }
+
+    private clearRoundedNote(): void {
+        if (this.noteTimer !== null) {
+            clearTimeout(this.noteTimer);
+            this.noteTimer = null;
+        }
+        this.roundedNote.set(null);
+    }
+
+    private showRoundedNote(note: RoundedNote): void {
+        this.clearRoundedNote();
+        this.roundedNote.set(note);
+        this.noteTimer = setTimeout(() => {
+            this.noteTimer = null;
+            this.roundedNote.set(null);
+        }, ROUNDED_NOTE_DURATION_MS);
     }
 
     /**

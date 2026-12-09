@@ -2,33 +2,40 @@ import { TestBed } from "@suites/unit";
 import type { Mocked } from "@suites/unit";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { RowLock } from "../../../../../common/persistence/row-lock";
 import { EffectiveSettingsReader } from "../../../../../common/settings/effective-settings-reader";
+import { MockDatabaseTransactions } from "../../../../../common/transactions/database-transactions.mock";
 import { AmountNotRoundedException } from "../../domain/exceptions/amount-not-rounded.exception";
 import { MonthlyBudgetRoundingService } from "./monthly-budget-rounding.service";
+
+const HOUSEHOLD_ID = "019b0e2a-3c4d-7e5f-8a6b-7c8d9e0f1a2b";
+const MODULE_SCOPE = `household:${HOUSEHOLD_ID}:module:monthly-budget`;
 
 describe("MonthlyBudgetRoundingService", () => {
     let service: MonthlyBudgetRoundingService;
     let settings: Mocked<EffectiveSettingsReader>;
+    let transaction: MockDatabaseTransactions;
 
     beforeEach(async () => {
         const { unit, unitRef } = await TestBed.solitary(MonthlyBudgetRoundingService).compile();
         service = unit;
         settings = unitRef.get(EffectiveSettingsReader);
         settings.effective.mockResolvedValue({ amountRounding: "multipleOf5" });
+        transaction = new MockDatabaseTransactions();
     });
 
-    it("reads the effective rounding of the monthly budget module", async () => {
+    it("reads the household's monthly budget layers FOR SHARE in the write transaction", async () => {
         expect.hasAssertions();
 
-        await service.assertRounded(1500, "income");
+        await service.assertRounded(HOUSEHOLD_ID, 1500, "income", transaction);
 
-        expect(settings.effective).toHaveBeenCalledWith("module:monthly-budget");
+        expect(settings.effective).toHaveBeenCalledWith(MODULE_SCOPE, { lock: RowLock.Share, transaction });
     });
 
     it("suggests rounding a non-conforming income down", async () => {
         expect.hasAssertions();
 
-        await expect(service.assertRounded(1234, "income")).rejects.toThrow(
+        await expect(service.assertRounded(HOUSEHOLD_ID, 1234, "income", transaction)).rejects.toThrow(
             expect.objectContaining({ direction: "floor", rounding: "multipleOf5", suggestedCents: 1000 })
         );
     });
@@ -36,7 +43,7 @@ describe("MonthlyBudgetRoundingService", () => {
     it("suggests rounding a non-conforming expense up", async () => {
         expect.hasAssertions();
 
-        await expect(service.assertRounded(1234, "expense")).rejects.toThrow(
+        await expect(service.assertRounded(HOUSEHOLD_ID, 1234, "expense", transaction)).rejects.toThrow(
             expect.objectContaining({ direction: "ceil", suggestedCents: 1500 })
         );
     });
@@ -46,19 +53,21 @@ describe("MonthlyBudgetRoundingService", () => {
 
         settings.effective.mockResolvedValue({ amountRounding: "exact" });
 
-        await expect(service.assertRounded(1234, "expense")).resolves.toBeUndefined();
+        await expect(service.assertRounded(HOUSEHOLD_ID, 1234, "expense", transaction)).resolves.toBeUndefined();
     });
 
-    it("exposes the effective rounding", async () => {
+    it("exposes the household's effective rounding", async () => {
         expect.hasAssertions();
 
-        await expect(service.effectiveRounding()).resolves.toBe("multipleOf5");
-        expect(settings.effective).toHaveBeenCalledWith("module:monthly-budget");
+        await expect(service.effectiveRounding(HOUSEHOLD_ID)).resolves.toBe("multipleOf5");
+        expect(settings.effective).toHaveBeenCalledWith(MODULE_SCOPE, {});
     });
 
     it("throws an AmountNotRoundedException", async () => {
         expect.hasAssertions();
 
-        await expect(service.assertRounded(1, "expense")).rejects.toBeInstanceOf(AmountNotRoundedException);
+        await expect(service.assertRounded(HOUSEHOLD_ID, 1, "expense", transaction)).rejects.toBeInstanceOf(
+            AmountNotRoundedException
+        );
     });
 });

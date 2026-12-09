@@ -180,15 +180,20 @@ describe("the template editor page", () => {
         expect(kept).toStrictEqual(["Groceries: share of Sam", "$150.00"]);
     });
 
-    it("shows a non-conforming amount next to its cell, with the rounded-up correction", async () => {
+    it("rounds a typed share up to the effective rounding, with a note next to its cell", async () => {
         expect.hasAssertions();
 
         rounding.set("dollar");
         const fixture = await render();
         await typeIn(fixture, `share:${IDS.groceriesLine}:${IDS.alex}`, "100.50");
-        const suggestion = lineCard(fixture, IDS.groceriesLine).querySelector('[data-testid="amount-suggestion"]');
+        const note = lineCard(fixture, IDS.groceriesLine).querySelector('[data-testid="amount-rounded"]');
 
-        expect(suggestion?.textContent).toContain("Use $101.00");
+        expect(note?.textContent).toContain("Rounded from $100.50 to $101.00");
+        expect(
+            lineCard(fixture, IDS.groceriesLine).querySelector<HTMLInputElement>(
+                `[id="share:${IDS.groceriesLine}:${IDS.alex}"]`
+            )?.value
+        ).toBe("101.00");
     });
 
     it("disables the grid and hides auto-balance while the household is archived", async () => {

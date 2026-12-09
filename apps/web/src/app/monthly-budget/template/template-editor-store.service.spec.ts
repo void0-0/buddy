@@ -58,6 +58,7 @@ describe("the template editor store", () => {
     let puts: UpdateTemplateRequest[];
     let rounding: ReturnType<typeof signal<AmountRounding>>;
     let notifyError: ReturnType<typeof vi.fn<(error: unknown) => void>>;
+    let reloadSettings: ReturnType<typeof vi.fn<() => void>>;
     let households: FakeHouseholdContext;
 
     beforeEach(() => {
@@ -89,13 +90,14 @@ describe("the template editor store", () => {
         });
         rounding = signal<AmountRounding>("exact");
         notifyError = vi.fn<(error: unknown) => void>();
+        reloadSettings = vi.fn<() => void>();
         households = createFakeHouseholdContext(HOUSEHOLD);
         TestBed.configureTestingModule({
             providers: [
                 TemplateEditorStore,
                 provideFakeApi(api),
                 provideFakeHouseholdContext(households),
-                { provide: MonthlyBudgetSettings, useValue: { reload: vi.fn<() => void>(), rounding } },
+                { provide: MonthlyBudgetSettings, useValue: { reload: reloadSettings, rounding } },
                 { provide: Notifier, useValue: { error: notifyError, success: vi.fn<() => void>() } }
             ]
         });
@@ -258,6 +260,38 @@ describe("the template editor store", () => {
 
         await expect(store.applyProposal(required(proposed, "proposal"))).resolves.toBe(true);
         expect(puts.at(-1)).toStrictEqual({ lines: proposal.lines, version: 4 });
+    });
+
+    it("puts the saved amounts back and reloads the settings when the rounding changed elsewhere", async () => {
+        expect.hasAssertions();
+
+        const store = await loadedStore();
+        api.handlers.set(updateTemplate, () =>
+            apiFailure(
+                new HttpErrorResponse({
+                    error: {
+                        amountCents: 10_050,
+                        code: "AMOUNT_NOT_ROUNDED",
+                        direction: "ceil",
+                        message: "not rounded",
+                        rounding: "dollar",
+                        suggestedCents: 10_100
+                    },
+                    status: 422
+                })
+            )
+        );
+        store.setShare(IDS.groceriesLine, IDS.alex, 10_050);
+        await vi.advanceTimersByTimeAsync(TEMPLATE_AUTOSAVE_DELAY_MS);
+        await settle();
+
+        expect(notifyError).toHaveBeenCalledTimes(1);
+        expect(reloadSettings).toHaveBeenCalledTimes(1);
+        expect(store.status()).toBe("saved");
+        expect(store.grid()?.lines[1]?.participants[0]?.shareCents).toBe(0);
+        expect(store.keptEntries()).toStrictEqual([
+            { amountCents: 10_050, expenseName: "Groceries", lineId: IDS.groceriesLine, participantId: IDS.alex }
+        ]);
     });
 
     it("keeps the edits and offers a retry when a save fails for another reason", async () => {

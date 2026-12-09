@@ -91,7 +91,8 @@ async function runMigrations(): Promise<MigrationRun> {
             query: async (sql: string) => {
                 run.queries.push(sql);
                 return Promise.resolve([]);
-            }
+            },
+            transaction: async (work: (transaction: object) => Promise<unknown>) => work({})
         }
     } as unknown as QueryInterface;
     for (const migration of MIGRATIONS) {

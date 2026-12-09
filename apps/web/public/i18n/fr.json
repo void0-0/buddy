@@ -28,9 +28,8 @@
     },
     "amountInput": {
         "invalid": "Entrez un montant, comme 12,50.",
-        "notRounded": "Pas un multiple de {{ step }}.",
-        "step": "Multiple de {{ step }}",
-        "useSuggestion": "Utiliser {{ amount }}"
+        "rounded": "Arrondi de {{ from }} à {{ to }}",
+        "step": "Multiple de {{ step }}"
     },
     "app": {
         "home": "Accueil de Buddy",
@@ -271,6 +270,7 @@
     "nav": {
         "accounts": "Comptes",
         "closeMenu": "Fermer le menu",
+        "householdSettings": "Réglages du foyer",
         "households": "Foyers",
         "menu": "Menu",
         "modules": "Modules",
@@ -318,31 +318,39 @@
         "updatedElsewhere": "Mis à jour depuis une autre session"
     },
     "rounding": {
-        "appDescription": "Chaque montant du budget doit être un multiple de ce pas. Les modules le suivent, sauf si leurs propres réglages en décident autrement.",
+        "appDescription": "L'arrondi que suit chaque foyer, sauf si ses propres réglages (ou ceux d'un module) en décident autrement. Le changer arrondit les montants des foyers qui le suivent.",
+        "householdDescription": "L'arrondi des montants de ce foyer. Ses modules le suivent, sauf si leurs propres réglages en décident autrement. Le changer arrondit les montants du foyer.",
         "impact": {
-            "description": "Voici ce qui change avec « {{ rounding }} ».",
+            "changes": "{{ count }} montant(s) seront arrondis :",
+            "description": "Voici ce qui change avec « {{ rounding }} » : enregistrer arrondit ces montants tout de suite.",
             "items": {
                 "contribution": "{{ expense }} : sur {{ income }} de {{ participant }} (paye {{ paycheck }})",
                 "expense": "Dépense {{ expense }}",
                 "income": "Revenu {{ income }} de {{ participant }}",
                 "share": "{{ expense }} : part de {{ participant }}"
             },
-            "nonConforming": "{{ count }} montant(s) ne respecteront plus la règle :",
-            "notRewritten": "Rien n'est réécrit : les montants restent tels quels jusqu'à ce que vous les corrigiez.",
-            "nothing": "Tous les montants respectent déjà cette règle.",
+            "newErrors": "Une fois arrondi, le template aura ces problèmes :",
+            "noHousehold": "Aucun foyer ne suit ce réglage pour l'instant : aucun montant ne change.",
+            "nothing": "Aucun montant à arrondir.",
             "rule": {
                 "ceil": "{{ kind }} : multiple de {{ step }}, arrondi vers le haut",
                 "floor": "{{ kind }} : multiple de {{ step }}, arrondi vers le bas"
             },
             "rules": "La règle de chaque montant",
-            "save": "Enregistrer",
-            "templateInvalid": "Le template deviendra invalide : le prochain mois ne sera pas généré tant que ces montants ne seront pas corrigés.",
-            "title": "Changer l'arrondi ?"
+            "save": "Enregistrer et arrondir",
+            "templateInvalid": "Le template sera invalide : le prochain mois ne sera pas généré tant qu'il ne sera pas corrigé.",
+            "title": "Changer l'arrondi ?",
+            "untouched": "Les mois générés et les foyers archivés ne changent jamais."
         },
         "inherit": {
-            "current": "Comme l'app (actuellement : {{ rounding }})",
-            "description": "Comme l'app",
-            "label": "Hériter de l'app"
+            "fromApp": {
+                "current": "Comme l'app (actuellement : {{ rounding }})",
+                "label": "Hériter de l'app"
+            },
+            "fromHousehold": {
+                "current": "Comme le foyer (actuellement : {{ rounding }})",
+                "label": "Hériter du foyer"
+            }
         },
         "kinds": {
             "contribution": "Contributions",
@@ -350,7 +358,7 @@
             "income": "Revenus",
             "share": "Parts"
         },
-        "moduleDescription": "L'arrondi des montants du budget mensuel. Suivez celui de l'app, ou choisissez-en un pour ce module seulement.",
+        "moduleDescription": "L'arrondi des montants du budget mensuel de ce foyer. Suivez celui du foyer, ou choisissez-en un pour ce module seulement. Le changer arrondit les montants.",
         "options": {
             "dollar": {
                 "description": "Dollars entiers : les montants sont des multiples de {{ step }}.",
@@ -397,15 +405,22 @@
     },
     "settings": {
         "app": {
-            "modules": "Réglages des modules",
+            "householdLink": "Réglages de {{ household }}",
+            "modules": "Réglages du foyer et des modules",
             "preferences": "Ce navigateur",
             "preferencesDescription": "La langue et l'apparence sont mémorisées sur cet appareil.",
             "subtitle": "Les réglages de toute l'app, pour tous les foyers.",
             "title": "Réglages de l'app"
         },
-        "module": {
+        "household": {
             "appLink": "Voir les réglages de l'app",
-            "subtitle": "Les réglages du budget mensuel seulement.",
+            "modules": "Réglages des modules",
+            "subtitle": "Les réglages de {{ household }} seulement.",
+            "title": "Réglages du foyer"
+        },
+        "module": {
+            "householdLink": "Voir les réglages du foyer",
+            "subtitle": "Les réglages du budget mensuel de {{ household }}.",
             "title": "Réglages du budget mensuel"
         }
     },

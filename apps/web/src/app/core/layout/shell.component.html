@@ -99,6 +99,16 @@
                         <ng-icon name="lucideSettings2" />
                         {{ "nav.households" | transloco }}
                     </a>
+                    <a
+                        hlmBtn
+                        variant="ghost"
+                        class="justify-start"
+                        routerLink="/settings/household"
+                        (click)="ctx.close()"
+                    >
+                        <ng-icon name="lucideHouse" />
+                        {{ "nav.householdSettings" | transloco }}
+                    </a>
                     <a hlmBtn variant="ghost" class="justify-start" routerLink="/settings" (click)="ctx.close()">
                         <ng-icon name="lucideSettings" />
                         {{ "nav.settings" | transloco }}

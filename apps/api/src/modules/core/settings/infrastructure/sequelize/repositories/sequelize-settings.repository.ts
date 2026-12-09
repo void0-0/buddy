@@ -1,5 +1,5 @@
-import { SETTING_KEYS } from "@buddy/contracts";
-import type { SettingScope } from "@buddy/contracts";
+import { householdSettingScope, SETTING_KEYS } from "@buddy/contracts";
+import type { EntityId, SettingScope } from "@buddy/contracts";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/sequelize";
 import { isDefined } from "@recursyve/nice-ts-utils";
@@ -71,6 +71,14 @@ export class SequelizeSettingsRepository extends SettingsRepository {
                 await this.create(scope, key, value, options);
             }
         }
+    }
+
+    public async softDeleteByHousehold(householdId: EntityId, options: RepositoryOptions = {}): Promise<void> {
+        const scope = householdSettingScope(householdId);
+        await this.model.destroy({
+            transaction: toSequelizeTransaction(options.transaction),
+            where: { [Op.or]: [{ scope }, { scope: { [Op.like]: `${scope}:module:%` } }] }
+        });
     }
 
     /** Inserts a live row; the unique (`active_scope`, `key`) index refuses it when a concurrent request was first. */

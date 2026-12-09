@@ -8,12 +8,27 @@
         <h2 id="app-rounding-title" class="text-lg font-semibold">{{ "rounding.title" | transloco }}</h2>
         <p class="text-sm text-muted-foreground">{{ "rounding.appDescription" | transloco }}</p>
     </div>
-    <buddy-rounding-setting [scope]="appScope" />
+    <buddy-rounding-setting [layer]="appLayer" />
 </section>
 
 <section hlmCard class="gap-4 p-6" aria-labelledby="module-settings-title">
     <h2 id="module-settings-title" class="text-lg font-semibold">{{ "settings.app.modules" | transloco }}</h2>
     <ul class="flex flex-col gap-2">
+        @if (household(); as household) {
+            <li>
+                <a
+                    class="flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                    routerLink="/settings/household"
+                    data-testid="household-settings-link"
+                >
+                    <ng-icon name="lucideHouse" class="text-muted-foreground" />
+                    <span class="flex-1 font-medium">
+                        {{ "settings.app.householdLink" | transloco: { household: household.name } }}
+                    </span>
+                    <ng-icon name="lucideChevronRight" class="text-muted-foreground" />
+                </a>
+            </li>
+        }
         @for (module of modules; track module.id) {
             <li>
                 <a

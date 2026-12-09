@@ -49,10 +49,22 @@ describe("SettingsResolver", () => {
 });
 
 describe("settingLayerScopes", () => {
-    it("resolves a module through its layer, then the app", () => {
+    const householdId = "019b0e2a-3c4d-7e5f-8a6b-7c8d9e0f1a2b";
+
+    it("resolves a household's module through its layer, then the household, then the app", () => {
         expect.hasAssertions();
 
-        expect(settingLayerScopes("module:monthly-budget")).toStrictEqual(["module:monthly-budget", "app"]);
+        expect(settingLayerScopes(`household:${householdId}:module:monthly-budget`)).toStrictEqual([
+            `household:${householdId}:module:monthly-budget`,
+            `household:${householdId}`,
+            "app"
+        ]);
+    });
+
+    it("resolves a household through its layer, then the app", () => {
+        expect.hasAssertions();
+
+        expect(settingLayerScopes(`household:${householdId}`)).toStrictEqual([`household:${householdId}`, "app"]);
     });
 
     it("resolves the app through its own layer only", () => {
@@ -74,7 +86,7 @@ describe("SettingsLayer", () => {
     it("removes a key set to null, so it is inherited again", () => {
         expect.hasAssertions();
 
-        const layer = SettingsLayer.of("module:monthly-budget", { amountRounding: "dollar" });
+        const layer = SettingsLayer.of("household:019b0e2a-3c4d-7e5f-8a6b-7c8d9e0f1a2b", { amountRounding: "dollar" });
 
         expect(layer.withChanges({ amountRounding: null }).values).toStrictEqual({});
     });

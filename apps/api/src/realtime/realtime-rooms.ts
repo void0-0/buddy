@@ -1,7 +1,7 @@
 import type { EntityId, RealtimeEvent } from "@buddy/contracts";
 import { isPropertyDefined } from "@recursyve/nice-ts-utils";
 
-/** Room every connection joins: app-wide events (households, app and module settings). */
+/** Room every connection joins: app-wide events (households, app settings). */
 export const APP_ROOM = "app";
 
 const HOUSEHOLD_ROOM_PREFIX = "household:";

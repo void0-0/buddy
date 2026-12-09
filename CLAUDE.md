@@ -45,8 +45,9 @@ A Bun + Turborepo monorepo (`workspaces: apps/*, packages/*`).
     - `household-resources/`: the `ParticipantLookup` / `AccountLookup` ports (read participants and accounts, with a
       `RowLock`), the `ParticipantDeletionCascade` registry and the `AccountDeletionChecks` registry (a check throws
       to refuse an account deletion), bound by the global `HouseholdResourcesModule` of `modules/household`;
-    - `settings/`: the `EffectiveSettingsReader` port (bound by the global `SettingsAccessModule`, which exports only the port) the modules applying a
-      setting use, and the `MonthlyBudgetStateReader` port the rounding impact preview and the budget month
+    - `settings/`: the `EffectiveSettingsReader` port and the `EffectiveSettingsChangeHooks` registry (both bound by the
+      global `SettingsAccessModule`, which exports only them) the modules applying a setting use, and the
+      `MonthlyBudgetStateReader` port the rounding impact preview and the budget month
       generation read (bound by the global `MonthlyBudgetStateModule` of `modules/monthly-budget`, which also binds
       the `MonthlyBudgetResourcesReader` port of monthly-budget `shared` the template reads participants, accounts,
       incomes and expenses with; the template module exports the `TemplateStateReader` the state module reads);
@@ -75,7 +76,7 @@ A Bun + Turborepo monorepo (`workspaces: apps/*, packages/*`).
   household room), the `RealtimeEventPublisher` port services call (`publish(event, transaction)` sends after the
   commit) and the bridge that validates each event and sends it to its room.
 - `src/modules/`: one bounded context per folder.
-    - `core/`: households, layered settings.
+    - `core/`: households, layered settings (global, household, module of a household).
     - `household/`: participants, accounts (scoped by household).
     - `monthly-budget/`: incomes, expenses, template, budget-months.
 - Inside a module, each domain has the same shape:
@@ -359,10 +360,12 @@ The UI must feel simple, inviting and easy to use, on a professional base.
   are saved). Deleting a household
   publishes its `deleted` event to the `app` room and to the household's room; children publish no event.
   Settings too: a key set to `null` soft-deletes its row, and setting it again inserts a new row (the generated
-  `active_scope` column keeps (scope, key) unique among live rows). A settings PUT reads only the target scope's
-  rows `FOR UPDATE`; the deadlocks two inserts into an empty scope can still hit are retried by `spawn`, and a
-  conflict that outlasts the retries, or a duplicate in `settings_active_scope_key`, answers 409
-  `SETTING_CONCURRENT_UPDATE`. Repositories map a `UniqueConstraintError` to a domain error only for their own
+  `active_scope` column keeps (scope, key) unique among live rows); deleting a household soft-deletes its layers
+  (`household:<id>` and `household:<id>:module:*`, a `HouseholdDeletionCascade` handler of `SettingsService`). A
+  settings PUT locks the household first for a household or module scope (`lockWritable`), reads the target scope's
+  rows `FOR UPDATE` and the more general layers `FOR SHARE`; the deadlocks two inserts into an empty scope (or a
+  rounding rewrite and an amount write) can hit are retried by `spawn`, and a conflict that outlasts the retries, or a
+  duplicate in `settings_active_scope_key`, answers 409 `SETTING_CONCURRENT_UPDATE`. Repositories map a `UniqueConstraintError` to a domain error only for their own
   index (`isUniqueIndexViolation`), and rethrow anything else.
 - **Unique names within a household** (participants, accounts): case-insensitive, soft-deleted rows ignored. The
   database enforces it with the generated `name_key` column (`IF(deleted_at IS NULL, LOWER(name), NULL)`) and a
@@ -372,7 +375,11 @@ The UI must feel simple, inviting and easy to use, on a professional base.
   exporting a `Migration` whose `name` is the file name. They are not discovered by a glob: append each one to
   `MIGRATIONS` in `migrations/index.ts` (a spec checks names and order). Applied names are stored in
   `sequelize_meta`. Until the first release (no deployed database), existing migrations may be edited in place;
-  from the first release on, never edit or rename an applied migration: add a new one.
+  from the first release on, never edit or rename an applied migration: add a new one. Data migrations are allowed
+  (the first one, `202612091000-move-module-settings-to-households`, copies each `module:<id>` value into the module
+  layer of every household that is not deleted, then soft-deletes it): they run in one transaction, write the common
+  columns themselves (a new id from the `uuid` `v7` the `IdGenerator` adapter uses), soft-delete instead of deleting,
+  and copy JSON values in SQL rather than through JavaScript.
 - `generate:openapi` boots `AppModule` in NestJS preview mode (no provider is instantiated). Keep everything the
   document needs in decorators and DTO classes, not in provider constructors. `apps/api/turbo.json` overrides its
   cached outputs (`openapi.json`, `dist/**`) so a cache hit never restores `apps/api/src`.
@@ -463,10 +470,22 @@ The UI must feel simple, inviting and easy to use, on a professional base.
     - The template editor saves one request at a time and sends the version its pending edits (or its auto-balance
       proposal) were based on, so a change saved elsewhere meanwhile is a `TEMPLATE_VERSION_CONFLICT`, never
       overwritten; switching household saves the pending edits to their household, then starts afresh.
-    - Amounts are typed in `buddy-amount-input` (cents; committed on blur or Enter; shows the effective step and the
-      correction in the direction of its kind). An income or expense amount that breaks the effective rounding is not
-      sent; an `AMOUNT_NOT_ROUNDED` answer feeds `suggestedCents` and reloads the settings. Enter moves to the next
+    - Amounts are typed in `buddy-amount-input` (cents; committed on blur or Enter; shows the effective step). The
+      input rounds a committed amount itself, in the direction of its kind (`suggest(cents, rounding,
+      ROUNDING_DIRECTIONS[kind])`: an income down, an expense, a share or a contribution up), and shows "Rounded from X
+      to Y" in its live region for `ROUNDED_NOTE_DURATION_MS` (4 s), until the next keystroke or its destruction. The
+      rounding comes from `MonthlyBudgetSettings` (the current household's monthly budget layer, a `householdResource`
+      reloaded on `setting` events). An `AMOUNT_NOT_ROUNDED` answer (the rounding changed elsewhere meanwhile) puts the
+      previous value back, shows `errors.domain.AMOUNT_NOT_ROUNDED` next to the row and reloads the settings (the
+      template editor reloads the latest version, keeping the typed amounts listed). Enter moves to the next
       `[data-buddy-field]` element.
+    - Settings pages: "App settings" (`/settings`, the global layer), "Household settings" (`/settings/household`, the
+      current household's layer, "inherit from the app") and each module's settings (`/<module>/settings`, the module
+      layer of the current household, "inherit from the household"). `buddy-rounding-setting` takes the layer
+      (`{ kind: "app" | "household" | "householdModule" }`), shows what inheriting gives from the response's
+      `inherited`, is disabled while the household is archived (household layers only), and previews the rewrite in
+      `buddy-rounding-impact-dialog` (per household: amounts before → after, new template problems, template invalid)
+      before saving.
     - Quick-add rows validate only once submitted (`applyWhen(path, () => submitted(), arkValidator(draftSchema))`),
       so an empty row that loses the focus shows no error; the draft schema refuses an empty (`null`) amount or account,
       read as "required" by `arkErrorMessage`. They start on the 1st (incomes and fixed expenses; a variable expense
@@ -503,15 +522,38 @@ The UI must feel simple, inviting and easy to use, on a professional base.
   `NOT_FOUND`), and leaves the rooms as they were. An archived household can be joined: it is consulted read-only.
   The check goes through the `HouseholdRoomAccess` port (`src/realtime`), bound by the global
   `HouseholdContextModule`, so the realtime layer never imports the households module.
-- Household events (`entity: "household"`) and settings events carry no `householdId`, so they go to the `app` room;
-  every household-scoped event sets `householdId` (a household deletion publishes both). A failure while checking
+- Household events (`entity: "household"`) and global settings events (`id: "app"`) carry no `householdId`, so they go
+  to the `app` room; every household-scoped event sets `householdId`, a change of a household's or household module's
+  settings layer included (a household deletion publishes both). A failure while checking
   the household answers `joined: false` with the issue code `JOIN_FAILED`.
-- Every income and expense write checks its amount against the monthly budget's effective `amountRounding`
-  (`MonthlyBudgetRoundingService`, through `EffectiveSettingsReader`): 422 `AMOUNT_NOT_ROUNDED` with `direction` and
-  `suggestedCents` (rounded down for an income, up for an expense). A PATCH checks the amount only when it carries
-  one. A reference to a participant or an account the household does not have (unknown, deleted, other household) is
+- The API never rounds an amount: it accepts or refuses it. Every income and expense write checks its amount against
+  the household's effective monthly budget `amountRounding` (`MonthlyBudgetRoundingService.assertRounded(householdId,
+  …, transaction)`, through `EffectiveSettingsReader`, the layers read `FOR SHARE` in the write transaction): 422
+  `AMOUNT_NOT_ROUNDED` with `direction` and `suggestedCents` (rounded down for an income, up for an expense). A PATCH
+  checks the amount only when it carries one. `PUT /template` checks each share or contribution whose amount differs
+  from the stored one (422 `AMOUNT_NOT_ROUNDED`, rounded up); an amount left as stored is accepted as it is, so the
+  old amounts of a household unarchived after a rounding change (reported as `AMOUNT_NOT_ROUNDED` template validation
+  errors) never block the other edits.
+- Changing a setting runs the `EffectiveSettingsChangeHooks` (registered per module id) in the same transaction, once
+  per household and module whose effective settings change: the household of a household or module scope, or every
+  active household whose household and module layers both inherit the key for the global layer (each locked with
+  `lockWritable`); archived households are never touched. The monthly budget's `MonthlyBudgetRoundingRewriter`
+  (`monthly-budget/state`) locks the template (`TemplateWriteLock` port of the template module), reads the state in
+  the transaction and applies `@buddy/budget-core` `roundMonthlyBudget` (incomes down, expenses up; the shares of a
+  line spread again by largest remainder in units of the step over the rounded expense when the line was balanced,
+  else over their sum rounded up; the contributions of a share likewise over the share) through the
+  `MonthlyBudgetRoundingAppliers` registry (monthly-budget `shared`): incomes and expenses update each amount and
+  publish `updated`, the template syncs the rewritten lines and saves one version. Generated budget months are never
+  touched. The rounding impact preview (`POST …/rounding-impact`) shows the same rewrite (`roundingImpact`: changes,
+  template errors the rewrite creates, `templateWillBeInvalid`) for the households whose rounding changes. A reference to a participant or an account the household does not have (unknown, deleted, other household) is
   a 422 `UNKNOWN_PARTICIPANT` / `UNKNOWN_ACCOUNT`, not a 404 (which stays for the resource of the route).
-- Settings scopes are `app` or `module:<id>` for an id of `MODULE_IDS` (contracts); anything else is a 422. A
-  `PUT /api/settings/:scope` body refuses unknown keys, writes only the keys that change, and publishes only if one did.
+- Settings scopes are `app` (global), `household:<id>` and `household:<id>:module:<id>` for an id of `MODULE_IDS`
+  (contracts `settingScopeSchema`, `householdSettingScope`, `householdModuleSettingScope`, `parseSettingScope`).
+  Resolution: module of the household → household → global → code defaults; the household layer carries every key.
+  Routes: `GET`/`PUT /api/settings/app`, `/api/households/:householdId/settings` and
+  `/api/households/:householdId/modules/:moduleId/settings` (household-scoped ones behind `HouseholdContextGuard`, so
+  an archived household refuses `PUT` and the `POST …/rounding-impact` preview), each with `POST …/rounding-impact`;
+  an unknown module id is a 422. The response carries `inherited` (what the more general layers give). A `PUT` body
+  refuses unknown keys, writes only the keys that change, and publishes only if one did.
 - Bun's `process.env` reports some unset variables (`TZ`) as present with an undefined value; `loadEnv` drops
   undefined values so defaults apply. Setting `TZ` also sets the process time zone, which is intended.

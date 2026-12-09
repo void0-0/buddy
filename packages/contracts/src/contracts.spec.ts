@@ -11,7 +11,9 @@ import {
     createVariableExpenseRequestSchema,
     DomainErrorCode,
     domainErrorCodeSchema,
-    moduleSettingScope,
+    householdModuleSettingScope,
+    householdSettingScope,
+    parseSettingScope,
     realtimeEventSchema,
     realtimeJoinHouseholdRequestSchema,
     realtimeJoinHouseholdResponseSchema,
@@ -60,22 +62,51 @@ describe("DomainErrorCode", () => {
 });
 
 describe("settings", () => {
-    it.each(["app", "module:monthly-budget"])("accepts the scope %s", (value) => {
-        expect.hasAssertions();
-        expect(settingScopeSchema(value)).toBe(value);
-    });
-
-    it.each(["", "module:", "module:themes", "module:Monthly", "module:-x", "household:1", "apps"])(
-        "rejects the scope %j",
+    it.each(["app", `household:${ID_A}`, `household:${ID_A}:module:monthly-budget`])(
+        "accepts the scope %s",
         (value) => {
             expect.hasAssertions();
-            expect(settingScopeSchema(value)).toBeInstanceOf(type.errors);
+            expect(settingScopeSchema(value)).toBe(value);
         }
     );
 
-    it("builds a module scope", () => {
+    it.each([
+        "",
+        "module:monthly-budget",
+        "household:",
+        "household:1",
+        "household:019b0e2a-3c4d-4e5f-8a6b-7c8d9e0f1a2b",
+        `household:${ID_A}:module:`,
+        `household:${ID_A}:module:themes`,
+        `household:${ID_A}:modules:monthly-budget`,
+        `household:${ID_A}x`,
+        "apps"
+    ])("rejects the scope %j", (value) => {
         expect.hasAssertions();
-        expect(moduleSettingScope(contracts.MONTHLY_BUDGET_MODULE_ID)).toBe("module:monthly-budget");
+        expect(settingScopeSchema(value)).toBeInstanceOf(type.errors);
+    });
+
+    it("builds household and household module scopes that fit the scope column", () => {
+        expect.hasAssertions();
+
+        const moduleScope = householdModuleSettingScope(ID_A, contracts.MONTHLY_BUDGET_MODULE_ID);
+
+        expect(householdSettingScope(ID_A)).toBe(`household:${ID_A}`);
+        expect(moduleScope).toBe(`household:${ID_A}:module:monthly-budget`);
+        expect(moduleScope).toHaveLength(68);
+        expect(householdSettingScope(ID_A.toUpperCase())).toBe(`household:${ID_A}`);
+    });
+
+    it("parses each kind of scope", () => {
+        expect.hasAssertions();
+        expect(parseSettingScope("app")).toStrictEqual({ kind: "app" });
+        expect(parseSettingScope(`household:${ID_A}`)).toStrictEqual({ householdId: ID_A, kind: "household" });
+        expect(parseSettingScope(`household:${ID_A}:module:monthly-budget`)).toStrictEqual({
+            householdId: ID_A,
+            kind: "householdModule",
+            moduleId: "monthly-budget"
+        });
+        expect(() => parseSettingScope("household:nope")).toThrow(RangeError);
     });
 
     it("has a schema and a valid default for every key", () => {
@@ -200,8 +231,16 @@ describe("templateValidationErrorSchema", () => {
 describe("realtimeEventSchema", () => {
     it("accepts an event with and without its optional fields", () => {
         expect.hasAssertions();
+        expect(realtimeEventSchema({ action: "updated", entity: "setting", id: "app" })).not.toBeInstanceOf(
+            type.errors
+        );
         expect(
-            realtimeEventSchema({ action: "updated", entity: "setting", id: "module:monthly-budget" })
+            realtimeEventSchema({
+                action: "updated",
+                entity: "setting",
+                householdId: ID_A,
+                id: `household:${ID_A}:module:monthly-budget`
+            })
         ).not.toBeInstanceOf(type.errors);
         expect(
             realtimeEventSchema({ action: "updated", entity: "template", householdId: ID_A, id: ID_A, version: 4 })

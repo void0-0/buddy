@@ -20,7 +20,6 @@ import {
     updateFixedExpense,
     updateVariableExpense
 } from "@buddy/api-client";
-import { isConforming } from "@buddy/budget-core";
 import { centsSchema, dayOfMonthRuleSchema, entityIdSchema, nameSchema } from "@buddy/contracts";
 import type { Account, DayOfMonthRule, ExpenseKind } from "@buddy/contracts";
 import { TranslocoPipe } from "@jsverse/transloco";
@@ -71,8 +70,9 @@ type ExpenseDraft = typeof expenseDraftSchema.infer;
 /**
  * The fixed or the variable expenses: name, amount, destination account and due day edited in place (autosave), a
  * quick-add row (the last account used, due on the 1st), delete with a confirmation. A fixed expense always
- * has a due day; a variable one may have none. An amount that does not follow the rounding is not saved: the amount
- * input proposes the rounded-up amount.
+ * has a due day; a variable one may have none. The amount input rounds a typed amount up to the rounding step; an
+ * amount the API still refuses (the rounding changed elsewhere) is put back, with the error next to it, and the
+ * settings are reloaded.
  */
 @Component({
     selector: "buddy-expense-list",
@@ -123,7 +123,6 @@ export class ExpenseListComponent {
             .map((account) => ({ label: account.name, value: account.id }))
     );
     protected readonly errors = new RowMessages<string>();
-    protected readonly suggestions = new RowMessages<number>();
     protected readonly toDelete = signal<ExpenseItem | null>(null);
     protected readonly deleting = signal(false);
 
@@ -135,7 +134,6 @@ export class ExpenseListComponent {
     });
     protected readonly adding = signal(false);
     protected readonly addErrorKey = signal<string | null>(null);
-    protected readonly addSuggestion = signal<number | null>(null);
     private readonly draftAccountTouched = signal(false);
     private readonly draftDueDayTouched = signal(false);
 
@@ -179,7 +177,7 @@ export class ExpenseListComponent {
         this.submitted.set(true);
         await submit(this.draftForm, async () => {
             const { accountId, amountCents, dueDay, name } = this.draft();
-            if (accountId === null || amountCents === null || !isConforming(amountCents, this.rounding())) {
+            if (accountId === null || amountCents === null) {
                 return;
             }
             this.adding.set(true);
@@ -189,17 +187,15 @@ export class ExpenseListComponent {
                 this.lastUsedAccount.remember(householdId, accountId);
                 this.draftAccountTouched.set(false);
                 this.draftDueDayTouched.set(false);
-                this.addSuggestion.set(null);
                 this.draft.set({ accountId: null, amountCents: null, dueDay: null, name: "" });
                 this.draftForm().reset();
                 this.submitted.set(false);
             } catch (error) {
                 const apiError = toApiError(error);
+                this.addErrorKey.set(apiErrorMessageKey(apiError));
                 if (apiError.kind === "amountNotRounded") {
-                    this.addSuggestion.set(apiError.body.suggestedCents);
+                    // The rounding changed elsewhere: the next amount typed is rounded to the new step.
                     this.settings.reload();
-                } else {
-                    this.addErrorKey.set(apiErrorMessageKey(apiError));
                 }
             } finally {
                 this.adding.set(false);
@@ -228,13 +224,9 @@ export class ExpenseListComponent {
         }
     }
 
-    /** Saves a change of an expense, optimistically; an amount must follow the rounding first. */
+    /** Saves a change of an expense, optimistically. */
     public async save(expense: ExpenseItem, change: ExpenseChange): Promise<void> {
-        if (change.amountCents !== undefined && !isConforming(change.amountCents, this.rounding())) {
-            return;
-        }
         this.errors.clear(expense.id);
-        this.suggestions.clear(expense.id);
         this.expenses.update((expenses) =>
             (expenses ?? []).map((candidate) => (candidate.id === expense.id ? { ...candidate, ...change } : candidate))
         );
@@ -246,11 +238,10 @@ export class ExpenseListComponent {
         } catch (error) {
             this.expenses.update((expenses) => revertChange(expenses, expense, change));
             const apiError = toApiError(error);
+            this.errors.set(expense.id, apiErrorMessageKey(apiError));
             if (apiError.kind === "amountNotRounded") {
-                this.suggestions.set(expense.id, apiError.body.suggestedCents);
+                // The rounding changed elsewhere: the next amount typed is rounded to the new step.
                 this.settings.reload();
-            } else {
-                this.errors.set(expense.id, apiErrorMessageKey(apiError));
             }
         }
     }

@@ -1,4 +1,4 @@
-import type { SettingScope } from "@buddy/contracts";
+import type { EntityId, SettingScope } from "@buddy/contracts";
 
 import type { LockingRepositoryOptions, RepositoryOptions } from "../../../../../common/persistence/repository-options";
 import type { SettingsLayer } from "../../domain/settings-layer.domain";
@@ -26,4 +26,10 @@ export abstract class SettingsRepository {
         changes: SettingChanges,
         options?: RepositoryOptions
     ): Promise<void>;
+
+    /**
+     * Soft-deletes every row of a household's layers (`household:<id>` and `household:<id>:module:<module>`): the
+     * household is being deleted.
+     */
+    public abstract softDeleteByHousehold(householdId: EntityId, options?: RepositoryOptions): Promise<void>;
 }
