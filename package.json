@@ -1,9 +1,11 @@
 {
     "name": "buddy",
     "private": true,
+    "license": "MIT",
     "scripts": {
         "build": "turbo run build",
         "check:generated": "sh tools/check-generated.sh",
+        "check:guards": "tsc -p tools/tsconfig.json && bun tools/check-guards.ts",
         "format": "oxfmt",
         "format:check": "oxfmt --check",
         "generate:openapi": "turbo run generate:openapi",
@@ -11,13 +13,15 @@
         "lint:fix": "oxlint --type-aware --fix",
         "prepare": "husky",
         "start:dev": "turbo run start:dev",
-        "test": "turbo run test"
+        "test": "turbo run test",
+        "test:tools": "vitest run --config tools/vitest.config.mts"
     },
     "devDependencies": {
         "@angular-eslint/eslint-plugin": "22.8.0",
         "@commitlint/cli": "21.3.0",
         "@commitlint/config-conventional": "21.3.0",
         "@stylistic/eslint-plugin": "6.1.0",
+        "@types/bun": "1.4.5",
         "@typescript-eslint/eslint-plugin": "8.75.0",
         "@typescript-eslint/parser": "8.75.0",
         "@typescript-eslint/utils": "8.75.0",
@@ -29,12 +33,13 @@
         "oxlint": "1.97.0",
         "oxlint-tsgolint": "7.0.2009",
         "turbo": "2.11.14",
-        "typescript": "~6.0.3"
+        "typescript": "~6.0.3",
+        "vitest": "5.1.2"
     },
     "engines": {
-        "bun": ">=1.4.4"
+        "bun": ">=1.4.5"
     },
-    "packageManager": "bun@1.4.4",
+    "packageManager": "bun@1.4.5",
     "workspaces": [
         "apps/*",
         "packages/*"

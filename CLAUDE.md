@@ -29,6 +29,8 @@ A Bun + Turborepo monorepo (`workspaces: apps/*, packages/*`).
 | `packages/budget-core` | Pure TypeScript business logic of the monthly budget: schedule engine, rounding, template validation, auto-balance, budget-month generation and status. |
 | `packages/api-client`  | Typed client generated from the API OpenAPI document. Never edit by hand.                                                                               |
 | `tools/oxlint`         | Shims that let ESLint plugins run as oxlint JS plugins (see `docs/lint-unported-rules.md`).                                                             |
+| `tools/*.ts`, `*.sh`   | Repository scripts: `check-guards.ts` (project guards), `check-generated.sh` and `release-image-tags.ts` (image tags of a release, `release/`).         |
+| `.github`              | CI workflows, the `setup-bun-workspace` composite action, `CODEOWNERS` and the pull request template.                                                   |
 
 ### API architecture (hexagonal: ports as abstract classes, Sequelize adapters)
 
@@ -119,6 +121,9 @@ bun run format:check   # what CI runs
 bun run start:dev      # turbo run start:dev
 bun run generate:openapi  # writes apps/api/openapi.json (git-ignored), then regenerates packages/api-client/src
 bun run check:generated   # regenerates both (no cache), fails if packages/api-client/src differs from the generated client
+bun run check:guards      # project guards (tools/check-guards.ts), also run by CI
+bun run test:tools        # vitest specs of the repository scripts (tools/), also run by CI
+docker compose up -d --build  # self-host stack from this checkout (needs a root .env, see .env.example)
 ```
 
 The API reads its configuration from environment variables (Bun loads `apps/api/.env`). `apps/api/.env.example` lists
@@ -216,6 +221,74 @@ The UI must feel simple, inviting and easy to use, on a professional base.
   literal placeholder `change-me` for every secret.
 - `.gitleaks.toml` only allowlists `bun.lock` (integrity hashes). `change-me` trips no default rule, so no placeholder
   allowlist exists. Never add a path allowlist: gitleaks skips path-matched files entirely.
+
+## Docker and CI
+
+- **Images.** `apps/api/Dockerfile` and `apps/web/Dockerfile` build from the repository root (`docker build -f
+  apps/<app>/Dockerfile .`): `turbo prune @buddy/<app> --docker`, install, `turbo run build`, then a final
+  `oven/bun:<x.y.z>-alpine` stage (exact tag, `BUN_IMAGE` build argument, same version as `packageManager`) running
+  as the non-root `bun` user. The app files are owned by root (no `--chown`), so `bun` cannot change them. The prune
+  stage runs the turbo version of the root `package.json`; `tsconfig.base.json` is copied by hand (turbo prune
+  only copies workspaces).
+    - The API image keeps the isolated-linker layout of the production install (root `node_modules/.bun` store,
+      per-workspace `node_modules` links) and copies the `dist/` of `contracts`, `budget-core` and the API next to it.
+      It runs `bun dist/main.js` from `apps/api`; migrations run at boot.
+    - The web image holds no `node_modules`: `bun run build` in `apps/web` type-checks the server, runs `ng build`, and
+      bundles `server/serve.ts` into `dist/server/serve.js` (`build:server`), which the image runs next to
+      `dist/web/browser`.
+    - Every `RUN` stage runs on `$BUILDPLATFORM` (their output is JavaScript and static files), so a multi-arch build
+      only copies files into each target stage. This holds because no production dependency of the API ships a native
+      binary (none declares `os` / `cpu` in `bun.lock`); adding one means moving the API `deps` stage back to the target
+      platform.
+- **Web server (`apps/web/server`).** `serve.ts` serves the browser build (hashed bundles and `media/` immutable,
+  everything else `no-cache`; an unknown path without an extension gets `index.html`, a missing file with one a 404),
+  proxies `/api/*` to `API_UPSTREAM` (HTTP, socket.io polling and WebSocket upgrades, every end-to-end header such as
+  `x-buddy-socket-id` forwarded, hop-by-hop ones dropped) and answers `/healthz`. It is the edge: it replaces the
+  client's `forwarded` / `x-forwarded-*` headers with what it saw. Upstream HTTP calls stop after 60 s (504; above
+  socket.io's 25 s long-poll) or when the browser goes away (`AbortSignal.any`), request bodies are capped at 1 MB
+  (413; the API's own JSON limit is Express's 100 kB), and the WebSocket relay is bounded: at most 256 messages / 1 MB
+  queued before the browser side opens, 4 MB of backpressure on either side, then both sides close with 1013 (a
+  message Bun drops closes them with 1011). Its env (`PORT`, `API_UPSTREAM`,
+  `STATIC_ROOT`) is an ArkType schema. The pure parts are unit-tested by plain vitest (`bun run test:server`, part of
+  the web `test`), outside the Angular unit-test builder; `server/tsconfig.json` (Bun types, no DOM lib: the DOM
+  `WebSocket` has no `headers` option) covers lint and `typecheck:server`. It never imports from `src/`.
+- **docker-compose.yml.** `db` (MySQL 8.4, `db-data` volume, healthcheck), `api` (waits for a healthy `db`), `web`
+  (waits for a healthy `api`); only `web` publishes a port, `${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}` (loopback
+  unless the self-hoster opens it to the LAN). Every API variable is passed explicitly from
+  the root `.env` (`.env.example` lists exactly the API env schema plus `BUDDY_VERSION`, `WEB_BIND`,
+  `WEB_PORT` and `MYSQL_ROOT_PASSWORD`): add a new API variable to `env.schema.ts`, `apps/api/.env.example`, the root `.env.example`
+  and the `api` service together. `api` and `web` run with `init: true`: as PID 1, Bun ignores the SIGTERM NestJS
+  re-sends itself after its shutdown hooks, so the container would wait for the kill timeout.
+- **Workflows.** `api-dev.yml` / `web-dev.yml` (pull requests to `dev` or `main`, pushes to `dev`, `paths` filters)
+  call `secrets-scan.yml` and `<app>-quality-checks.yml`; `api-production.yml` / `web-production.yml` (release
+  published) check that the release targets `main` (the branch, or a commit SHA on it) and that the tagged commit is
+  on `main`, then run the scan, the checks and `publish-image.yml` (multi-arch, `type=gha` cache scoped per image).
+    - Image tags come from `tools/release-image-tags.ts` (logic and specs in `tools/release/`): the version is the
+      release tag without its leading `v`, validated as SemVer without build metadata (`v1.2.0` -> `1.2.0`). The image
+      is pushed with its version tag only; right after the push, the script reads the live list of published releases
+      (`gh api`, `contents: read`) and `latest` moves (`docker buildx imagetools create`) only for a stable release
+      (not flagged prerelease, no prerelease suffix) whose version is the highest published stable one (equal
+      counts). So `latest` never goes backwards, even when an older release is published or runs after a newer one.
+    - Reusable workflows declare no `concurrency`: a group shared with the caller deadlocks. Dev workflows cancel
+      in-progress runs per ref. Production workflows use one group per release tag, never cancelled (a cancelled run
+      could leave an image half published): GitHub keeps only one pending run per group, so a shared group would drop
+      a queued release. Parallel releases are safe thanks to the forward-only `latest`.
+    - Every action is pinned to a full commit SHA with its version in a comment; jobs declare minimal `permissions`
+      (`packages: write` only on the publish job). Validate with `actionlint` after any change.
+    - The secrets scan runs the gitleaks binary (version and sha256 pinned in `secrets-scan.yml`, matching the local
+      hook) on the whole history, not `gitleaks/gitleaks-action`, which refuses `release` events and only scans the
+      event's commits.
+    - The quality checks run `check:guards`, `test:tools`, `format:check`, `lint`, `turbo run test` and `build` on `@buddy/<app>...`
+      (the app and the packages it depends on), and `check:generated`. A new project rule that a script can check
+      belongs in `tools/check-guards.ts`, with an error message that says how to fix it.
+- **Maintainer notes (GitHub settings).**
+    - A ghcr package pushed for the first time is private: after the first release, make `buddy-api` and `buddy-web`
+      public in each package's settings, or self-hosters cannot pull them.
+    - The dev workflows have `paths` filters: a pull request that touches none of those paths gets no run, so a
+      required status check on them stays pending forever. Do not mark them as required without a path-independent
+      gate job.
+- **Formatting.** oxfmt also formats YAML and Markdown, with the repository's 4-space indentation (it does not follow
+  `.editorconfig`'s 2 spaces for YAML): run `bun run format` after editing workflows or `docker-compose.yml`.
 
 ## Known traps
 

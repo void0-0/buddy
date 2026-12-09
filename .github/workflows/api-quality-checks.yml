@@ -1,0 +1,45 @@
+name: API quality checks
+
+on:
+    workflow_call:
+
+jobs:
+    checks:
+        name: Code quality
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        permissions:
+            contents: read
+
+        steps:
+            - name: Check out
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Set up Bun workspace
+              uses: ./.github/actions/setup-bun-workspace
+              with:
+                  bun-version-file: package.json
+
+            - name: Project guards
+              run: bun run check:guards
+
+            - name: Repository script tests
+              run: bun run test:tools
+
+            - name: Check formatting
+              run: bun run format:check
+
+            - name: Lint (type-aware)
+              run: bun run lint
+
+            - name: Run tests
+              timeout-minutes: 15
+              run: bunx turbo run test --filter=@buddy/api...
+
+            - name: Build
+              run: bunx turbo run build --filter=@buddy/api...
+
+            - name: Check the generated API client
+              run: bun run check:generated

@@ -1,0 +1,13 @@
+{
+    "$schema": "https://json.schemastore.org/tsconfig",
+    "extends": "../../../tsconfig.base.json",
+    "compilerOptions": {
+        "lib": ["ES2023"],
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "noEmit": true,
+        "types": ["bun"],
+        "customConditions": ["buddy-source"]
+    },
+    "include": ["./**/*.ts", "./vitest.config.mts"]
+}

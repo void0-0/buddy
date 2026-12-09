@@ -1,0 +1,37 @@
+# Build context of apps/api/Dockerfile and apps/web/Dockerfile (the repository root). Keep it small and free of secrets:
+# the images are built from committed sources, and turbo prune picks what each app needs.
+
+# Version control and CI
+.git
+.github
+.husky
+
+# Dependencies and build outputs (rebuilt inside the image)
+**/node_modules
+**/dist
+**/out-tsc
+**/.angular
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+apps/api/openapi.json
+
+# Environment and secrets — never sent to the builder
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/secrets
+docker-compose*.yml
+
+# Local tooling, logs and dumps
+**/.DS_Store
+**/*.log
+**/*.sql
+**/*.sql.gz
+**/*.dump
+.idea
+.vscode

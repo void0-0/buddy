@@ -2,13 +2,17 @@
     "name": "@buddy/web",
     "version": "0.0.0",
     "private": true,
-    "license": "UNLICENSED",
+    "license": "MIT",
     "type": "module",
     "scripts": {
-        "build": "bun scripts/check-single-angular.ts && ng build",
+        "build": "bun scripts/check-single-angular.ts && bun run typecheck:server && ng build && bun run build:server",
+        "build:server": "bun build server/serve.ts --target=bun --minify --outfile=dist/server/serve.js",
         "icons": "bun scripts/render-icons.ts",
+        "serve": "bun server/serve.ts",
         "start:dev": "ng serve",
-        "test": "bun scripts/check-single-angular.ts && ng test --no-watch"
+        "test": "bun scripts/check-single-angular.ts && ng test --no-watch && bun run test:server",
+        "test:server": "vitest run --config server/vitest.config.mts",
+        "typecheck:server": "tsc -p server/tsconfig.json"
     },
     "dependencies": {
         "@angular/cdk": "22.3.2",

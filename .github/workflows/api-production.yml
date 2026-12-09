@@ -1,0 +1,77 @@
+name: API production
+
+on:
+    release:
+        types: [published]
+
+# One group per release, never cancelled: a cancelled run could leave an image half published. Different releases run in
+# parallel; `latest` stays safe because publish-image moves it only to the highest published stable release.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.release.tag_name }}
+    cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+    guard:
+        name: Release from main
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            contents: read
+        steps:
+            - name: Check out (full history)
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            # A release targets `main`, or a commit SHA of main (a release created from a commit).
+            - name: Require a release targeting main
+              env:
+                  TARGET: ${{ github.event.release.target_commitish }}
+                  TAG: ${{ github.event.release.tag_name }}
+              run: |
+                  if [ "$TARGET" = "main" ]; then
+                    exit 0
+                  fi
+                  if printf '%s' "$TARGET" | grep -Eq '^[0-9a-f]{40}$' && git merge-base --is-ancestor "$TARGET" origin/main 2>/dev/null; then
+                    exit 0
+                  fi
+                  echo "::error::Release $TAG targets '$TARGET': images are only published from releases of main (the main branch, or a commit of main)."
+                  exit 1
+
+            # target_commitish is ignored when the tag already existed: the tagged commit itself must be on main.
+            - name: Require the tagged commit to be on main
+              env:
+                  TAG: ${{ github.event.release.tag_name }}
+              run: |
+                  if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+                    echo "::error::Release $TAG points to $GITHUB_SHA, which is not on main. Tag a commit of main."
+                    exit 1
+                  fi
+
+    secrets:
+        name: Secrets
+        needs: guard
+        uses: ./.github/workflows/secrets-scan.yml
+        permissions:
+            contents: read
+
+    checks:
+        name: Checks
+        needs: guard
+        uses: ./.github/workflows/api-quality-checks.yml
+        permissions:
+            contents: read
+
+    publish:
+        name: Publish
+        needs: [secrets, checks]
+        uses: ./.github/workflows/publish-image.yml
+        with:
+            app: api
+            image: buddy-api
+        permissions:
+            contents: read
+            packages: write

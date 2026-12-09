@@ -2,7 +2,7 @@
     "name": "@buddy/api",
     "version": "0.0.0",
     "private": true,
-    "license": "UNLICENSED",
+    "license": "MIT",
     "scripts": {
         "build": "nest build",
         "generate:openapi": "nest build && bun dist/generate-openapi.js openapi.json",

@@ -1,0 +1,81 @@
+# Self-hosting Buddy: MySQL, the API and the web app. Settings come from `.env` (copy `.env.example`).
+#   docker compose pull && docker compose up -d     # published images (BUDDY_VERSION, latest by default)
+#   docker compose up -d --build                    # build the images from this checkout instead
+# Only `web` publishes a port, on 127.0.0.1 unless WEB_BIND says otherwise. Buddy has no authentication: keep it on a
+# trusted network (see README.md).
+name: buddy
+
+services:
+    db:
+        image: mysql:8.4
+        restart: unless-stopped
+        environment:
+            MYSQL_DATABASE: ${DB_NAME:-buddy}
+            MYSQL_USER: ${DB_USER:-buddy}
+            MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+        volumes:
+            - db-data:/var/lib/mysql
+        healthcheck:
+            # TCP on 127.0.0.1 only answers once the initialisation (database and user creation) is over.
+            test:
+                [
+                    "CMD-SHELL",
+                    'mysqladmin ping --host=127.0.0.1 --user=root --password="$$MYSQL_ROOT_PASSWORD" --silent'
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+            start_period: 60s
+
+    api:
+        image: ghcr.io/void0-0/buddy-api:${BUDDY_VERSION:-latest}
+        build:
+            context: .
+            dockerfile: apps/api/Dockerfile
+        # As PID 1, Bun would ignore the SIGTERM NestJS re-sends itself after its shutdown hooks: run under an init process.
+        init: true
+        restart: unless-stopped
+        depends_on:
+            db:
+                condition: service_healthy
+        environment:
+            TZ: ${TZ:-America/Toronto}
+            CURRENCY: ${CURRENCY:-CAD}
+            BUDGET_MONTH_LEAD_DAYS: ${BUDGET_MONTH_LEAD_DAYS:-3}
+            BUDGET_MONTH_JOB_TIME: ${BUDGET_MONTH_JOB_TIME:-04:00}
+            DB_HOST: ${DB_HOST:-db}
+            DB_PORT: ${DB_PORT:-3306}
+            DB_NAME: ${DB_NAME:-buddy}
+            DB_USER: ${DB_USER:-buddy}
+            DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+            # The compose network is private: mysql2 may fetch the server RSA key over plain TCP.
+            DB_ALLOW_PUBLIC_KEY_RETRIEVAL: ${DB_ALLOW_PUBLIC_KEY_RETRIEVAL:-true}
+            DB_MIGRATE_ON_START: ${DB_MIGRATE_ON_START:-true}
+            PORT: ${PORT:-3000}
+        healthcheck:
+            test: ["CMD-SHELL", 'wget -q -O /dev/null "http://127.0.0.1:$${PORT}/api/health" || exit 1']
+            interval: 15s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
+
+    web:
+        image: ghcr.io/void0-0/buddy-web:${BUDDY_VERSION:-latest}
+        build:
+            context: .
+            dockerfile: apps/web/Dockerfile
+        init: true
+        restart: unless-stopped
+        depends_on:
+            api:
+                condition: service_healthy
+        environment:
+            API_UPSTREAM: http://api:${PORT:-3000}
+            PORT: 8080
+        ports:
+            # Loopback by default: set WEB_BIND=0.0.0.0 in .env to open it to the LAN (see README.md).
+            - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:8080"
+
+volumes:
+    db-data:

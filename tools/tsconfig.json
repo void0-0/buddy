@@ -1,0 +1,11 @@
+{
+    "$schema": "https://json.schemastore.org/tsconfig",
+    "extends": "../tsconfig.base.json",
+    "compilerOptions": {
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "noEmit": true,
+        "types": ["bun"]
+    },
+    "include": ["./*.ts", "./release/**/*.ts", "./vitest.config.mts"]
+}
