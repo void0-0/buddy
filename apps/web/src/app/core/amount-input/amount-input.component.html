@@ -23,18 +23,9 @@
 <div class="text-xs empty:hidden" aria-live="polite" [id]="hintId()">
     @if (invalidText()) {
         <p class="text-destructive" data-testid="amount-invalid">{{ "amountInput.invalid" | transloco }}</p>
-    } @else if (suggestion(); as suggestion) {
-        <p class="text-muted-foreground" data-testid="amount-suggestion">
-            {{ "amountInput.notRounded" | transloco: { step: (step() | buddyAmount) } }}
-            <button
-                type="button"
-                class="rounded-sm font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                [disabled]="disabled()"
-                (mousedown)="$event.preventDefault()"
-                (click)="applySuggestion()"
-            >
-                {{ "amountInput.useSuggestion" | transloco: { amount: (suggestion | buddyAmount) } }}
-            </button>
+    } @else if (roundedNote(); as note) {
+        <p class="text-muted-foreground" data-testid="amount-rounded">
+            {{ "amountInput.rounded" | transloco: { from: (note.from | buddyAmount), to: (note.to | buddyAmount) } }}
         </p>
     } @else if (showStepHint()) {
         <p class="text-muted-foreground" data-testid="amount-step">

@@ -25,7 +25,10 @@ describe("sequelizeToSettingsLayerDomain", () => {
     it("builds an empty layer without rows", () => {
         expect.hasAssertions();
 
-        expect(sequelizeToSettingsLayerDomain("module:monthly-budget", []).values).toStrictEqual({});
+        expect(
+            sequelizeToSettingsLayerDomain("household:019b0e2a-3c4d-7e5f-8a6b-7c8d9e0f1a2b:module:monthly-budget", [])
+                .values
+        ).toStrictEqual({});
     });
 
     it.each([
@@ -55,7 +58,11 @@ describe("sequelizeToSettingsLayerDomain", () => {
 
         expect(() =>
             sequelizeToSettingsLayerDomain("app", [
-                row({ key: "amountRounding", scope: "module:monthly-budget", value: "dollar" })
+                row({
+                    key: "amountRounding",
+                    scope: "household:019b0e2a-3c4d-7e5f-8a6b-7c8d9e0f1a2b:module:monthly-budget",
+                    value: "dollar"
+                })
             ])
         ).toThrow(UnableToTransformToDomainException);
     });

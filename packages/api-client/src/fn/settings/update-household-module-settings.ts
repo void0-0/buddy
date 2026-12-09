@@ -8,15 +8,20 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { SettingsResponseDto } from '../../models/settings-response-dto';
+import { UpdateSettingsDto } from '../../models/update-settings-dto';
 
-export interface GetSettings$Params {
-  scope: 'app' | 'module:monthly-budget';
+export interface UpdateHouseholdModuleSettings$Params {
+  householdId: string;
+  moduleId: 'monthly-budget';
+      body: UpdateSettingsDto
 }
 
-export function getSettings(http: HttpClient, rootUrl: string, params: GetSettings$Params, context?: HttpContext): Observable<StrictHttpResponse<SettingsResponseDto>> {
-  const rb = new RequestBuilder(rootUrl, getSettings.PATH, 'get');
+export function updateHouseholdModuleSettings(http: HttpClient, rootUrl: string, params: UpdateHouseholdModuleSettings$Params, context?: HttpContext): Observable<StrictHttpResponse<SettingsResponseDto>> {
+  const rb = new RequestBuilder(rootUrl, updateHouseholdModuleSettings.PATH, 'put');
   if (params) {
-    rb.path('scope', params.scope, {});
+    rb.path('householdId', params.householdId, {});
+    rb.path('moduleId', params.moduleId, {});
+    rb.body(params.body, 'application/json');
   }
 
   return http.request(
@@ -29,4 +34,4 @@ export function getSettings(http: HttpClient, rootUrl: string, params: GetSettin
   );
 }
 
-getSettings.PATH = '/api/settings/{scope}';
+updateHouseholdModuleSettings.PATH = '/api/households/{householdId}/modules/{moduleId}/settings';

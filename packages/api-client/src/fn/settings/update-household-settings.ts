@@ -10,15 +10,15 @@ import { RequestBuilder } from '../../request-builder';
 import { SettingsResponseDto } from '../../models/settings-response-dto';
 import { UpdateSettingsDto } from '../../models/update-settings-dto';
 
-export interface UpdateSettings$Params {
-  scope: 'app' | 'module:monthly-budget';
+export interface UpdateHouseholdSettings$Params {
+  householdId: string;
       body: UpdateSettingsDto
 }
 
-export function updateSettings(http: HttpClient, rootUrl: string, params: UpdateSettings$Params, context?: HttpContext): Observable<StrictHttpResponse<SettingsResponseDto>> {
-  const rb = new RequestBuilder(rootUrl, updateSettings.PATH, 'put');
+export function updateHouseholdSettings(http: HttpClient, rootUrl: string, params: UpdateHouseholdSettings$Params, context?: HttpContext): Observable<StrictHttpResponse<SettingsResponseDto>> {
+  const rb = new RequestBuilder(rootUrl, updateHouseholdSettings.PATH, 'put');
   if (params) {
-    rb.path('scope', params.scope, {});
+    rb.path('householdId', params.householdId, {});
     rb.body(params.body, 'application/json');
   }
 
@@ -32,4 +32,4 @@ export function updateSettings(http: HttpClient, rootUrl: string, params: Update
   );
 }
 
-updateSettings.PATH = '/api/settings/{scope}';
+updateHouseholdSettings.PATH = '/api/households/{householdId}/settings';

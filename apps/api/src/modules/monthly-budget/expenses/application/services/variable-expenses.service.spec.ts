@@ -14,6 +14,7 @@ import { MockDatabaseTransactionsFactory } from "../../../../../common/transacti
 import { MockDatabaseTransactions } from "../../../../../common/transactions/database-transactions.mock";
 import { RealtimeEventPublisher } from "../../../../../realtime/realtime-event-publisher";
 import { ExpenseSyncHooks } from "../../../shared/application/registries/expense-sync-hooks";
+import { MonthlyBudgetRoundingAppliers } from "../../../shared/application/registries/monthly-budget-rounding-appliers";
 import { MonthlyBudgetRoundingService } from "../../../shared/application/services/monthly-budget-rounding.service";
 import { AmountNotRoundedException } from "../../../shared/domain/exceptions/amount-not-rounded.exception";
 import { UnknownAccountException } from "../../domain/exceptions/unknown-account.exception";
@@ -137,7 +138,12 @@ describe("VariableExpensesService", () => {
 
             const transaction = transactions.spawned[0];
 
-            expect(rounding.assertRounded).toHaveBeenCalledWith(60_000, "expense");
+            expect(rounding.assertRounded).toHaveBeenCalledWith(
+                HOUSEHOLD_ID,
+                60_000,
+                "expense",
+                transactions.spawned[0]
+            );
             expect(expenseAccounts.assertAccount).toHaveBeenCalledWith(HOUSEHOLD_ID, ACCOUNT_ID, transaction);
             expect(repository.create).toHaveBeenCalledWith(
                 { ...CREATE_REQUEST, dueDay: null, householdId: HOUSEHOLD_ID, id: VARIABLE_EXPENSE_ID },
@@ -274,7 +280,12 @@ describe("VariableExpensesService", () => {
                 amountCents: 125_000
             });
 
-            expect(rounding.assertRounded).toHaveBeenCalledWith(125_000, "expense");
+            expect(rounding.assertRounded).toHaveBeenCalledWith(
+                HOUSEHOLD_ID,
+                125_000,
+                "expense",
+                transactions.spawned[0]
+            );
             expect(expenseAccounts.assertAccount).toHaveBeenCalledWith(
                 HOUSEHOLD_ID,
                 OTHER_ACCOUNT_ID,
@@ -404,6 +415,48 @@ describe("VariableExpensesService", () => {
                 VariableExpenseNotFoundException
             );
             expect(repository.softDelete).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("rounding rewrite", () => {
+        it("writes each rewritten expense amount, locked first, and publishes it", async () => {
+            expect.hasAssertions();
+
+            const appliers = new MonthlyBudgetRoundingAppliers();
+            const { unit, unitRef } = await TestBed.solitary(VariableExpensesService)
+                .mock(MonthlyBudgetRoundingAppliers)
+                .final(appliers)
+                .compile();
+            unit.onModuleInit();
+            const expenses = unitRef.get(VariableExpenseRepository);
+            expenses.findById.mockResolvedValue(variableExpenseFixture({ amountCents: 120_050 }));
+            const transaction = new MockDatabaseTransactions();
+
+            await appliers.apply(
+                HOUSEHOLD_ID,
+                {
+                    fixedExpenses: [],
+                    incomes: [],
+                    lines: [],
+                    variableExpenses: [{ afterCents: 120_100, beforeCents: 120_050, id: VARIABLE_EXPENSE_ID }]
+                },
+                transaction
+            );
+
+            expect(expenses.findById).toHaveBeenCalledWith(HOUSEHOLD_ID, VARIABLE_EXPENSE_ID, {
+                lock: RowLock.Update,
+                transaction
+            });
+            expect(expenses.update).toHaveBeenCalledWith(
+                HOUSEHOLD_ID,
+                VARIABLE_EXPENSE_ID,
+                expect.objectContaining({ amountCents: 120_100 }),
+                { transaction }
+            );
+            expect(unitRef.get(RealtimeEventPublisher).publish).toHaveBeenCalledWith(
+                { action: "updated", entity: "variableExpense", householdId: HOUSEHOLD_ID, id: VARIABLE_EXPENSE_ID },
+                transaction
+            );
         });
     });
 });

@@ -60,6 +60,13 @@ export const routes: Routes = [
                     import("./core/settings/app-settings-page.component").then(
                         (module) => module.AppSettingsPageComponent
                     )
+            },
+            {
+                path: "settings/household",
+                loadComponent: async () =>
+                    import("./core/settings/household-settings-page.component").then(
+                        (module) => module.HouseholdSettingsPageComponent
+                    )
             }
         ],
         component: ShellComponent

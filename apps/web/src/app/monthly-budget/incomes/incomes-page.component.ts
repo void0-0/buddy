@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { Api, deleteIncome, listIncomes, listParticipants, updateIncome } from "@buddy/api-client";
-import { isConforming } from "@buddy/budget-core";
 import type { Income, UpdateIncomeRequest } from "@buddy/contracts";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { NgIcon, provideIcons } from "@ng-icons/core";
@@ -29,9 +28,9 @@ import { groupIncomesByParticipant } from "./incomes";
 
 /**
  * The incomes, grouped by participant with what each one brings in a normal month: name, paycheck amount and
- * schedule edited in place (autosave), a quick-add row per participant, delete with a confirmation. An amount that
- * does not follow the rounding is not saved: the amount input proposes the rounded-down amount. Read-only while the
- * household is archived.
+ * schedule edited in place (autosave), a quick-add row per participant, delete with a confirmation. The amount input
+ * rounds a typed amount down to the rounding step; an amount the API still refuses (the rounding changed elsewhere)
+ * is put back, with the error next to it, and the settings are reloaded. Read-only while the household is archived.
  */
 @Component({
     selector: "buddy-incomes-page",
@@ -76,7 +75,6 @@ export class IncomesPageComponent {
         this.groups().reduce((total, group) => total + group.monthlyCents, 0)
     );
     protected readonly errors = new RowMessages<string>();
-    protected readonly suggestions = new RowMessages<number>();
     protected readonly toDelete = signal<Income | null>(null);
     protected readonly deleting = signal(false);
 
@@ -109,13 +107,9 @@ export class IncomesPageComponent {
         }
     }
 
-    /** Saves a change of an income, optimistically; an amount must follow the rounding first. */
+    /** Saves a change of an income, optimistically. */
     public async save(income: Income, change: UpdateIncomeRequest): Promise<void> {
-        if (change.amountCents !== undefined && !isConforming(change.amountCents, this.rounding())) {
-            return;
-        }
         this.errors.clear(income.id);
-        this.suggestions.clear(income.id);
         this.incomes.update((incomes) =>
             (incomes ?? []).map((candidate) => (candidate.id === income.id ? { ...candidate, ...change } : candidate))
         );
@@ -124,11 +118,10 @@ export class IncomesPageComponent {
         } catch (error) {
             this.incomes.update((incomes) => revertChange(incomes, income, change));
             const apiError = toApiError(error);
+            this.errors.set(income.id, apiErrorMessageKey(apiError));
             if (apiError.kind === "amountNotRounded") {
-                this.suggestions.set(income.id, apiError.body.suggestedCents);
+                // The rounding changed elsewhere: the next amount typed is rounded to the new step.
                 this.settings.reload();
-            } else {
-                this.errors.set(income.id, apiErrorMessageKey(apiError));
             }
         }
     }

@@ -260,7 +260,11 @@ export class BudgetMonthsService implements OnModuleInit {
         transaction: DatabaseTransactions
     ): Promise<BudgetMonth> {
         const state = await this.stateReader.read(householdId, { transaction });
-        const result = generateBudgetMonth(state, month, await this.roundingService.effectiveRounding());
+        const result = generateBudgetMonth(
+            state,
+            month,
+            await this.roundingService.effectiveRounding(householdId, { lock: RowLock.Share, transaction })
+        );
         if (!result.ok) {
             throw new TemplateInvalidException(result.errors);
         }

@@ -1,9 +1,9 @@
 <header class="flex flex-col gap-1">
     <h1 class="text-2xl font-semibold tracking-tight">{{ "settings.module.title" | transloco }}</h1>
     <p class="text-muted-foreground">
-        {{ "settings.module.subtitle" | transloco }}
-        <a routerLink="/settings" class="font-medium text-primary underline-offset-4 hover:underline">
-            {{ "settings.module.appLink" | transloco }}
+        {{ "settings.module.subtitle" | transloco: { household: household()?.name ?? "" } }}
+        <a routerLink="/settings/household" class="font-medium text-primary underline-offset-4 hover:underline">
+            {{ "settings.module.householdLink" | transloco }}
         </a>
     </p>
 </header>
@@ -13,5 +13,5 @@
         <h2 id="module-rounding-title" class="text-lg font-semibold">{{ "rounding.title" | transloco }}</h2>
         <p class="text-sm text-muted-foreground">{{ "rounding.moduleDescription" | transloco }}</p>
     </div>
-    <buddy-rounding-setting inheritable [scope]="scope" />
+    <buddy-rounding-setting [layer]="layer" />
 </section>

@@ -1,42 +1,41 @@
-<fieldset class="flex flex-col gap-3" [disabled]="busy() || !settings.hasValue()">
+<fieldset class="flex flex-col gap-3" [disabled]="busy() || readOnly() || !settings.hasValue()">
     <legend class="sr-only">{{ "rounding.title" | transloco }}</legend>
     @if (inheritable()) {
         <label
-            class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring"
+            class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-default has-disabled:opacity-70"
             data-testid="rounding-option-inherit"
         >
             <input
                 type="radio"
                 class="mt-1 accent-primary"
                 value="inherit"
-                [name]="'rounding-' + scope()"
+                [name]="groupName()"
                 [checked]="shownChoice() === 'inherit'"
                 (change)="onChange($event)"
             />
             <span class="flex flex-col gap-0.5">
-                <span class="font-medium">{{ "rounding.inherit.label" | transloco }}</span>
-                <span class="text-sm text-muted-foreground">
-                    @if (appRounding(); as appRounding) {
+                <span class="font-medium">{{ inheritKey() + ".label" | transloco }}</span>
+                @if (inheritedRounding(); as inheritedRounding) {
+                    <span class="text-sm text-muted-foreground">
                         {{
-                            "rounding.inherit.current"
-                                | transloco: { rounding: ("rounding.options." + appRounding + ".label" | transloco) }
+                            inheritKey() + ".current"
+                                | transloco
+                                    : { rounding: ("rounding.options." + inheritedRounding + ".label" | transloco) }
                         }}
-                    } @else {
-                        {{ "rounding.inherit.description" | transloco }}
-                    }
-                </span>
+                    </span>
+                }
             </span>
         </label>
     }
     @for (rounding of roundings; track rounding) {
         <label
-            class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring"
+            class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-default has-disabled:opacity-70"
             [attr.data-testid]="'rounding-option-' + rounding"
         >
             <input
                 type="radio"
                 class="mt-1 accent-primary"
-                [name]="'rounding-' + scope()"
+                [name]="groupName()"
                 [value]="rounding"
                 [checked]="shownChoice() === rounding"
                 (change)="onChange($event)"

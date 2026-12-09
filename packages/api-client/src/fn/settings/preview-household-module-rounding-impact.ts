@@ -10,15 +10,17 @@ import { RequestBuilder } from '../../request-builder';
 import { RoundingImpactRequestDto } from '../../models/rounding-impact-request-dto';
 import { RoundingImpactResponseDto } from '../../models/rounding-impact-response-dto';
 
-export interface PreviewRoundingImpact$Params {
-  scope: 'app' | 'module:monthly-budget';
+export interface PreviewHouseholdModuleRoundingImpact$Params {
+  householdId: string;
+  moduleId: 'monthly-budget';
       body: RoundingImpactRequestDto
 }
 
-export function previewRoundingImpact(http: HttpClient, rootUrl: string, params: PreviewRoundingImpact$Params, context?: HttpContext): Observable<StrictHttpResponse<RoundingImpactResponseDto>> {
-  const rb = new RequestBuilder(rootUrl, previewRoundingImpact.PATH, 'post');
+export function previewHouseholdModuleRoundingImpact(http: HttpClient, rootUrl: string, params: PreviewHouseholdModuleRoundingImpact$Params, context?: HttpContext): Observable<StrictHttpResponse<RoundingImpactResponseDto>> {
+  const rb = new RequestBuilder(rootUrl, previewHouseholdModuleRoundingImpact.PATH, 'post');
   if (params) {
-    rb.path('scope', params.scope, {});
+    rb.path('householdId', params.householdId, {});
+    rb.path('moduleId', params.moduleId, {});
     rb.body(params.body, 'application/json');
   }
 
@@ -32,4 +34,4 @@ export function previewRoundingImpact(http: HttpClient, rootUrl: string, params:
   );
 }
 
-previewRoundingImpact.PATH = '/api/settings/{scope}/rounding-impact';
+previewHouseholdModuleRoundingImpact.PATH = '/api/households/{householdId}/modules/{moduleId}/settings/rounding-impact';

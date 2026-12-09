@@ -1,0 +1,36 @@
+<header class="flex flex-col gap-1">
+    <h1 class="text-2xl font-semibold tracking-tight">{{ "settings.household.title" | transloco }}</h1>
+    <p class="text-muted-foreground">
+        {{ "settings.household.subtitle" | transloco: { household: household()?.name ?? "" } }}
+        <a routerLink="/settings" class="font-medium text-primary underline-offset-4 hover:underline">
+            {{ "settings.household.appLink" | transloco }}
+        </a>
+    </p>
+</header>
+
+<section hlmCard class="gap-5 p-6" aria-labelledby="household-rounding-title">
+    <div class="flex flex-col gap-1">
+        <h2 id="household-rounding-title" class="text-lg font-semibold">{{ "rounding.title" | transloco }}</h2>
+        <p class="text-sm text-muted-foreground">{{ "rounding.householdDescription" | transloco }}</p>
+    </div>
+    <buddy-rounding-setting [layer]="layer" />
+</section>
+
+<section hlmCard class="gap-4 p-6" aria-labelledby="household-module-settings-title">
+    <h2 id="household-module-settings-title" class="text-lg font-semibold">
+        {{ "settings.household.modules" | transloco }}
+    </h2>
+    <ul class="flex flex-col gap-2">
+        @for (module of modules; track module.id) {
+            <li>
+                <a
+                    class="flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                    [routerLink]="'/' + module.settingsRoute"
+                >
+                    <span class="flex-1 font-medium">{{ module.labelKey | transloco }}</span>
+                    <ng-icon name="lucideChevronRight" class="text-muted-foreground" />
+                </a>
+            </li>
+        }
+    </ul>
+</section>

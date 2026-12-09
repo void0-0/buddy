@@ -9,6 +9,8 @@ import type { SequelizeSetting } from "../models/setting.model";
 import { SequelizeSettingsRepository } from "./sequelize-settings.repository";
 
 const SETTING_ID = "019b0e2a-a3b4-75c6-81d2-4d5e6f708192";
+const HOUSEHOLD_ID = "019b0e2a-3c4d-7e5f-8a6b-7c8d9e0f1a2b";
+const MODULE_SCOPE = `household:${HOUSEHOLD_ID}:module:monthly-budget` as const;
 
 interface FakeSettingModel {
     create: ReturnType<typeof vi.fn<(values: object, options: object) => Promise<void>>>;
@@ -81,13 +83,13 @@ describe("SequelizeSettingsRepository", () => {
         it("updates the live row of a key the layer stores, without reading it again", async () => {
             expect.hasAssertions();
 
-            await repository.saveChanges(SettingsLayer.of("module:monthly-budget", { amountRounding: "dollar" }), {
+            await repository.saveChanges(SettingsLayer.of(MODULE_SCOPE, { amountRounding: "dollar" }), {
                 amountRounding: "evenDollar"
             });
 
             expect(model.update).toHaveBeenCalledWith(
                 { value: "evenDollar" },
-                { transaction: undefined, where: { key: "amountRounding", scope: "module:monthly-budget" } }
+                { transaction: undefined, where: { key: "amountRounding", scope: MODULE_SCOPE } }
             );
             expect(model.create).not.toHaveBeenCalled();
         });
@@ -126,6 +128,24 @@ describe("SequelizeSettingsRepository", () => {
             expect(model.findAll).toHaveBeenCalledWith(
                 expect.objectContaining({ lock: Transaction.LOCK.UPDATE, where: { scope: { [Op.in]: ["app"] } } })
             );
+        });
+    });
+
+    describe("softDeleteByHousehold", () => {
+        it("soft-deletes the household layer and the layers of its modules only", async () => {
+            expect.hasAssertions();
+
+            await repository.softDeleteByHousehold(HOUSEHOLD_ID);
+
+            expect(model.destroy).toHaveBeenCalledWith({
+                transaction: undefined,
+                where: {
+                    [Op.or]: [
+                        { scope: `household:${HOUSEHOLD_ID}` },
+                        { scope: { [Op.like]: `household:${HOUSEHOLD_ID}:module:%` } }
+                    ]
+                }
+            });
         });
     });
 });

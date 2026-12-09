@@ -300,6 +300,14 @@ export class TemplateEditorStore {
     private onSaveError(error: unknown): void {
         const apiError = toApiError(error);
         switch (apiError.kind) {
+            case "amountNotRounded": {
+                // The rounding changed elsewhere: the amounts go back to the saved ones (the typed ones stay listed),
+                // and the next amounts typed are rounded to the new step.
+                this.notifier.error(error);
+                this.settings.reload();
+                this.reloadLatest();
+                return;
+            }
             case "templateUpdateInvalid": {
                 // The template changed shape meanwhile (a line or an income was deleted): start again from it.
                 this.notifier.error(error);
@@ -311,7 +319,6 @@ export class TemplateEditorStore {
                 return;
             }
             case "accountInUse":
-            case "amountNotRounded":
             case "domain":
             case "network":
             case "templateInvalid":

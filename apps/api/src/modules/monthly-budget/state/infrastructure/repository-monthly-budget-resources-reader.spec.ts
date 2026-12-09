@@ -105,28 +105,28 @@ describe("RepositoryMonthlyBudgetResourcesReader", () => {
         expect(incomes.findAllByHouseholdId).toHaveBeenCalledWith(HOUSEHOLD_ID, { transaction });
     });
 
-    it("lets the rounding impact name the incomes and expenses that will not conform", async () => {
+    it("lets the rounding impact name the incomes and expenses it rewrites", async () => {
         expect.hasAssertions();
 
-        const { items } = roundingImpact({ ...(await reader.read(HOUSEHOLD_ID)), template: { lines: [] } }, "dollar");
+        const { changes } = roundingImpact({ ...(await reader.read(HOUSEHOLD_ID)), template: { lines: [] } }, "dollar");
 
-        expect(items).toStrictEqual([
+        expect(changes).toStrictEqual([
             {
-                amountCents: 200_050,
+                afterCents: 200_000,
+                beforeCents: 200_050,
                 direction: "floor",
                 expenseName: null,
                 incomeName: "Salary",
                 participantName: "Alex",
-                suggestedCents: 200_000,
                 target: { incomeId: INCOME_ID, kind: "income" }
             },
             {
-                amountCents: 60_001,
+                afterCents: 60_100,
+                beforeCents: 60_001,
                 direction: "ceil",
                 expenseName: "Groceries",
                 incomeName: null,
                 participantName: null,
-                suggestedCents: 60_100,
                 target: { expenseId: VARIABLE_EXPENSE_ID, kind: "variableExpense" }
             }
         ]);

@@ -14,6 +14,7 @@ import { MockDatabaseTransactionsFactory } from "../../../../../common/transacti
 import { MockDatabaseTransactions } from "../../../../../common/transactions/database-transactions.mock";
 import { RealtimeEventPublisher } from "../../../../../realtime/realtime-event-publisher";
 import { ExpenseSyncHooks } from "../../../shared/application/registries/expense-sync-hooks";
+import { MonthlyBudgetRoundingAppliers } from "../../../shared/application/registries/monthly-budget-rounding-appliers";
 import { MonthlyBudgetRoundingService } from "../../../shared/application/services/monthly-budget-rounding.service";
 import { AmountNotRoundedException } from "../../../shared/domain/exceptions/amount-not-rounded.exception";
 import { FixedExpenseNotFoundException } from "../../domain/exceptions/fixed-expense-not-found.exception";
@@ -138,7 +139,12 @@ describe("FixedExpensesService", () => {
 
             const transaction = transactions.spawned[0];
 
-            expect(rounding.assertRounded).toHaveBeenCalledWith(120_000, "expense");
+            expect(rounding.assertRounded).toHaveBeenCalledWith(
+                HOUSEHOLD_ID,
+                120_000,
+                "expense",
+                transactions.spawned[0]
+            );
             expect(expenseAccounts.assertAccount).toHaveBeenCalledWith(HOUSEHOLD_ID, ACCOUNT_ID, transaction);
             expect(repository.create).toHaveBeenCalledWith(
                 { ...CREATE_REQUEST, householdId: HOUSEHOLD_ID, id: FIXED_EXPENSE_ID },
@@ -239,7 +245,12 @@ describe("FixedExpensesService", () => {
 
             await service.update(HOUSEHOLD_ID, FIXED_EXPENSE_ID, { accountId: OTHER_ACCOUNT_ID, amountCents: 125_000 });
 
-            expect(rounding.assertRounded).toHaveBeenCalledWith(125_000, "expense");
+            expect(rounding.assertRounded).toHaveBeenCalledWith(
+                HOUSEHOLD_ID,
+                125_000,
+                "expense",
+                transactions.spawned[0]
+            );
             expect(expenseAccounts.assertAccount).toHaveBeenCalledWith(
                 HOUSEHOLD_ID,
                 OTHER_ACCOUNT_ID,
@@ -365,6 +376,48 @@ describe("FixedExpensesService", () => {
 
             await expect(service.delete(HOUSEHOLD_ID, FIXED_EXPENSE_ID)).rejects.toThrow(FixedExpenseNotFoundException);
             expect(repository.softDelete).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("rounding rewrite", () => {
+        it("writes each rewritten expense amount, locked first, and publishes it", async () => {
+            expect.hasAssertions();
+
+            const appliers = new MonthlyBudgetRoundingAppliers();
+            const { unit, unitRef } = await TestBed.solitary(FixedExpensesService)
+                .mock(MonthlyBudgetRoundingAppliers)
+                .final(appliers)
+                .compile();
+            unit.onModuleInit();
+            const expenses = unitRef.get(FixedExpenseRepository);
+            expenses.findById.mockResolvedValue(fixedExpenseFixture({ amountCents: 120_050 }));
+            const transaction = new MockDatabaseTransactions();
+
+            await appliers.apply(
+                HOUSEHOLD_ID,
+                {
+                    fixedExpenses: [{ afterCents: 120_100, beforeCents: 120_050, id: FIXED_EXPENSE_ID }],
+                    incomes: [],
+                    lines: [],
+                    variableExpenses: []
+                },
+                transaction
+            );
+
+            expect(expenses.findById).toHaveBeenCalledWith(HOUSEHOLD_ID, FIXED_EXPENSE_ID, {
+                lock: RowLock.Update,
+                transaction
+            });
+            expect(expenses.update).toHaveBeenCalledWith(
+                HOUSEHOLD_ID,
+                FIXED_EXPENSE_ID,
+                expect.objectContaining({ amountCents: 120_100 }),
+                { transaction }
+            );
+            expect(unitRef.get(RealtimeEventPublisher).publish).toHaveBeenCalledWith(
+                { action: "updated", entity: "fixedExpense", householdId: HOUSEHOLD_ID, id: FIXED_EXPENSE_ID },
+                transaction
+            );
         });
     });
 });

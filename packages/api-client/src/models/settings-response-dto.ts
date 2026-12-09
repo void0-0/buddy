@@ -5,7 +5,10 @@ export interface SettingsResponseDto {
   effective: {
 'amountRounding': 'dollar' | 'evenDollar' | 'exact' | 'multipleOf5';
 };
-  scope: 'app' | 'module:monthly-budget';
+  inherited: {
+'amountRounding': 'dollar' | 'evenDollar' | 'exact' | 'multipleOf5';
+};
+  scope: (string | string | 'app');
   values: {
 'amountRounding'?: 'dollar' | 'evenDollar' | 'exact' | 'multipleOf5';
 };

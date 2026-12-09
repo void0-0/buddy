@@ -4,10 +4,12 @@ import type { Mocked } from "@suites/unit";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { HouseholdContextResolver } from "../../../../../common/household-context/household-context-resolver";
+import { RowLock } from "../../../../../common/persistence/row-lock";
 import { DatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory";
 import { MockDatabaseTransactionsFactory } from "../../../../../common/transactions/database-transactions-factory.mock";
 import { MonthlyBudgetResourcesReader } from "../../../shared/application/ports/monthly-budget-resources-reader";
 import { MonthlyBudgetRoundingService } from "../../../shared/application/services/monthly-budget-rounding.service";
+import { AmountNotRoundedException } from "../../../shared/domain/exceptions/amount-not-rounded.exception";
 import {
     ALEX_ID,
     GROCERIES_LINE_ID,
@@ -47,6 +49,7 @@ describe("TemplateService", () => {
     let repository: Mocked<TemplateRepository>;
     let writer: Mocked<TemplateWriter>;
     let householdContext: Mocked<HouseholdContextResolver>;
+    let rounding: Mocked<MonthlyBudgetRoundingService>;
     let transactions: MockDatabaseTransactionsFactory;
 
     beforeEach(async () => {
@@ -60,7 +63,8 @@ describe("TemplateService", () => {
         writer = unitRef.get(TemplateWriter);
         householdContext = unitRef.get(HouseholdContextResolver);
         unitRef.get(MonthlyBudgetResourcesReader).read.mockResolvedValue(resourcesFixture());
-        unitRef.get(MonthlyBudgetRoundingService).effectiveRounding.mockResolvedValue("exact");
+        rounding = unitRef.get(MonthlyBudgetRoundingService);
+        rounding.effectiveRounding.mockResolvedValue("exact");
         writer.toAmounts.mockImplementation((line) => ({
             contributions: line.contributions.map((contribution) => ({ ...contribution, id: "contribution" })),
             shares: line.shares.map((share) => ({ ...share, id: "share" }))
@@ -263,6 +267,74 @@ describe("TemplateService", () => {
                     version: 4
                 })
             );
+        });
+
+        it("refuses a changed share or contribution the household's rounding refuses, without writing", async () => {
+            expect.hasAssertions();
+
+            rounding.effectiveRounding.mockResolvedValue("dollar");
+
+            const error: unknown = await service
+                .update(HOUSEHOLD_ID, {
+                    lines: [
+                        {
+                            ...BALANCED_GROCERIES,
+                            shares: [
+                                { amountCents: 40_050, participantId: ALEX_ID },
+                                { amountCents: 19_950, participantId: SAM_ID }
+                            ]
+                        }
+                    ],
+                    version: 3
+                })
+                .catch((reason: unknown) => reason);
+
+            expect(error).toBeInstanceOf(AmountNotRoundedException);
+            expect((error as AmountNotRoundedException).toResponse()).toMatchObject({
+                amountCents: 40_050,
+                direction: "ceil",
+                rounding: "dollar",
+                suggestedCents: 40_100
+            });
+            expect(rounding.effectiveRounding).toHaveBeenCalledWith(HOUSEHOLD_ID, {
+                lock: RowLock.Share,
+                transaction: transactions.spawned[0]
+            });
+            expect(repository.syncLineAmounts).not.toHaveBeenCalled();
+            expect(transactions.spawned[0]?.rolledBack).toBe(true);
+        });
+
+        it("accepts an amount left as stored even when the rounding refuses it", async () => {
+            expect.hasAssertions();
+
+            rounding.effectiveRounding.mockResolvedValue("dollar");
+            // The rent line still holds 800.50 / 399.50 from before the rounding change (an unarchived household).
+            const oldRent = rentLineFixture({
+                contributions: [
+                    { amountCents: 80_050, incomeId: SALARY_ID, occurrenceIndex: 0 },
+                    { amountCents: 19_950, incomeId: WAGES_ID, occurrenceIndex: 0 },
+                    { amountCents: 20_000, incomeId: WAGES_ID, occurrenceIndex: 1 }
+                ],
+                shares: [
+                    { amountCents: 80_050, participantId: ALEX_ID },
+                    { amountCents: 39_950, participantId: SAM_ID }
+                ]
+            });
+            writer.lockForWrite.mockResolvedValue({
+                resources: resourcesFixture(),
+                storedVersion: 3,
+                template: templateFixture({ lines: [oldRent, groceriesLineFixture()] })
+            });
+
+            await service.update(HOUSEHOLD_ID, {
+                lines: [
+                    BALANCED_GROCERIES,
+                    { contributions: oldRent.contributions, id: RENT_LINE_ID, shares: oldRent.shares }
+                ],
+                version: 3
+            });
+
+            expect(repository.syncLineAmounts).toHaveBeenCalledTimes(2);
         });
 
         it("saves an unbalanced template: its validation reports it", async () => {

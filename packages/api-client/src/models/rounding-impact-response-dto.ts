@@ -3,22 +3,17 @@
 
 export interface RoundingImpactResponseDto {
   households: Array<{
+'effectiveBefore': 'dollar' | 'evenDollar' | 'exact' | 'multipleOf5';
 'householdId': string;
 'householdName': string;
 'impact': {
-'directions': {
-'contribution': 'ceil' | 'floor';
-'expense': 'ceil' | 'floor';
-'income': 'ceil' | 'floor';
-'share': 'ceil' | 'floor';
-};
-'items': Array<{
-'amountCents': number;
+'changes': Array<{
+'afterCents': number;
+'beforeCents': number;
 'direction': 'ceil' | 'floor';
 'expenseName': (string | null);
 'incomeName': (string | null);
 'participantName': (string | null);
-'suggestedCents': number;
 'target': ({
 'expenseId': string;
 'kind': 'fixedExpense' | 'variableExpense';
@@ -36,6 +31,89 @@ export interface RoundingImpactResponseDto {
 'participantId': string;
 });
 }>;
+'directions': {
+'contribution': 'ceil' | 'floor';
+'expense': 'ceil' | 'floor';
+'income': 'ceil' | 'floor';
+'share': 'ceil' | 'floor';
+};
+'newErrors': Array<({
+'accountId': string;
+'code': 'TEMPLATE_UNKNOWN_EXPENSE_ACCOUNT';
+'expenseId': string;
+'expenseKind': 'fixed' | 'variable';
+} | {
+'actualCents': number;
+'code': 'TEMPLATE_LINE_SHARES_MISMATCH';
+'expectedCents': number;
+'lineId': string;
+} | {
+'actualCents': number;
+'code': 'TEMPLATE_SHARE_CONTRIBUTIONS_MISMATCH';
+'expectedCents': number;
+'lineId': string;
+'participantId': string;
+} | {
+'allocatedCents': number;
+'code': 'TEMPLATE_PAYCHECK_OVERALLOCATED';
+'incomeId': string;
+'occurrenceIndex': number;
+'paycheckCents': number;
+} | {
+'amountCents': number;
+'code': 'TEMPLATE_CONTRIBUTION_NEGATIVE';
+'incomeId': string;
+'lineId': string;
+'occurrenceIndex': number;
+} | {
+'amountCents': number;
+'code': 'AMOUNT_NOT_ROUNDED';
+'direction': 'ceil' | 'floor';
+'rounding': 'dollar' | 'evenDollar' | 'exact' | 'multipleOf5';
+'suggestedCents': number;
+'target': ({
+'expenseId': string;
+'kind': 'fixedExpense' | 'variableExpense';
+} | {
+'incomeId': string;
+'kind': 'contribution';
+'lineId': string;
+'occurrenceIndex': number;
+} | {
+'incomeId': string;
+'kind': 'income';
+} | {
+'kind': 'share';
+'lineId': string;
+'participantId': string;
+});
+} | {
+'code': 'TEMPLATE_DUPLICATE_CONTRIBUTION' | 'TEMPLATE_UNKNOWN_OCCURRENCE';
+'incomeId': string;
+'lineId': string;
+'occurrenceIndex': number;
+} | {
+'code': 'TEMPLATE_DUPLICATE_LINE' | 'TEMPLATE_UNKNOWN_EXPENSE';
+'expenseId': string;
+'expenseKind': 'fixed' | 'variable';
+'lineId': string;
+} | {
+'code': 'TEMPLATE_DUPLICATE_SHARE' | 'TEMPLATE_UNKNOWN_PARTICIPANT';
+'lineId': string;
+'participantId': string;
+} | {
+'code': 'TEMPLATE_MISSING_LINE';
+'expenseId': string;
+'expenseKind': 'fixed' | 'variable';
+} | {
+'code': 'TEMPLATE_UNKNOWN_INCOME';
+'incomeId': string;
+'lineId': string;
+} | {
+'code': 'TEMPLATE_UNKNOWN_INCOME_PARTICIPANT';
+'incomeId': string;
+'participantId': string;
+})>;
 'rounding': 'dollar' | 'evenDollar' | 'exact' | 'multipleOf5';
 'templateWillBeInvalid': boolean;
 };

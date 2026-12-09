@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from "@angular/core";
 import { applyWhen, form, FormField, submit } from "@angular/forms/signals";
 import { Api, createIncome } from "@buddy/api-client";
-import { isConforming } from "@buddy/budget-core";
 import { centsSchema, incomeScheduleSchema, nameSchema } from "@buddy/contracts";
 import type { AmountRounding, Income, IncomeSchedule, Participant } from "@buddy/contracts";
 import { TranslocoPipe } from "@jsverse/transloco";
@@ -70,7 +69,6 @@ export class IncomeAddRowComponent {
     });
     protected readonly saving = signal(false);
     protected readonly errorKey = signal<string | null>(null);
-    protected readonly suggestedCents = signal<number | null>(null);
     protected readonly idPrefix = computed(() => `new-income-${this.participant().id}`);
 
     public async add(event: Event): Promise<void> {
@@ -79,7 +77,7 @@ export class IncomeAddRowComponent {
         this.submitted.set(true);
         await submit(this.draftForm, async () => {
             const { amountCents, name, schedule } = this.model();
-            if (amountCents === null || !isConforming(amountCents, this.rounding())) {
+            if (amountCents === null) {
                 return;
             }
             this.saving.set(true);
@@ -89,17 +87,15 @@ export class IncomeAddRowComponent {
                     householdId: this.participant().householdId
                 });
                 this.created.emit(income);
-                this.suggestedCents.set(null);
                 this.model.set({ amountCents: null, name: "", schedule: NEW_INCOME_SCHEDULE });
                 this.draftForm().reset();
                 this.submitted.set(false);
             } catch (error) {
                 const apiError = toApiError(error);
+                this.errorKey.set(apiErrorMessageKey(apiError));
                 if (apiError.kind === "amountNotRounded") {
-                    this.suggestedCents.set(apiError.body.suggestedCents);
+                    // The rounding changed elsewhere: the next amount typed is rounded to the new step.
                     this.settings.reload();
-                } else {
-                    this.errorKey.set(apiErrorMessageKey(apiError));
                 }
             } finally {
                 this.saving.set(false);

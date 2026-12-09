@@ -81,13 +81,13 @@ describe("RepositoryMonthlyBudgetStateReader", () => {
             ]
         });
 
-        const { items, templateWillBeInvalid } = roundingImpact(await reader.read(HOUSEHOLD_ID), "dollar");
+        const { changes, templateWillBeInvalid } = roundingImpact(await reader.read(HOUSEHOLD_ID), "dollar");
 
         expect(templateWillBeInvalid).toBe(true);
-        expect(items).toStrictEqual(
+        expect(changes).toStrictEqual(
             expect.arrayContaining([
                 expect.objectContaining({
-                    amountCents: 30_050,
+                    beforeCents: 30_050,
                     target: { kind: "share", lineId: groceriesLineFixture().id, participantId: SAM_ID }
                 })
             ])
