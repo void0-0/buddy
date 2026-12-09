@@ -4,6 +4,9 @@
     "tasks": {
         "generate:openapi": {
             "outputs": ["openapi.json", "dist/**"]
+        },
+        "start:dev": {
+            "passThroughEnv": ["PORT", "DB_*", "TZ", "CURRENCY", "BUDGET_MONTH_*"]
         }
     }
 }

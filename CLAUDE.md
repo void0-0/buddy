@@ -118,7 +118,8 @@ bun run test           # turbo run test (vitest, unit tests only)
 bun run lint           # oxlint --type-aware (errors fail, warnings do not)
 bun run format         # oxfmt
 bun run format:check   # what CI runs
-bun run start:dev      # turbo run start:dev
+bun run start:dev      # turbo run start:dev (needs apps/api/.env and a MySQL, e.g. the dev database below)
+(cd apps/api && docker compose up -d)  # local dev MySQL 8.4 (persistent volume, 127.0.0.1:DB_PORT, reads apps/api/.env)
 bun run generate:openapi  # writes apps/api/openapi.json (git-ignored), then regenerates packages/api-client/src
 bun run check:generated   # regenerates both (no cache), fails if packages/api-client/src differs from the generated client
 bun run check:guards      # project guards (tools/check-guards.ts), also run by CI
@@ -127,7 +128,10 @@ docker compose up -d --build  # self-host stack from this checkout (needs a root
 ```
 
 The API reads its configuration from environment variables (Bun loads `apps/api/.env`). `apps/api/.env.example` lists
-them with placeholders.
+them with placeholders. `apps/api/docker-compose.yml` (project `buddy-dev`) runs the local dev database from the same
+file: `DB_NAME`, `DB_USER` and `DB_PASSWORD` create the database and its user on the first start of the volume, and
+`DB_PORT` is the host port (loopback only). `turbo run start:dev` passes the API variables of the shell through
+(`passThroughEnv` in `apps/api/turbo.json`): add a new API variable there too.
 
 ## Hard conventions
 

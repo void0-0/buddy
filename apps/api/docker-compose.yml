@@ -1,0 +1,37 @@
+# Local development database: a persistent MySQL 8.4 for `bun run start:dev`. Run from apps/api:
+#   docker compose up -d        # start (data is kept in the buddy-dev_db-data volume)
+#   docker compose down         # stop, keeping the data
+#   docker compose down -v      # stop and erase the data
+# Settings come from apps/api/.env, the same file the API reads: DB_NAME, DB_USER and DB_PASSWORD create the database
+# and its user on the first start of the volume only (changing them later needs `down -v`, or the change made in MySQL
+# by hand). DB_PORT is the host port, published on 127.0.0.1 only.
+name: buddy-dev
+
+services:
+    db:
+        image: mysql:8.4
+        restart: unless-stopped
+        environment:
+            MYSQL_DATABASE: ${DB_NAME:-buddy}
+            MYSQL_USER: ${DB_USER:-buddy}
+            MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in apps/api/.env}
+            # The API only uses DB_USER: the root password is random and never needed.
+            MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+        ports:
+            - "127.0.0.1:${DB_PORT:-3306}:3306"
+        volumes:
+            - db-data:/var/lib/mysql
+        healthcheck:
+            # TCP on 127.0.0.1 only answers once the initialisation (database and user creation) is over.
+            test:
+                [
+                    "CMD-SHELL",
+                    'mysqladmin ping --host=127.0.0.1 --user="$$MYSQL_USER" --password="$$MYSQL_PASSWORD" --silent'
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+            start_period: 60s
+
+volumes:
+    db-data:

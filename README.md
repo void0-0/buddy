@@ -148,14 +148,20 @@ Keep dumps off the host (another disk, another machine), and test a restore from
 
 ## Development
 
-Requirements: [Bun](https://bun.sh) (the version in `package.json` `packageManager`), a MySQL 8.4 server, and
-[gitleaks](https://github.com/gitleaks/gitleaks#installing) for the pre-commit hook.
+Requirements: [Bun](https://bun.sh) (the version in `package.json` `packageManager`), Docker (for the local MySQL
+8.4 database, or your own MySQL 8.4 server), and [gitleaks](https://github.com/gitleaks/gitleaks#installing) for the
+pre-commit hook.
 
 ```bash
 bun install
-cp apps/api/.env.example apps/api/.env   # then set DB_PASSWORD and your local MySQL settings
+cp apps/api/.env.example apps/api/.env   # then set DB_PASSWORD (and DB_PORT if 3306 is taken on your machine)
+(cd apps/api && docker compose up -d)    # persistent MySQL on 127.0.0.1:DB_PORT, configured from apps/api/.env
 bun run start:dev                         # API on :3000, web app on :4200 (proxies /api to the API)
 ```
+
+`apps/api/docker-compose.yml` creates the database and its user from `DB_NAME`, `DB_USER` and `DB_PASSWORD` on the
+first start of its `buddy-dev_db-data` volume only. `docker compose down` keeps the data; `docker compose down -v`
+erases it (needed after changing those three variables).
 
 Checks, all run from the repository root (CI runs the same ones):
 
