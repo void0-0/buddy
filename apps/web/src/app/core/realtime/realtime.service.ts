@@ -36,6 +36,11 @@ export interface RealtimeWatchOptions {
     readonly entities: readonly RealtimeEntity[];
     /** Reloads what the page shows. */
     readonly reload: () => unknown;
+    /**
+     * Reloads without the "updated by another session" toast: for what runs in the background (global banners,
+     * settings caches), so the toast only shows on the screen being looked at.
+     */
+    readonly silent?: boolean;
 }
 
 /** How a join attempt ended. */
@@ -121,7 +126,7 @@ export class RealtimeService {
     /**
      * Keeps a page in step: reloads it on every event about its entities and after a reconnection, and shows the
      * discreet "updated by another session" toast for a change another tab made (events carry the socket of the tab
-     * whose request caused them).
+     * whose request caused them), unless the watch is `silent`.
      */
     public watch(options: RealtimeWatchOptions): Subscription {
         const changes = this.eventsFor(options.entities).pipe(map((event) => !this.isOwnChange(event)));
@@ -130,7 +135,7 @@ export class RealtimeService {
             .pipe(takeUntilDestroyed(options.destroyRef))
             .subscribe((remote) => {
                 options.reload();
-                if (remote) {
+                if (remote && options.silent !== true) {
                     this.notifier.notify();
                 }
             });

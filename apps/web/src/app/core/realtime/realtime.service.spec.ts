@@ -196,4 +196,23 @@ describe("the realtime service", () => {
         expect(reload).toHaveBeenCalledTimes(2);
         expect(notify).toHaveBeenCalledTimes(1);
     });
+
+    it("reloads a silent watch without the toast", async () => {
+        expect.hasAssertions();
+
+        socket.fire("connect");
+        await settle();
+        const reload = vi.fn<() => void>();
+        service.watch({ destroyRef: TestBed.inject(DestroyRef), entities: ["template"], reload, silent: true });
+        socket.fire(REALTIME_EVENT_MESSAGE, {
+            action: "updated",
+            entity: "template",
+            householdId: MAPLE.id,
+            id: "theirs",
+            originSocketId: "Zz9_other-socket-idXY"
+        });
+
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(notify).not.toHaveBeenCalled();
+    });
 });

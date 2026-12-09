@@ -1,0 +1,135 @@
+<hlm-dialog [state]="state()" (closed)="onClosed()">
+    <hlm-dialog-content
+        *hlmDialogPortal
+        class="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+        data-testid="auto-balance-dialog"
+        [closeLabel]="'common.close' | transloco"
+    >
+        @if (request(); as request) {
+            <hlm-dialog-header>
+                <h2 hlmDialogTitle>
+                    @if (request.expenseName; as expenseName) {
+                        {{ "template.autoBalance.titleLine" | transloco: { expense: expenseName } }}
+                    } @else {
+                        {{ "template.autoBalance.titleAll" | transloco }}
+                    }
+                </h2>
+                <p hlmDialogDescription>{{ "template.autoBalance.description" | transloco }}</p>
+            </hlm-dialog-header>
+
+            @if (preview(); as preview) {
+                <section class="flex flex-col gap-3" data-testid="auto-balance-preview">
+                    @if (preview.lines.length === 0) {
+                        <p class="text-sm text-muted-foreground">{{ "template.autoBalance.nothing" | transloco }}</p>
+                    }
+                    @for (line of preview.lines; track line.id) {
+                        <div class="flex flex-col gap-1.5 rounded-lg border p-3">
+                            <p class="font-medium">{{ line.expenseName }}</p>
+                            @for (share of line.shares; track share.name) {
+                                <p class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                    <span class="text-muted-foreground">{{ share.name }}</span>
+                                    <span class="flex items-center gap-1.5 tabular-nums">
+                                        <span class="text-muted-foreground">{{ share.before | buddyAmount }}</span>
+                                        <ng-icon name="lucideArrowRight" class="text-muted-foreground" />
+                                        <span class="font-medium">{{ share.after | buddyAmount }}</span>
+                                    </span>
+                                </p>
+                            }
+                        </div>
+                    }
+                    @if (preview.issues.length > 0) {
+                        <ul
+                            class="flex flex-col gap-1.5 rounded-lg border border-warning/60 bg-warning/15 p-3 text-sm"
+                            data-testid="auto-balance-issues"
+                        >
+                            @for (issue of preview.issues; track $index) {
+                                <li class="flex items-start gap-2">
+                                    <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" />
+                                    {{
+                                        "template.autoBalance.issues." + issue.code
+                                            | transloco: { expense: issue.expense, participant: issue.participant }
+                                    }}
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+                <hlm-dialog-footer>
+                    <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="back()">
+                        {{ "template.autoBalance.back" | transloco }}
+                    </button>
+                    <button
+                        hlmBtn
+                        type="button"
+                        data-testid="auto-balance-apply"
+                        [disabled]="busy() || preview.lines.length === 0"
+                        (click)="apply()"
+                    >
+                        {{ "template.autoBalance.apply" | transloco }}
+                    </button>
+                </hlm-dialog-footer>
+            } @else {
+                <fieldset class="flex flex-col gap-2">
+                    <legend class="mb-1 text-sm font-semibold">
+                        {{ "template.autoBalance.distribution" | transloco }}
+                    </legend>
+                    @for (option of distributions; track option) {
+                        <label
+                            class="flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-checked:border-primary has-checked:bg-primary/5"
+                        >
+                            <input
+                                type="radio"
+                                name="auto-balance-distribution"
+                                class="mt-1 accent-primary"
+                                [value]="option"
+                                [checked]="distribution() === option"
+                                (change)="distribution.set(option)"
+                            />
+                            <span class="flex flex-col">
+                                <span class="font-medium">
+                                    {{ "template.autoBalance.distributions." + option + ".label" | transloco }}
+                                </span>
+                                <span class="text-sm text-muted-foreground">
+                                    {{ "template.autoBalance.distributions." + option + ".description" | transloco }}
+                                </span>
+                            </span>
+                        </label>
+                    }
+                </fieldset>
+                @if (participants().length > 1) {
+                    <fieldset class="flex flex-col gap-2">
+                        <legend class="mb-1 text-sm font-semibold">
+                            {{ "template.autoBalance.kept" | transloco }}
+                        </legend>
+                        <p class="text-sm text-muted-foreground">{{ "template.autoBalance.keptHint" | transloco }}</p>
+                        @for (participant of participants(); track participant.id) {
+                            <label class="flex cursor-pointer items-center gap-3 rounded-lg px-1 py-1">
+                                <input
+                                    type="checkbox"
+                                    class="size-4 accent-primary"
+                                    [checked]="kept().has(participant.id)"
+                                    (change)="toggleKept(participant.id, $event)"
+                                />
+                                {{ participant.name }}
+                            </label>
+                        }
+                    </fieldset>
+                }
+                <hlm-dialog-footer>
+                    <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="cancel()">
+                        {{ "common.cancel" | transloco }}
+                    </button>
+                    <button
+                        hlmBtn
+                        type="button"
+                        data-testid="auto-balance-propose"
+                        [disabled]="busy()"
+                        (click)="propose()"
+                    >
+                        {{ "template.autoBalance.propose" | transloco }}
+                    </button>
+                </hlm-dialog-footer>
+            }
+        }
+    </hlm-dialog-content>
+</hlm-dialog>

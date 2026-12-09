@@ -11,42 +11,31 @@ export const MONTHLY_BUDGET_ROUTES: Routes = [
             {
                 path: "months",
                 loadComponent: async () =>
-                    import("../core/placeholder/placeholder-page.component").then(
-                        (module) => module.PlaceholderPageComponent
-                    ),
-                data: { hideTitle: true, titleKey: "modules.monthlyBudget.pages.months" }
+                    import("./months/months-page.component").then((module) => module.MonthsPageComponent)
             },
             {
                 path: "template",
                 loadComponent: async () =>
-                    import("../core/placeholder/placeholder-page.component").then(
-                        (module) => module.PlaceholderPageComponent
-                    ),
-                data: { hideTitle: true, titleKey: "modules.monthlyBudget.pages.template" }
+                    import("./template/template-editor-page.component").then(
+                        (module) => module.TemplateEditorPageComponent
+                    )
             },
             {
                 path: "incomes",
                 loadComponent: async () =>
-                    import("../core/placeholder/placeholder-page.component").then(
-                        (module) => module.PlaceholderPageComponent
-                    ),
-                data: { hideTitle: true, titleKey: "modules.monthlyBudget.pages.incomes" }
+                    import("./incomes/incomes-page.component").then((module) => module.IncomesPageComponent)
             },
             {
                 path: "expenses",
                 loadComponent: async () =>
-                    import("../core/placeholder/placeholder-page.component").then(
-                        (module) => module.PlaceholderPageComponent
-                    ),
-                data: { hideTitle: true, titleKey: "modules.monthlyBudget.pages.expenses" }
+                    import("./expenses/expenses-page.component").then((module) => module.ExpensesPageComponent)
             },
             {
                 path: "settings",
                 loadComponent: async () =>
-                    import("../core/placeholder/placeholder-page.component").then(
-                        (module) => module.PlaceholderPageComponent
-                    ),
-                data: { hideTitle: true, titleKey: "modules.monthlyBudget.pages.settings" }
+                    import("./settings/module-settings-page.component").then(
+                        (module) => module.ModuleSettingsPageComponent
+                    )
             }
         ]
     }

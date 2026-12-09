@@ -374,6 +374,36 @@ The UI must feel simple, inviting and easy to use, on a professional base.
     - UI strings go through Transloco only; `buddyDate` (date-fns `enCA` / `frCA`) and `buddyAmount`
       (`Intl.NumberFormat`, cents) follow the active language. `localStorage` goes through `BrowserStorage` (never
       throws).
+- Web feature conventions (step 9):
+    - A module registers its navigation shortcuts (`BuddyModule.shortcuts`, two keys such as `g m`, listed by `?`) and
+      what it shows on every page (`startInShell(injector)`, which lazy-loads its global banners and runs them in the
+      shell's injection context). `KeyboardShortcuts` ignores keys typed in a field, in a dialog or with a modifier.
+    - Household-scoped pages load with `householdResource()` (reloaded when the current household changes), reload on
+      `RealtimeService.watch()`, update optimistically (a refused change reverts only its own fields, `revertChange`)
+      and disable or hide every write while `isReadOnly()`. Background watchers (global banners, settings caches) pass
+      `silent: true`, so the "updated by another session" toast only shows on the screen being looked at. "Today"
+      comes from `Clock`, a signal in the instance time zone that ticks at each midnight, never from the browser.
+    - The template editor saves one request at a time and sends the version its pending edits (or its auto-balance
+      proposal) were based on, so a change saved elsewhere meanwhile is a `TEMPLATE_VERSION_CONFLICT`, never
+      overwritten; switching household saves the pending edits to their household, then starts afresh.
+    - Amounts are typed in `buddy-amount-input` (cents; committed on blur or Enter; shows the effective step and the
+      correction in the direction of its kind). An income or expense amount that breaks the effective rounding is not
+      sent; an `AMOUNT_NOT_ROUNDED` answer feeds `suggestedCents` and reloads the settings. Enter moves to the next
+      `[data-buddy-field]` element.
+    - Quick-add rows validate only once submitted (`applyWhen(path, () => submitted(), arkValidator(draftSchema))`),
+      so an empty row that loses the focus shows no error; the draft schema refuses an empty (`null`) amount or account,
+      read as "required" by `arkErrorMessage`. They start on the 1st (incomes and fixed expenses; a variable expense
+      has no due date) with the last account used (`LastUsedAccount`, a signal persisted per household).
+    - Below `sm`, toasts are lifted above a module's bottom tab bar (`[data-bottom-tab-bar]`, rule in
+      `src/tailwind.css`).
+    - An input that resets its text (Escape, a reverted value) also writes the DOM value: a binding returning to the
+      last rendered text sees no change.
+    - `hlm-checkbox.writeValue` also sets the inner brain checkbox, which sets its own state after emitting
+      `checkedChange`: undo a refused click with `writeValue` after the next render (`afterNextRender`).
+    - Specs make a fake call fail with `apiFailure(new HttpErrorResponse(...))` (`src/testing/fake-api.ts`), replace
+      the household context and the realtime service with `src/testing/fake-household-context.ts` /
+      `fake-realtime.ts`, and, under fake timers, advance the timers and call `detectChanges()` instead of
+      `whenStable()` (the zoneless scheduler runs on those timers).
 - Migrations run in `MigrationRunner.onModuleInit`. Jobs that must run at startup against the migrated schema (the
   budget-month generation) use `onApplicationBootstrap`, which runs after every `onModuleInit`. The
   `BudgetMonthGenerationTask` registers its daily cron (`BUDGET_MONTH_JOB_TIME` in `TZ`) in the `SchedulerRegistry`

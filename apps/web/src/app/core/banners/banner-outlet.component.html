@@ -10,26 +10,32 @@
             [class]="toneClasses[banner.tone]"
             [attr.data-tone]="banner.tone"
         >
-            <span
-                class="flex size-7 shrink-0 items-center justify-center rounded-full"
-                [class]="iconClasses[banner.tone]"
-            >
-                @switch (banner.tone) {
-                    @case ("warning") {
-                        <ng-icon name="lucideTriangleAlert" />
+            @if (banner.budou; as budou) {
+                <buddy-budou class="size-12 shrink-0" [state]="budou" />
+            } @else {
+                <span
+                    class="flex size-7 shrink-0 items-center justify-center rounded-full"
+                    [class]="iconClasses[banner.tone]"
+                >
+                    @switch (banner.tone) {
+                        @case ("warning") {
+                            <ng-icon name="lucideTriangleAlert" />
+                        }
+                        @case ("destructive") {
+                            <ng-icon name="lucideCircleAlert" />
+                        }
+                        @default {
+                            <ng-icon name="lucideInfo" />
+                        }
                     }
-                    @case ("destructive") {
-                        <ng-icon name="lucideCircleAlert" />
-                    }
-                    @default {
-                        <ng-icon name="lucideInfo" />
-                    }
-                }
-            </span>
+                </span>
+            }
             <p class="min-w-0 flex-1 text-foreground">{{ banner.messageKey | transloco: banner.params }}</p>
             @for (action of banner.actions ?? []; track action.labelKey) {
                 @if (linkOf(action); as link) {
-                    <a hlmBtn variant="outline" size="sm" [routerLink]="link">{{ action.labelKey | transloco }}</a>
+                    <a hlmBtn variant="outline" size="sm" [routerLink]="link" [queryParams]="queryParamsOf(action)">
+                        {{ action.labelKey | transloco: banner.params }}
+                    </a>
                 } @else {
                     <button hlmBtn variant="outline" size="sm" type="button" (click)="run(action)">
                         {{ action.labelKey | transloco }}

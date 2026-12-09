@@ -1,0 +1,115 @@
+<header class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-1">
+        <h1 class="text-2xl font-semibold tracking-tight">{{ "incomes.title" | transloco }}</h1>
+        <p class="text-muted-foreground">{{ "incomes.subtitle" | transloco }}</p>
+    </div>
+    @if (groups().length > 0) {
+        <p class="rounded-full bg-muted px-4 py-1.5 text-sm" data-testid="incomes-household-total">
+            {{ "incomes.householdTotal" | transloco }}
+            <span class="font-semibold tabular-nums">{{ householdMonthlyCents() | buddyAmount }}</span>
+        </p>
+    }
+</header>
+
+@if (loaded()) {
+    @if (groups().length === 0) {
+        <buddy-empty-state
+            [title]="'incomes.noParticipants.title' | transloco"
+            [description]="'incomes.noParticipants.description' | transloco"
+        >
+            <a hlmBtn routerLink="/participants">
+                <ng-icon name="lucideUsers" />
+                {{ "incomes.noParticipants.action" | transloco }}
+            </a>
+        </buddy-empty-state>
+    }
+    @for (group of groups(); track group.participant.id) {
+        <section hlmCard class="gap-4 p-4 sm:p-6" [attr.data-testid]="'incomes-' + group.participant.id">
+            <header class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 class="text-lg font-semibold">{{ group.participant.name }}</h2>
+                <p class="text-sm text-muted-foreground">
+                    {{ "incomes.monthlyTotal" | transloco }}
+                    <span class="font-semibold text-foreground tabular-nums" data-testid="incomes-monthly-total">
+                        {{ group.monthlyCents | buddyAmount }}
+                    </span>
+                </p>
+            </header>
+            @if (group.incomes.length === 0) {
+                <p class="text-sm text-muted-foreground">{{ "incomes.none" | transloco }}</p>
+            }
+            <ul class="flex flex-col gap-3">
+                @for (income of group.incomes; track income.id) {
+                    <li
+                        class="grid grid-cols-1 gap-2 rounded-xl bg-muted/40 p-3 md:grid-cols-[minmax(0,1fr)_9rem_minmax(0,1.4fr)_auto] md:items-start"
+                        data-testid="income-row"
+                    >
+                        <buddy-inline-text-input
+                            [value]="income.name"
+                            [disabled]="readOnly()"
+                            [label]="'incomes.name' | transloco"
+                            [errorKey]="errors.get(income.id)"
+                            (saved)="rename(income, $event)"
+                        />
+                        <buddy-amount-input
+                            compact
+                            kind="income"
+                            empty="revert"
+                            [value]="income.amountCents"
+                            [rounding]="rounding()"
+                            [suggestedCents]="suggestions.get(income.id)"
+                            [disabled]="readOnly()"
+                            [label]="'incomes.amountOf' | transloco: { name: income.name }"
+                            (committed)="save(income, { amountCents: $event })"
+                        />
+                        <buddy-schedule-editor
+                            [value]="income.schedule"
+                            [disabled]="readOnly()"
+                            [idPrefix]="'income-' + income.id"
+                            (changed)="save(income, { schedule: $event })"
+                        />
+                        @if (!readOnly()) {
+                            <button
+                                hlmBtn
+                                variant="ghost"
+                                size="icon-sm"
+                                type="button"
+                                class="justify-self-end text-destructive"
+                                [attr.aria-label]="'incomes.delete.action' | transloco: { name: income.name }"
+                                (click)="toDelete.set(income)"
+                            >
+                                <ng-icon name="lucideTrash2" />
+                            </button>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (!readOnly()) {
+                <buddy-income-add-row
+                    [participant]="group.participant"
+                    [rounding]="rounding()"
+                    (created)="added($event)"
+                />
+            }
+        </section>
+    }
+} @else if (participants.error() || incomes.error()) {
+    <p class="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm" role="alert">
+        {{ "errors.loading" | transloco }}
+    </p>
+} @else {
+    <div class="flex flex-col gap-3" aria-hidden="true">
+        <hlm-skeleton class="h-40 w-full rounded-xl" />
+        <hlm-skeleton class="h-40 w-full rounded-xl" />
+    </div>
+}
+
+<buddy-confirm-dialog
+    destructive
+    confirmKey="incomes.delete.confirm"
+    [open]="toDelete() !== null"
+    [busy]="deleting()"
+    [title]="'incomes.delete.title' | transloco: { name: toDelete()?.name ?? '' }"
+    [description]="'incomes.delete.description' | transloco"
+    (confirmed)="confirmDelete()"
+    (cancelled)="toDelete.set(null)"
+/>

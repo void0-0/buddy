@@ -53,6 +53,13 @@ describe("arkValidator", () => {
 });
 
 /** The issues of a failed validation (none when it passed). */
+/** A draft amount, empty (`null`) until typed: refused while empty, as the quick-add rows do. */
+const draft = type({
+    amount: type("number")
+        .or("null")
+        .narrow((value, ctx) => value !== null || ctx.mustBe("an amount"))
+});
+
 function issuesOf(result: unknown): readonly ArkError[] {
     return result instanceof type.errors ? result.issues : [];
 }
@@ -69,6 +76,14 @@ describe("arkErrorMessage", () => {
             { messageKey: "validation.max", params: { limit: 5 } },
             { messageKey: "validation.divisor", params: { limit: 5 } },
             { messageKey: "validation.pattern", params: {} }
+        ]);
+    });
+
+    it("reads a null value refused by any rule as a missing value", () => {
+        expect.hasAssertions();
+
+        expect(issuesOf(draft({ amount: null })).map((error) => arkErrorMessage(error))).toStrictEqual([
+            { messageKey: "validation.required", params: {} }
         ]);
     });
 });

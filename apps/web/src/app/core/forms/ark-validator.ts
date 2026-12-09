@@ -14,8 +14,12 @@ export interface ArkFieldError extends ValidationError.WithOptionalFieldTree {
     readonly params: Readonly<Record<string, number | string>>;
 }
 
-/** The Transloco key and parameters of an ArkType error. */
+/** The Transloco key and parameters of an ArkType error; a `null` value reads as a missing one. */
 export function arkErrorMessage(error: ArkError): Pick<ArkFieldError, "messageKey" | "params"> {
+    // An empty value (a draft amount or choice left at `null`) is missing, whatever rule refused it.
+    if (error.data === null) {
+        return { messageKey: "validation.required", params: {} };
+    }
     const rule: unknown = "rule" in error ? error.rule : undefined;
     const limit = typeof rule === "number" || typeof rule === "string" ? rule : undefined;
     switch (error.code) {

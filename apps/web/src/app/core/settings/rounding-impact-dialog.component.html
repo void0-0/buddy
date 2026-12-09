@@ -1,0 +1,98 @@
+<hlm-dialog [state]="state()" (closed)="onClosed()">
+    <hlm-dialog-content
+        *hlmDialogPortal
+        class="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+        data-testid="rounding-impact-dialog"
+        [showCloseButton]="false"
+    >
+        @if (impact(); as impact) {
+            <hlm-dialog-header>
+                <h2 hlmDialogTitle>{{ "rounding.impact.title" | transloco }}</h2>
+                <p hlmDialogDescription>
+                    {{
+                        "rounding.impact.description"
+                            | transloco: { rounding: ("rounding.options." + impact.rounding + ".label" | transloco) }
+                    }}
+                </p>
+            </hlm-dialog-header>
+
+            <section class="flex flex-col gap-2" [attr.aria-label]="'rounding.impact.rules' | transloco">
+                <h3 class="text-sm font-semibold">{{ "rounding.impact.rules" | transloco }}</h3>
+                <ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2" data-testid="rounding-rules">
+                    @for (rule of rules(); track rule.kind) {
+                        <li class="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
+                            <ng-icon
+                                class="text-muted-foreground"
+                                [name]="rule.direction === 'floor' ? 'lucideArrowDown' : 'lucideArrowUp'"
+                            />
+                            <span>
+                                {{
+                                    "rounding.impact.rule." + rule.direction
+                                        | transloco
+                                            : {
+                                                  kind: ("rounding.kinds." + rule.kind | transloco),
+                                                  step: (step() | buddyAmount)
+                                              }
+                                }}
+                            </span>
+                        </li>
+                    }
+                </ul>
+            </section>
+
+            @for (household of households(); track household.householdId) {
+                <section class="flex flex-col gap-2" [attr.data-testid]="'rounding-impact-' + household.householdId">
+                    @if (households().length > 1) {
+                        <h3 class="text-sm font-semibold">{{ household.householdName }}</h3>
+                    }
+                    @if (household.items.length === 0) {
+                        <p class="flex items-center gap-2 text-sm text-muted-foreground">
+                            <ng-icon name="lucideCircleCheck" />
+                            {{ "rounding.impact.nothing" | transloco }}
+                        </p>
+                    } @else {
+                        <p class="text-sm">
+                            {{ "rounding.impact.nonConforming" | transloco: { count: household.items.length } }}
+                        </p>
+                        <ul class="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-lg border p-2 text-sm">
+                            @for (item of household.items; track $index) {
+                                <li class="flex flex-wrap items-baseline justify-between gap-x-3 px-1 py-0.5">
+                                    <span>{{ item.label.key | transloco: item.label.params }}</span>
+                                    <span class="text-muted-foreground tabular-nums">
+                                        {{ item.amountCents | buddyAmount }} → {{ item.suggestedCents | buddyAmount }}
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (household.impact.templateWillBeInvalid) {
+                        <p
+                            class="flex items-start gap-2 rounded-lg border border-warning/60 bg-warning/15 px-3 py-2 text-sm"
+                            data-testid="rounding-template-invalid"
+                        >
+                            <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" />
+                            {{ "rounding.impact.templateInvalid" | transloco }}
+                        </p>
+                    }
+                </section>
+            }
+
+            <p class="text-xs text-muted-foreground">{{ "rounding.impact.notRewritten" | transloco }}</p>
+
+            <hlm-dialog-footer>
+                <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="cancel()">
+                    {{ "common.cancel" | transloco }}
+                </button>
+                <button
+                    hlmBtn
+                    type="button"
+                    data-testid="rounding-impact-confirm"
+                    [disabled]="busy()"
+                    (click)="confirm()"
+                >
+                    {{ "rounding.impact.save" | transloco }}
+                </button>
+            </hlm-dialog-footer>
+        }
+    </hlm-dialog-content>
+</hlm-dialog>

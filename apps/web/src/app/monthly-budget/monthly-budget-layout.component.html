@@ -18,6 +18,7 @@
     class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
     [attr.aria-label]="'modules.monthlyBudget.name' | transloco"
     data-testid="bottom-tab-bar"
+    data-bottom-tab-bar
 >
     @for (page of pages; track page.path) {
         <a

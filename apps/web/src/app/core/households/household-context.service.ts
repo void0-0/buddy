@@ -1,5 +1,5 @@
 import { computed, inject, Service, signal } from "@angular/core";
-import { Api, createHousehold, listHouseholds, unarchiveHousehold } from "@buddy/api-client";
+import { Api, createHousehold, deleteHousehold, listHouseholds, unarchiveHousehold } from "@buddy/api-client";
 import type { Household } from "@buddy/contracts";
 import { isDefined } from "@recursyve/nice-ts-utils";
 
@@ -24,6 +24,8 @@ export class HouseholdContextService {
     private readonly householdsState = signal<readonly Household[]>([]);
     private readonly currentIdState = signal<string | null>(null);
     private readonly loadedState = signal(false);
+    /** Households deleted from this tab: losing the current one that way needs no "deleted elsewhere" toast. */
+    private readonly deletedHere = new Set<string>();
 
     /** Every household, archived ones included, by name. */
     public readonly households = this.householdsState.asReadonly();
@@ -57,7 +59,7 @@ export class HouseholdContextService {
         this.householdsState.set(households);
         this.loadedState.set(true);
         this.currentIdState.set(currentId);
-        if (previousId !== null && currentId !== previousId) {
+        if (previousId !== null && currentId !== previousId && !this.deletedHere.has(previousId)) {
             this.notifier.notifyCurrentDeleted();
         }
     }
@@ -84,6 +86,16 @@ export class HouseholdContextService {
         await this.load();
         this.select(household.id);
         return household;
+    }
+
+    /**
+     * Deletes a household from this tab, then reloads the households. When it was the current one, the first active
+     * household takes over without the "deleted in another session" toast.
+     */
+    public async delete(householdId: string): Promise<void> {
+        this.deletedHere.add(householdId);
+        await this.api.invoke(deleteHousehold, { id: householdId });
+        await this.load();
     }
 
     /** Makes an archived household active again, then reloads the households. */

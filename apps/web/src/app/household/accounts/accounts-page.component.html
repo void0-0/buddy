@@ -1,0 +1,135 @@
+<header class="flex flex-col gap-1">
+    <h1 class="text-2xl font-semibold tracking-tight">{{ "accounts.title" | transloco }}</h1>
+    <p class="text-muted-foreground">{{ "accounts.subtitle" | transloco }}</p>
+</header>
+
+@if (accounts.hasValue()) {
+    @if (sorted().length === 0) {
+        <buddy-empty-state
+            [title]="'accounts.empty.title' | transloco"
+            [description]="'accounts.empty.description' | transloco"
+        />
+    } @else {
+        <ul class="flex flex-col gap-2" data-testid="accounts-list">
+            @for (account of sorted(); track account.id) {
+                <li hlmCard class="flex-row items-start gap-3 p-3 sm:p-4" data-testid="account-row">
+                    <span
+                        class="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground"
+                    >
+                        <ng-icon name="lucideLandmark" />
+                    </span>
+                    <div class="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
+                        <buddy-inline-text-input
+                            [value]="account.name"
+                            [disabled]="readOnly()"
+                            [label]="'accounts.name' | transloco"
+                            [errorKey]="rowErrors()[account.id] ?? null"
+                            (saved)="rename(account, $event)"
+                        />
+                        <buddy-inline-text-input
+                            optional
+                            [value]="account.note"
+                            [schema]="noteSchema"
+                            [disabled]="readOnly()"
+                            [label]="'accounts.note' | transloco"
+                            [placeholder]="'accounts.notePlaceholder' | transloco"
+                            (saved)="save(account, { note: $event })"
+                        />
+                    </div>
+                    @if (!readOnly()) {
+                        <button
+                            hlmBtn
+                            variant="ghost"
+                            size="icon-sm"
+                            type="button"
+                            class="mt-0.5 text-destructive"
+                            [attr.aria-label]="'accounts.delete.action' | transloco: { name: account.name }"
+                            (click)="toDelete.set(account)"
+                        >
+                            <ng-icon name="lucideTrash2" />
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+} @else if (accounts.error()) {
+    <p class="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm" role="alert">
+        {{ "errors.loading" | transloco }}
+    </p>
+} @else {
+    <div class="flex flex-col gap-2" aria-hidden="true">
+        <hlm-skeleton class="h-16 w-full rounded-xl" />
+        <hlm-skeleton class="h-16 w-full rounded-xl" />
+    </div>
+}
+
+@if (!readOnly()) {
+    <form
+        class="flex flex-col gap-2 rounded-xl border border-dashed p-3 sm:flex-row sm:items-start sm:p-4"
+        novalidate
+        data-testid="account-add"
+        (submit)="add($event)"
+    >
+        <div class="flex flex-1 flex-col gap-1">
+            <input
+                hlmInput
+                id="new-account-name"
+                autocomplete="off"
+                data-buddy-field
+                [formField]="addForm.name"
+                [placeholder]="'accounts.newPlaceholder' | transloco"
+                [attr.aria-label]="'accounts.newLabel' | transloco"
+                aria-describedby="new-account-errors"
+            />
+            <div id="new-account-errors" class="flex flex-col gap-1">
+                <buddy-field-errors [field]="addForm.name" />
+                @if (addErrorKey(); as key) {
+                    <p class="text-sm text-destructive" role="alert">{{ key | transloco }}</p>
+                }
+            </div>
+        </div>
+        <input
+            hlmInput
+            class="sm:flex-1"
+            autocomplete="off"
+            data-buddy-field
+            [formField]="addForm.note"
+            [placeholder]="'accounts.notePlaceholder' | transloco"
+            [attr.aria-label]="'accounts.note' | transloco"
+        />
+        <button hlmBtn type="submit" data-buddy-field [disabled]="adding()">
+            <ng-icon name="lucidePlus" />
+            {{ "common.add" | transloco }}
+        </button>
+    </form>
+}
+
+<buddy-confirm-dialog
+    destructive
+    confirmKey="accounts.delete.confirm"
+    [open]="toDelete() !== null"
+    [busy]="deleting()"
+    [title]="'accounts.delete.title' | transloco: { name: toDelete()?.name ?? '' }"
+    (confirmed)="confirmDelete()"
+    (cancelled)="toDelete.set(null)"
+/>
+
+<buddy-confirm-dialog
+    informational
+    confirmKey="common.ok"
+    [open]="inUse() !== null"
+    [title]="'accounts.inUse.title' | transloco: { name: inUse()?.account?.name ?? '' }"
+    [description]="'accounts.inUse.description' | transloco"
+    (confirmed)="inUse.set(null)"
+    (cancelled)="inUse.set(null)"
+>
+    <ul class="flex flex-col gap-1 rounded-lg border p-3 text-sm" data-testid="account-in-use-expenses">
+        @for (expense of inUse()?.expenses ?? []; track expense.id) {
+            <li class="flex items-center justify-between gap-3">
+                <span class="font-medium">{{ expense.name }}</span>
+                <span class="text-muted-foreground">{{ "accounts.inUse.kinds." + expense.kind | transloco }}</span>
+            </li>
+        }
+    </ul>
+</buddy-confirm-dialog>

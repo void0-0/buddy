@@ -1,0 +1,27 @@
+<hlm-alert-dialog [state]="state()" (closed)="onClosed()">
+    <hlm-alert-dialog-content *hlmAlertDialogPortal>
+        <hlm-alert-dialog-header>
+            <h2 hlmAlertDialogTitle>{{ title() }}</h2>
+            @if (description(); as description) {
+                <p hlmAlertDialogDescription>{{ description }}</p>
+            }
+        </hlm-alert-dialog-header>
+        <ng-content />
+        <hlm-alert-dialog-footer>
+            @if (!informational()) {
+                <button hlmAlertDialogCancel data-testid="confirm-dialog-cancel" [disabled]="busy()">
+                    {{ cancelKey() | transloco }}
+                </button>
+            }
+            <button
+                hlmAlertDialogAction
+                data-testid="confirm-dialog-confirm"
+                [variant]="destructive() ? 'destructive' : 'default'"
+                [disabled]="busy()"
+                (click)="confirm()"
+            >
+                {{ confirmKey() | transloco }}
+            </button>
+        </hlm-alert-dialog-footer>
+    </hlm-alert-dialog-content>
+</hlm-alert-dialog>

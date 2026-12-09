@@ -1,0 +1,122 @@
+<header class="flex flex-col gap-1">
+    <h1 class="text-2xl font-semibold tracking-tight">{{ "participants.title" | transloco }}</h1>
+    <p class="text-muted-foreground">{{ "participants.subtitle" | transloco }}</p>
+</header>
+
+@if (participants.hasValue()) {
+    @if (sorted().length === 0) {
+        <buddy-empty-state
+            [title]="'participants.empty.title' | transloco"
+            [description]="'participants.empty.description' | transloco"
+        />
+    } @else {
+        <ul class="flex flex-col gap-2" data-testid="participants-list">
+            @for (participant of sorted(); track participant.id; let first = $first, last = $last) {
+                <li hlmCard class="flex-row items-start gap-3 p-3 sm:items-center sm:p-4" data-testid="participant-row">
+                    <span
+                        class="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-tertiary text-tertiary-foreground sm:mt-0"
+                    >
+                        <ng-icon name="lucideUser" />
+                    </span>
+                    <buddy-inline-text-input
+                        class="flex-1"
+                        [value]="participant.name"
+                        [disabled]="readOnly()"
+                        [label]="'participants.name' | transloco"
+                        [errorKey]="renameErrors()[participant.id] ?? null"
+                        (saved)="rename(participant, $event)"
+                    />
+                    @if (!readOnly()) {
+                        <div class="flex items-center gap-0.5">
+                            <button
+                                hlmBtn
+                                variant="ghost"
+                                size="icon-sm"
+                                type="button"
+                                [disabled]="first"
+                                [attr.aria-label]="'participants.moveUp' | transloco: { name: participant.name }"
+                                (click)="move(participant, -1)"
+                            >
+                                <ng-icon name="lucideArrowUp" />
+                            </button>
+                            <button
+                                hlmBtn
+                                variant="ghost"
+                                size="icon-sm"
+                                type="button"
+                                [disabled]="last"
+                                [attr.aria-label]="'participants.moveDown' | transloco: { name: participant.name }"
+                                (click)="move(participant, 1)"
+                            >
+                                <ng-icon name="lucideArrowDown" />
+                            </button>
+                            <button
+                                hlmBtn
+                                variant="ghost"
+                                size="icon-sm"
+                                type="button"
+                                class="text-destructive"
+                                [attr.aria-label]="'participants.delete.action' | transloco: { name: participant.name }"
+                                (click)="toDelete.set(participant)"
+                            >
+                                <ng-icon name="lucideTrash2" />
+                            </button>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+} @else if (participants.error()) {
+    <p class="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm" role="alert">
+        {{ "errors.loading" | transloco }}
+    </p>
+} @else {
+    <div class="flex flex-col gap-2" aria-hidden="true">
+        <hlm-skeleton class="h-16 w-full rounded-xl" />
+        <hlm-skeleton class="h-16 w-full rounded-xl" />
+    </div>
+}
+
+@if (!readOnly()) {
+    <form
+        class="flex flex-col gap-2 rounded-xl border border-dashed p-3 sm:flex-row sm:items-start sm:p-4"
+        novalidate
+        data-testid="participant-add"
+        (submit)="add($event)"
+    >
+        <div class="flex flex-1 flex-col gap-1">
+            <input
+                hlmInput
+                id="new-participant-name"
+                autocomplete="off"
+                data-buddy-field
+                [formField]="addForm.name"
+                [placeholder]="'participants.newPlaceholder' | transloco"
+                [attr.aria-label]="'participants.newLabel' | transloco"
+                aria-describedby="new-participant-errors"
+            />
+            <div id="new-participant-errors" class="flex flex-col gap-1">
+                <buddy-field-errors [field]="addForm.name" />
+                @if (addErrorKey(); as key) {
+                    <p class="text-sm text-destructive" role="alert">{{ key | transloco }}</p>
+                }
+            </div>
+        </div>
+        <button hlmBtn type="submit" data-buddy-field [disabled]="adding()">
+            <ng-icon name="lucidePlus" />
+            {{ "common.add" | transloco }}
+        </button>
+    </form>
+}
+
+<buddy-confirm-dialog
+    destructive
+    confirmKey="participants.delete.confirm"
+    [open]="toDelete() !== null"
+    [busy]="deleting()"
+    [title]="'participants.delete.title' | transloco: { name: toDelete()?.name ?? '' }"
+    [description]="'participants.delete.description' | transloco"
+    (confirmed)="confirmDelete()"
+    (cancelled)="toDelete.set(null)"
+/>

@@ -1,0 +1,57 @@
+<fieldset class="flex flex-col gap-3" [disabled]="busy() || !settings.hasValue()">
+    <legend class="sr-only">{{ "rounding.title" | transloco }}</legend>
+    @if (inheritable()) {
+        <label
+            class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring"
+            data-testid="rounding-option-inherit"
+        >
+            <input
+                type="radio"
+                class="mt-1 accent-primary"
+                value="inherit"
+                [name]="'rounding-' + scope()"
+                [checked]="shownChoice() === 'inherit'"
+                (change)="onChange($event)"
+            />
+            <span class="flex flex-col gap-0.5">
+                <span class="font-medium">{{ "rounding.inherit.label" | transloco }}</span>
+                <span class="text-sm text-muted-foreground">
+                    @if (appRounding(); as appRounding) {
+                        {{
+                            "rounding.inherit.current"
+                                | transloco: { rounding: ("rounding.options." + appRounding + ".label" | transloco) }
+                        }}
+                    } @else {
+                        {{ "rounding.inherit.description" | transloco }}
+                    }
+                </span>
+            </span>
+        </label>
+    }
+    @for (rounding of roundings; track rounding) {
+        <label
+            class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring"
+            [attr.data-testid]="'rounding-option-' + rounding"
+        >
+            <input
+                type="radio"
+                class="mt-1 accent-primary"
+                [name]="'rounding-' + scope()"
+                [value]="rounding"
+                [checked]="shownChoice() === rounding"
+                (change)="onChange($event)"
+            />
+            <span class="flex flex-col gap-0.5">
+                <span class="font-medium">{{ "rounding.options." + rounding + ".label" | transloco }}</span>
+                <span class="text-sm text-muted-foreground">
+                    {{
+                        "rounding.options." + rounding + ".description"
+                            | transloco: { step: (stepOf(rounding) | buddyAmount) }
+                    }}
+                </span>
+            </span>
+        </label>
+    }
+</fieldset>
+
+<buddy-rounding-impact-dialog [impact]="impact()" [busy]="busy()" (confirmed)="save()" (cancelled)="cancel()" />

@@ -39,6 +39,16 @@
         <div class="ml-auto hidden items-center gap-1 md:flex">
             <buddy-language-menu />
             <buddy-theme-mode-menu />
+            <button
+                hlmBtn
+                variant="ghost"
+                size="icon"
+                type="button"
+                [attr.aria-label]="'shortcuts.open' | transloco"
+                (click)="shortcuts.openHelp()"
+            >
+                <ng-icon name="lucideKeyboard" />
+            </button>
             <a
                 hlmBtn
                 variant="ghost"
@@ -106,5 +116,7 @@
 <main #main id="main" class="mx-auto w-full max-w-5xl flex-1 px-4 py-6 outline-none sm:px-6 sm:py-10" tabindex="-1">
     <router-outlet />
 </main>
+
+<buddy-shortcuts-help />
 
 <hlm-toaster position="bottom-center" [theme]="theme.colorScheme()" />

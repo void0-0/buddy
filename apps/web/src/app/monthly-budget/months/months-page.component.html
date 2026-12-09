@@ -1,0 +1,311 @@
+<header class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+        <h1 class="sr-only">{{ "modules.monthlyBudget.pages.months" | transloco }}</h1>
+        @if (monthList().length > 0) {
+            <div
+                class="flex min-w-0 flex-1 items-center gap-1"
+                role="group"
+                [attr.aria-label]="'months.selector' | transloco"
+            >
+                <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon"
+                    type="button"
+                    [disabled]="previousMonth() === null"
+                    [attr.aria-label]="'months.previous' | transloco"
+                    (click)="selectMonth(previousMonth() ?? '')"
+                >
+                    <ng-icon name="lucideChevronLeft" />
+                </button>
+                <buddy-select
+                    class="w-48 sm:w-56"
+                    triggerId="month-selector"
+                    [options]="monthOptions()"
+                    [value]="selectedMonth()"
+                    [label]="'months.selector' | transloco"
+                    (valueChange)="selectMonth($event)"
+                />
+                <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon"
+                    type="button"
+                    [disabled]="nextMonth() === null"
+                    [attr.aria-label]="'months.next' | transloco"
+                    (click)="selectMonth(nextMonth() ?? '')"
+                >
+                    <ng-icon name="lucideChevronRight" />
+                </button>
+            </div>
+        }
+        @if (shown(); as shownMonth) {
+            @switch (shownMonth.status) {
+                @case ("archived") {
+                    <span hlmBadge variant="secondary" class="gap-1" data-testid="month-archived-badge">
+                        <ng-icon name="lucideSnowflake" />
+                        {{ "months.status.archived" | transloco }}
+                    </span>
+                }
+                @case ("late") {
+                    <span class="rounded-full bg-warning px-2.5 py-0.5 text-xs font-medium text-warning-foreground">
+                        {{ "months.status.late" | transloco }}
+                    </span>
+                }
+            }
+        }
+        <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
+            @for (month of generatable(); track month) {
+                <button
+                    hlmBtn
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    [attr.data-testid]="'generate-' + month"
+                    [disabled]="generating()"
+                    (click)="generate(month)"
+                >
+                    <ng-icon name="lucideCalendarPlus" />
+                    {{ "months.generate" | transloco: { month: (month | buddyDate: monthPattern) } }}
+                </button>
+            }
+            @if (shown()?.canRegenerate && !locked()) {
+                <button
+                    hlmBtn
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    data-testid="regenerate"
+                    [disabled]="generating()"
+                    (click)="confirmingRegenerate.set(true)"
+                >
+                    <ng-icon name="lucideRefreshCw" />
+                    {{ "months.regenerate.action" | transloco }}
+                </button>
+            }
+        </div>
+    </div>
+</header>
+
+@if (months.hasValue()) {
+    @if (monthList().length === 0) {
+        <buddy-empty-state
+            [title]="'months.empty.title' | transloco"
+            [description]="'months.empty.description' | transloco"
+        >
+            <a hlmBtn variant="outline" routerLink="../template">
+                <ng-icon name="lucideLayoutGrid" />
+                {{ "months.empty.template" | transloco }}
+            </a>
+        </buddy-empty-state>
+    } @else if (shown(); as shownMonth) {
+        @if (progress(); as progress) {
+            <section
+                hlmCard
+                class="gap-3 p-4 sm:p-5"
+                aria-labelledby="month-progress-title"
+                data-testid="month-progress"
+            >
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="month-progress-title" class="text-lg font-semibold capitalize">
+                        {{ shownMonth.month | buddyDate: monthPattern }}
+                    </h2>
+                    <p class="text-sm text-muted-foreground">
+                        {{
+                            "months.progress.lines"
+                                | transloco: { paid: progress.paidLineCount, total: progress.lineCount }
+                        }}
+                        ·
+                        {{
+                            "months.progress.amount"
+                                | transloco
+                                    : {
+                                          paid: (progress.paidCents | buddyAmount),
+                                          total: (progress.totalCents | buddyAmount)
+                                      }
+                        }}
+                    </p>
+                </div>
+                <div
+                    class="h-2.5 overflow-hidden rounded-full bg-muted"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    [attr.aria-valuenow]="progress.percent"
+                    [attr.aria-label]="'months.progress.label' | transloco"
+                >
+                    <div
+                        class="h-full rounded-full bg-primary transition-[width]"
+                        [style.width.%]="progress.percent"
+                    ></div>
+                </div>
+            </section>
+        }
+
+        @if (fullyPaid()) {
+            <section
+                class="flex flex-col items-center gap-3 rounded-xl border bg-card p-5 text-center sm:flex-row sm:text-left"
+                data-testid="month-celebrate"
+                role="status"
+            >
+                <buddy-budou state="celebrate" class="size-24 shrink-0" />
+                <div class="flex flex-col gap-1">
+                    <p class="text-lg font-semibold">{{ "months.celebrate.title" | transloco }}</p>
+                    <p class="text-sm text-muted-foreground">{{ "months.celebrate.description" | transloco }}</p>
+                </div>
+            </section>
+        }
+
+        <div class="flex flex-col gap-4" data-testid="paychecks">
+            @for (view of paychecks(); track view.paycheck.id) {
+                <section hlmCard class="gap-0 overflow-hidden p-0" data-testid="paycheck">
+                    <header
+                        class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 border-b bg-muted/40 px-4 py-3"
+                    >
+                        <div class="flex min-w-0 flex-col">
+                            <h3 class="truncate font-semibold">
+                                {{
+                                    "months.paycheck.title" | transloco: { participant: view.paycheck.participantName }
+                                }}
+                                <span class="font-normal text-muted-foreground">· {{ view.paycheck.incomeName }}</span>
+                            </h3>
+                            <p class="text-sm text-muted-foreground">
+                                {{ view.paycheck.date | buddyDate: "EEEE d MMMM" }} ·
+                                <span class="font-medium text-foreground tabular-nums">
+                                    {{ view.paycheck.amountCents | buddyAmount }}
+                                </span>
+                            </p>
+                        </div>
+                        @if (view.paycheck.isSurplus) {
+                            <p class="text-sm font-medium text-tertiary" data-testid="paycheck-surplus">
+                                {{ "months.paycheck.surplus" | transloco }}
+                            </p>
+                        } @else {
+                            <p class="text-sm text-muted-foreground tabular-nums" data-testid="paycheck-allocation">
+                                {{
+                                    "months.paycheck.allocated"
+                                        | transloco: { amount: (view.allocatedCents | buddyAmount) }
+                                }}
+                                ·
+                                <span [class.text-destructive]="view.remainingCents < 0">
+                                    {{
+                                        "months.paycheck.remaining"
+                                            | transloco: { amount: (view.remainingCents | buddyAmount) }
+                                    }}
+                                </span>
+                            </p>
+                        }
+                    </header>
+                    @if (view.paycheck.lines.length > 0) {
+                        <ul class="divide-y">
+                            @for (line of view.paycheck.lines; track line.id) {
+                                <li>
+                                    <label
+                                        class="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/50 has-disabled:cursor-default"
+                                        data-testid="month-line"
+                                        [class.opacity-70]="line.paid"
+                                    >
+                                        <hlm-checkbox
+                                            #checkbox
+                                            class="size-5"
+                                            [inputId]="'line-' + line.id"
+                                            [checked]="line.paid"
+                                            [disabled]="locked()"
+                                            (checkedChange)="toggle(line, $event, checkbox)"
+                                        />
+                                        <span class="flex min-w-0 flex-1 flex-col">
+                                            <span class="truncate font-medium" [class.line-through]="line.paid">
+                                                {{ line.expenseName }}
+                                            </span>
+                                            <span class="truncate text-sm text-muted-foreground">
+                                                → {{ line.accountName }}
+                                                @if (line.dueDate; as dueDate) {
+                                                    ·
+                                                    {{
+                                                        "months.line.due"
+                                                            | transloco: { date: (dueDate | buddyDate: "d MMM") }
+                                                    }}
+                                                }
+                                            </span>
+                                        </span>
+                                        <span class="font-semibold tabular-nums">{{
+                                            line.amountCents | buddyAmount
+                                        }}</span>
+                                    </label>
+                                </li>
+                            }
+                        </ul>
+                    } @else if (!view.paycheck.isSurplus) {
+                        <p class="px-4 py-3 text-sm text-muted-foreground">
+                            {{ "months.paycheck.noLines" | transloco }}
+                        </p>
+                    }
+                </section>
+            }
+        </div>
+
+        @if (accounts().length > 0) {
+            <section
+                hlmCard
+                class="gap-3 p-4 sm:p-5"
+                aria-labelledby="month-accounts-title"
+                data-testid="month-accounts"
+            >
+                <h2 id="month-accounts-title" class="font-semibold">{{ "months.accounts.title" | transloco }}</h2>
+                <ul class="flex flex-col gap-2">
+                    @for (account of accounts(); track account.accountName) {
+                        <li class="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                            <span class="font-medium">{{ account.accountName }}</span>
+                            <span class="text-muted-foreground tabular-nums">
+                                {{
+                                    "months.accounts.amounts"
+                                        | transloco
+                                            : {
+                                                  paid: (account.paidCents | buddyAmount),
+                                                  total: (account.totalCents | buddyAmount)
+                                              }
+                                }}
+                            </span>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    } @else if (detail.error()) {
+        <p class="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm" role="alert">
+            {{ "errors.loading" | transloco }}
+        </p>
+    } @else {
+        <hlm-skeleton class="h-64 w-full rounded-xl" aria-hidden="true" />
+    }
+} @else if (months.error()) {
+    <p class="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm" role="alert">
+        {{ "errors.loading" | transloco }}
+    </p>
+} @else {
+    <div class="flex flex-col gap-3" aria-hidden="true">
+        <hlm-skeleton class="h-20 w-full rounded-xl" />
+        <hlm-skeleton class="h-48 w-full rounded-xl" />
+    </div>
+}
+
+<buddy-confirm-dialog
+    destructive
+    confirmKey="months.freeze.confirm"
+    [open]="pendingFreeze() !== null"
+    [busy]="freezing()"
+    [title]="'months.freeze.title' | transloco"
+    [description]="'months.freeze.description' | transloco"
+    (confirmed)="confirmFreeze()"
+    (cancelled)="cancelFreeze()"
+/>
+
+<buddy-confirm-dialog
+    confirmKey="months.regenerate.confirm"
+    [open]="confirmingRegenerate()"
+    [busy]="generating()"
+    [title]="'months.regenerate.title' | transloco"
+    [description]="'months.regenerate.description' | transloco"
+    (confirmed)="regenerate()"
+    (cancelled)="confirmingRegenerate.set(false)"
+/>

@@ -1,0 +1,33 @@
+<header class="flex flex-col gap-1">
+    <h1 class="text-2xl font-semibold tracking-tight">{{ "expenses.title" | transloco }}</h1>
+    <p class="text-muted-foreground">{{ "expenses.subtitle" | transloco }}</p>
+</header>
+
+@if (accounts.hasValue() && accountList().length === 0) {
+    <buddy-empty-state
+        [title]="'expenses.noAccounts.title' | transloco"
+        [description]="'expenses.noAccounts.description' | transloco"
+    >
+        <a hlmBtn routerLink="/accounts">
+            <ng-icon name="lucideLandmark" />
+            {{ "expenses.noAccounts.action" | transloco }}
+        </a>
+    </buddy-empty-state>
+} @else {
+    <section hlmCard class="gap-4 p-4 sm:p-6" aria-labelledby="fixed-expenses-title">
+        <div class="flex flex-col gap-1">
+            <h2 id="fixed-expenses-title" class="text-lg font-semibold">{{ "expenses.fixed.title" | transloco }}</h2>
+            <p class="text-sm text-muted-foreground">{{ "expenses.fixed.description" | transloco }}</p>
+        </div>
+        <buddy-expense-list kind="fixed" [accounts]="accountList()" [readOnly]="readOnly()" />
+    </section>
+    <section hlmCard class="gap-4 p-4 sm:p-6" aria-labelledby="variable-expenses-title">
+        <div class="flex flex-col gap-1">
+            <h2 id="variable-expenses-title" class="text-lg font-semibold">
+                {{ "expenses.variable.title" | transloco }}
+            </h2>
+            <p class="text-sm text-muted-foreground">{{ "expenses.variable.description" | transloco }}</p>
+        </div>
+        <buddy-expense-list kind="variable" [accounts]="accountList()" [readOnly]="readOnly()" />
+    </section>
+}

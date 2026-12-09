@@ -1,0 +1,142 @@
+<header class="flex flex-col gap-1">
+    <h1 class="text-2xl font-semibold tracking-tight">{{ "households.title" | transloco }}</h1>
+    <p class="text-muted-foreground">{{ "households.subtitle" | transloco }}</p>
+</header>
+
+<section class="flex flex-col gap-3" aria-labelledby="active-households-title">
+    <h2 id="active-households-title" class="text-lg font-semibold">{{ "households.active" | transloco }}</h2>
+    <ul class="flex flex-col gap-2" data-testid="active-households">
+        @for (household of households.activeHouseholds(); track household.id) {
+            <li hlmCard class="flex-row flex-wrap items-start gap-3 p-3 sm:items-center sm:p-4">
+                <ng-icon name="lucideHouse" class="mt-2.5 text-primary sm:mt-0" />
+                <buddy-inline-text-input
+                    class="min-w-40 flex-1"
+                    [value]="household.name"
+                    [label]="'households.name' | transloco"
+                    [errorKey]="renameErrors()[household.id] ?? null"
+                    (saved)="rename(household, $event)"
+                />
+                <div class="flex flex-wrap items-center gap-1">
+                    @if (households.current()?.id === household.id) {
+                        <span hlmBadge variant="secondary">{{ "households.current" | transloco }}</span>
+                    } @else {
+                        <button hlmBtn variant="ghost" size="sm" type="button" (click)="open(household)">
+                            {{ "households.open" | transloco }}
+                        </button>
+                    }
+                    <button
+                        hlmBtn
+                        variant="ghost"
+                        size="icon-sm"
+                        type="button"
+                        [disabled]="lastActive()"
+                        [attr.aria-describedby]="lastActive() ? 'last-active-hint' : null"
+                        [attr.aria-label]="'households.archive' | transloco: { name: household.name }"
+                        (click)="archive(household)"
+                    >
+                        <ng-icon name="lucideArchive" />
+                    </button>
+                    <button
+                        hlmBtn
+                        variant="ghost"
+                        size="icon-sm"
+                        type="button"
+                        class="text-destructive"
+                        [disabled]="lastActive()"
+                        [attr.aria-describedby]="lastActive() ? 'last-active-hint' : null"
+                        [attr.aria-label]="'households.delete.action' | transloco: { name: household.name }"
+                        (click)="toDelete.set(household)"
+                    >
+                        <ng-icon name="lucideTrash2" />
+                    </button>
+                </div>
+            </li>
+        }
+    </ul>
+    @if (lastActive()) {
+        <p id="last-active-hint" class="text-sm text-muted-foreground" data-testid="last-active-hint">
+            {{ "households.lastActive" | transloco }}
+        </p>
+    }
+
+    <form
+        class="flex flex-col gap-2 rounded-xl border border-dashed p-3 sm:flex-row sm:items-start sm:p-4"
+        novalidate
+        data-testid="household-create"
+        (submit)="create($event)"
+    >
+        <div class="flex flex-1 flex-col gap-1">
+            <input
+                hlmInput
+                id="new-household-name"
+                autocomplete="off"
+                data-buddy-field
+                [formField]="createForm.name"
+                [placeholder]="'households.newPlaceholder' | transloco"
+                [attr.aria-label]="'households.newLabel' | transloco"
+                aria-describedby="new-household-errors"
+            />
+            <buddy-field-errors id="new-household-errors" [field]="createForm.name" />
+        </div>
+        <button hlmBtn type="submit" data-buddy-field [disabled]="creating()">
+            <ng-icon name="lucidePlus" />
+            {{ "common.add" | transloco }}
+        </button>
+    </form>
+</section>
+
+<section class="flex flex-col gap-3" aria-labelledby="archived-households-title">
+    <div class="flex flex-col gap-1">
+        <h2 id="archived-households-title" class="text-lg font-semibold">
+            {{ "households.archivedTitle" | transloco }}
+        </h2>
+        <p class="text-sm text-muted-foreground">{{ "households.archivedDescription" | transloco }}</p>
+    </div>
+    @if (households.archivedHouseholds().length === 0) {
+        <p class="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+            {{ "households.noArchived" | transloco }}
+        </p>
+    } @else {
+        <ul class="flex flex-col gap-2" data-testid="archived-households">
+            @for (household of households.archivedHouseholds(); track household.id) {
+                <li class="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 p-3 sm:p-4">
+                    <span class="min-w-32 flex-1 font-medium">{{ household.name }}</span>
+                    @if (households.current()?.id === household.id) {
+                        <span hlmBadge variant="outline">{{ "households.currentReadOnly" | transloco }}</span>
+                    } @else {
+                        <button hlmBtn variant="ghost" size="sm" type="button" (click)="open(household)">
+                            <ng-icon name="lucideEye" />
+                            {{ "households.openReadOnly" | transloco }}
+                        </button>
+                    }
+                    <button hlmBtn variant="outline" size="sm" type="button" (click)="unarchive(household)">
+                        <ng-icon name="lucideArchiveRestore" />
+                        {{ "households.unarchive" | transloco }}
+                    </button>
+                    <button
+                        hlmBtn
+                        variant="ghost"
+                        size="icon-sm"
+                        type="button"
+                        class="text-destructive"
+                        [attr.aria-label]="'households.delete.action' | transloco: { name: household.name }"
+                        (click)="toDelete.set(household)"
+                    >
+                        <ng-icon name="lucideTrash2" />
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<buddy-confirm-dialog
+    destructive
+    confirmKey="households.delete.confirm"
+    [open]="toDelete() !== null"
+    [busy]="deleting()"
+    [title]="'households.delete.title' | transloco: { name: toDelete()?.name ?? '' }"
+    [description]="'households.delete.description' | transloco"
+    (confirmed)="confirmDelete()"
+    (cancelled)="toDelete.set(null)"
+/>

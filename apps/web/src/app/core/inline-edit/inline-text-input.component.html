@@ -1,0 +1,24 @@
+<input
+    #field
+    hlmInput
+    type="text"
+    autocomplete="off"
+    data-buddy-field
+    class="w-full"
+    [id]="inputId()"
+    [value]="text()"
+    [disabled]="disabled()"
+    [placeholder]="placeholder()"
+    [attr.aria-label]="label()"
+    [attr.aria-invalid]="shownError() === null ? null : 'true'"
+    [attr.aria-describedby]="errorId()"
+    (input)="onInput($event)"
+    (blur)="commit()"
+    (keydown.enter)="onEnter($event)"
+    (keydown.escape)="revert()"
+/>
+<div class="text-xs empty:hidden" aria-live="polite" [id]="errorId()">
+    @if (shownError(); as error) {
+        <p class="text-destructive" data-testid="inline-text-error">{{ error.key | transloco: error.params }}</p>
+    }
+</div>

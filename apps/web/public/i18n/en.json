@@ -1,10 +1,53 @@
 {
+    "accounts": {
+        "delete": {
+            "action": "Delete {{ name }}",
+            "confirm": "Delete",
+            "title": "Delete {{ name }}?"
+        },
+        "deleted": "{{ name }} was deleted.",
+        "empty": {
+            "description": "Accounts are where the money of each expense goes: a joint account, a savings account… Add the first one below.",
+            "title": "No accounts yet"
+        },
+        "inUse": {
+            "description": "These expenses still pay into it. Move them to another account (or delete them) first.",
+            "kinds": {
+                "fixed": "Fixed expense",
+                "variable": "Variable expense"
+            },
+            "title": "{{ name }} is still in use"
+        },
+        "name": "Account name",
+        "newLabel": "New account name",
+        "newPlaceholder": "e.g. Joint account",
+        "note": "Note",
+        "notePlaceholder": "Note (optional)",
+        "subtitle": "Where the money of your expenses goes. Changes are saved as you type.",
+        "title": "Accounts"
+    },
+    "amountInput": {
+        "invalid": "Type an amount, like 12.50.",
+        "notRounded": "Not a multiple of {{ step }}.",
+        "step": "Multiple of {{ step }}",
+        "useSuggestion": "Use {{ amount }}"
+    },
     "app": {
         "home": "Buddy home",
         "name": "Buddy"
     },
     "common": {
-        "close": "Close"
+        "add": "Add",
+        "cancel": "Cancel",
+        "close": "Close",
+        "confirm": "Confirm",
+        "ok": "OK",
+        "retry": "Retry"
+    },
+    "dueDay": {
+        "day": "The {{ day }}",
+        "last": "Last day",
+        "none": "No due date"
     },
     "errors": {
         "domain": {
@@ -42,9 +85,49 @@
             "UNKNOWN_ACCOUNT": "This account doesn't exist in this household anymore.",
             "UNKNOWN_PARTICIPANT": "This participant doesn't exist in this household anymore."
         },
+        "loading": "We couldn't load this page. Check your connection and try again.",
         "network": "We can't reach Buddy right now. Check your connection and try again.",
         "unknown": "Something went wrong. Please try again.",
         "validation": "Some information isn't valid. Please check the highlighted fields."
+    },
+    "expenses": {
+        "account": "Account",
+        "accountOf": "Account of {{ name }}",
+        "amount": "Amount",
+        "amountOf": "Amount of {{ name }}",
+        "delete": {
+            "action": "Delete {{ name }}",
+            "confirm": "Delete",
+            "description": "Its template line goes with it. Months already generated keep it.",
+            "title": "Delete {{ name }}?"
+        },
+        "deleted": "{{ name }} was deleted.",
+        "dueDay": "Due day",
+        "dueDayOf": "Due day of {{ name }}",
+        "fixed": {
+            "description": "The same amount every month, on a set day: rent, insurance, phone…",
+            "newLabel": "New fixed expense name",
+            "newPlaceholder": "e.g. Rent",
+            "none": "No fixed expenses yet.",
+            "title": "Fixed expenses"
+        },
+        "name": "Expense name",
+        "noAccount": "Choose an account",
+        "noAccounts": {
+            "action": "Add an account",
+            "description": "Every expense pays into an account. Add one first, it only takes a second.",
+            "title": "First, an account"
+        },
+        "subtitle": "Everything your paychecks pay for each month. Changes are saved as you type.",
+        "title": "Expenses",
+        "total": "Total per month",
+        "variable": {
+            "description": "A budget you set aside every month: groceries, gas, outings… The due date is optional.",
+            "newLabel": "New variable expense name",
+            "newPlaceholder": "e.g. Groceries",
+            "none": "No variable expenses yet.",
+            "title": "Variable expenses"
+        }
     },
     "household": {
         "archived": {
@@ -58,6 +141,58 @@
             "none": "No household"
         }
     },
+    "households": {
+        "active": "Active households",
+        "archive": "Archive {{ name }}",
+        "archived": "{{ name }} was archived.",
+        "archivedDescription": "An archived household is read-only and its months are no longer generated. Open it to look back, or unarchive it.",
+        "archivedTitle": "Archived households",
+        "created": "{{ name }} was created.",
+        "current": "Current",
+        "currentReadOnly": "Open (read-only)",
+        "delete": {
+            "action": "Delete {{ name }}",
+            "confirm": "Delete",
+            "description": "Its participants, accounts, incomes, expenses, template and months are deleted too.",
+            "title": "Delete {{ name }}?"
+        },
+        "deleted": "{{ name }} was deleted.",
+        "lastActive": "This is your only active household: create another one to archive or delete it.",
+        "name": "Household name",
+        "newLabel": "New household name",
+        "newPlaceholder": "e.g. The cottage",
+        "noArchived": "No archived households.",
+        "open": "Open",
+        "openReadOnly": "Open read-only",
+        "subtitle": "Each household has its own people, accounts and budget.",
+        "title": "Households",
+        "unarchive": "Unarchive",
+        "unarchived": "{{ name }} is active again."
+    },
+    "incomes": {
+        "amount": "Paycheck amount",
+        "amountOf": "Paycheck amount of {{ name }}",
+        "delete": {
+            "action": "Delete {{ name }}",
+            "confirm": "Delete",
+            "description": "Its paychecks leave the template. Months already generated keep them.",
+            "title": "Delete {{ name }}?"
+        },
+        "deleted": "{{ name }} was deleted.",
+        "householdTotal": "Household, per month:",
+        "monthlyTotal": "Per month:",
+        "name": "Income name",
+        "newLabel": "New income of {{ name }}",
+        "newPlaceholder": "e.g. Salary",
+        "noParticipants": {
+            "action": "Add participants",
+            "description": "Incomes belong to the people who share the budget. Add them first.",
+            "title": "Who brings money in?"
+        },
+        "none": "No income yet.",
+        "subtitle": "The paychecks of each participant: the amount of one paycheck and when it comes in.",
+        "title": "Incomes"
+    },
     "modules": {
         "monthlyBudget": {
             "name": "Monthly budget",
@@ -67,7 +202,70 @@
                 "months": "Months",
                 "settings": "Settings",
                 "template": "Template"
+            },
+            "shortcuts": {
+                "settings": "Monthly budget settings"
             }
+        }
+    },
+    "monthlyBudgetBanners": {
+        "lateMonth": {
+            "action": "Finish {{ month }}",
+            "message": "{{ month }} isn't finished: some transfers aren't ticked yet."
+        },
+        "templateInvalid": {
+            "action": "Fix the template",
+            "message": "The template needs a few fixes: the next month won't be generated until then."
+        }
+    },
+    "months": {
+        "accounts": {
+            "amounts": "{{ paid }} of {{ total }}",
+            "title": "Per account"
+        },
+        "celebrate": {
+            "description": "Every transfer of the month is done. Budou is proud of your reserves!",
+            "title": "All done!"
+        },
+        "empty": {
+            "description": "Once the template is ready, generate your first month to tick off its transfers.",
+            "template": "Open the template",
+            "title": "No months yet"
+        },
+        "freeze": {
+            "confirm": "Tick and freeze",
+            "description": "This is the last transfer of a past month: ticking it freezes the month for good. It can no longer change afterwards.",
+            "title": "Freeze this month?"
+        },
+        "generate": "Generate {{ month }}",
+        "line": {
+            "due": "due {{ date }}"
+        },
+        "next": "Next month",
+        "paycheck": {
+            "allocated": "allocated {{ amount }}",
+            "noLines": "No transfers from this paycheck.",
+            "remaining": "left {{ amount }}",
+            "surplus": "Surplus — no transfer planned",
+            "title": "{{ participant }}'s paycheck"
+        },
+        "previous": "Previous month",
+        "progress": {
+            "amount": "{{ paid }} of {{ total }}",
+            "label": "Transfers done",
+            "lines": "{{ paid }} of {{ total }} transfers done"
+        },
+        "regenerate": {
+            "action": "Regenerate",
+            "confirm": "Regenerate",
+            "description": "The month is rebuilt from the current template. Nothing is ticked yet, so nothing is lost.",
+            "title": "Regenerate this month?"
+        },
+        "regenerated": "The month was regenerated.",
+        "selector": "Month",
+        "status": {
+            "archived": "Archived",
+            "late": "Not finished"
         }
     },
     "nav": {
@@ -81,9 +279,25 @@
         "settings": "Settings",
         "skipToContent": "Skip to content"
     },
-    "placeholder": {
-        "description": "Budou is getting this page ready. It's coming very soon!",
-        "title": "Almost there"
+    "participants": {
+        "delete": {
+            "action": "Delete {{ name }}",
+            "confirm": "Delete",
+            "description": "Their incomes and their shares of the template are deleted too. Months already generated keep them.",
+            "title": "Delete {{ name }}?"
+        },
+        "deleted": "{{ name }} was deleted.",
+        "empty": {
+            "description": "Add the people who share this budget. You can rename them anytime.",
+            "title": "Nobody here yet"
+        },
+        "moveDown": "Move {{ name }} down",
+        "moveUp": "Move {{ name }} up",
+        "name": "Participant name",
+        "newLabel": "New participant name",
+        "newPlaceholder": "e.g. Alex",
+        "subtitle": "The people who share this budget, in the order the template shows them.",
+        "title": "Participants"
     },
     "preferences": {
         "language": {
@@ -103,6 +317,98 @@
     "realtime": {
         "updatedElsewhere": "Updated from another session"
     },
+    "rounding": {
+        "appDescription": "Every amount of the budget must be a multiple of this step. Modules follow it unless their own settings say otherwise.",
+        "impact": {
+            "description": "Here is what changes with “{{ rounding }}”.",
+            "items": {
+                "contribution": "{{ expense }}: from {{ income }} of {{ participant }} (paycheck {{ paycheck }})",
+                "expense": "Expense {{ expense }}",
+                "income": "Income {{ income }} of {{ participant }}",
+                "share": "{{ expense }}: share of {{ participant }}"
+            },
+            "nonConforming": "{{ count }} amount(s) will no longer follow the rule:",
+            "notRewritten": "Nothing is rewritten: the amounts stay as they are until you fix them.",
+            "nothing": "Every amount already follows this rule.",
+            "rule": {
+                "ceil": "{{ kind }}: multiple of {{ step }}, rounded up",
+                "floor": "{{ kind }}: multiple of {{ step }}, rounded down"
+            },
+            "rules": "The rule for each amount",
+            "save": "Save",
+            "templateInvalid": "The template will become invalid: the next month won't be generated until these amounts are fixed.",
+            "title": "Change the rounding?"
+        },
+        "inherit": {
+            "current": "Same as the app (currently: {{ rounding }})",
+            "description": "Same as the app",
+            "label": "Same as the app"
+        },
+        "kinds": {
+            "contribution": "Contributions",
+            "expense": "Expenses",
+            "income": "Incomes",
+            "share": "Shares"
+        },
+        "moduleDescription": "The rounding of the monthly budget's amounts. Follow the app's, or choose one just for this module.",
+        "options": {
+            "dollar": {
+                "description": "Whole dollars: amounts are multiples of {{ step }}.",
+                "label": "Whole dollar"
+            },
+            "evenDollar": {
+                "description": "Even dollars: amounts are multiples of {{ step }}.",
+                "label": "Even dollar"
+            },
+            "exact": {
+                "description": "To the cent: any amount works ({{ step }} steps).",
+                "label": "Exact"
+            },
+            "multipleOf5": {
+                "description": "Round numbers: amounts are multiples of {{ step }}.",
+                "label": "Multiple of 5"
+            }
+        },
+        "saved": "The rounding was saved.",
+        "title": "Amount rounding"
+    },
+    "schedule": {
+        "anchor": "Date of one paycheck",
+        "day": "Day of the month",
+        "kind": "When is it paid?",
+        "kinds": {
+            "biweekly": "Every 2 weeks",
+            "day": "On a day of the month",
+            "first": "On the 1st",
+            "last": "On the last day",
+            "lastWeekday": "On the last weekday",
+            "middle": "On the 15th",
+            "nthWeekday": "On a weekday"
+        },
+        "position": "Which one",
+        "positions": {
+            "1": "1st",
+            "2": "2nd",
+            "3": "3rd",
+            "4": "4th"
+        },
+        "preview": "This month:",
+        "weekday": "Weekday"
+    },
+    "settings": {
+        "app": {
+            "modules": "Module settings",
+            "preferences": "This browser",
+            "preferencesDescription": "Language and appearance are remembered on this device.",
+            "subtitle": "Settings for the whole app, every household included.",
+            "title": "App settings"
+        },
+        "module": {
+            "appLink": "See the app settings",
+            "subtitle": "Settings of the monthly budget only.",
+            "title": "Monthly budget settings"
+        }
+    },
     "setup": {
         "created": {
             "addParticipants": "Add participants",
@@ -118,6 +424,111 @@
         },
         "subtitle": "Let's set up your household. It only takes a moment.",
         "title": "Welcome to Buddy"
+    },
+    "shortcuts": {
+        "description": "Type the two keys one after the other, outside a text field.",
+        "help": "Show this help",
+        "open": "Keyboard shortcuts",
+        "then": "then",
+        "title": "Keyboard shortcuts"
+    },
+    "template": {
+        "autoBalance": {
+            "action": "Auto-balance",
+            "apply": "Apply",
+            "back": "Back",
+            "description": "Buddy drafts the amounts for you. You can still change them by hand afterwards.",
+            "distribution": "Split what's left",
+            "distributions": {
+                "equal": {
+                    "description": "Everyone pays the same part.",
+                    "label": "In equal parts"
+                },
+                "prorata": {
+                    "description": "Each one pays in proportion to their monthly income.",
+                    "label": "In proportion to incomes"
+                }
+            },
+            "issues": {
+                "AUTO_BALANCE_KEPT_SHARES_EXCEED_AMOUNT": "{{ expense }}: the kept shares already exceed the amount. Fix it by hand.",
+                "AUTO_BALANCE_NO_PARTICIPANT_TO_DISTRIBUTE": "{{ expense }}: everyone is kept, so nothing can be split. Fix it by hand.",
+                "AUTO_BALANCE_NO_PLANNED_INCOME": "{{ expense }}: the people to split between have no income. Fix it by hand.",
+                "AUTO_BALANCE_PARTICIPANT_WITHOUT_PAYCHECK": "{{ expense }}: {{ participant }} has no paycheck to take their share from.",
+                "AUTO_BALANCE_UNKNOWN_LINE": "{{ expense }}: this line no longer exists."
+            },
+            "kept": "Keep the current share of",
+            "keptHint": "Their amounts stay as they are; the rest is split among the others.",
+            "line": "Auto-balance {{ expense }}",
+            "nothing": "No line could be balanced.",
+            "propose": "See the proposal",
+            "titleAll": "Auto-balance the template",
+            "titleLine": "Auto-balance {{ expense }}"
+        },
+        "conflict": {
+            "message": "The template was changed in another session. Load the latest version: your unsaved amounts will stay listed so you can apply them again.",
+            "reload": "Load the latest version"
+        },
+        "due": "Due the {{ day }}",
+        "dueLast": "Due the last day",
+        "empty": {
+            "action": "Add expenses",
+            "description": "The template plans each expense: who pays what, from which paycheck. Add your expenses first.",
+            "title": "Nothing to plan yet"
+        },
+        "errors": {
+            "AMOUNT_NOT_ROUNDED": "{{ subject }}: {{ amount }} doesn't follow the rounding. Use {{ suggested }}.",
+            "TEMPLATE_CONTRIBUTION_NEGATIVE": "The amount taken from {{ income }} can't be negative.",
+            "TEMPLATE_DUPLICATE_CONTRIBUTION": "A paycheck of {{ income }} is used twice for the same expense.",
+            "TEMPLATE_DUPLICATE_LINE": "{{ expense }} appears twice in the template.",
+            "TEMPLATE_DUPLICATE_SHARE": "{{ participant }} has two shares for the same expense.",
+            "TEMPLATE_LINE_SHARES_MISMATCH": "The shares add up to {{ actual }}, the expense is {{ expected }} ({{ difference }} apart).",
+            "TEMPLATE_MISSING_LINE": "{{ expense }} is missing from the template.",
+            "TEMPLATE_PAYCHECK_OVERALLOCATED": "{{ allocated }} is taken from {{ income }}, which brings in {{ paycheck }}.",
+            "TEMPLATE_SHARE_CONTRIBUTIONS_MISMATCH": "{{ participant }}'s paychecks cover {{ actual }} of their {{ expected }} share.",
+            "TEMPLATE_UNKNOWN_EXPENSE": "The template refers to {{ expense }}, which no longer exists.",
+            "TEMPLATE_UNKNOWN_EXPENSE_ACCOUNT": "{{ expense }} pays into an account that no longer exists.",
+            "TEMPLATE_UNKNOWN_INCOME": "The template refers to {{ income }}, which no longer exists.",
+            "TEMPLATE_UNKNOWN_INCOME_PARTICIPANT": "{{ income }} belongs to a participant who no longer exists.",
+            "TEMPLATE_UNKNOWN_OCCURRENCE": "The template uses a paycheck {{ income }} doesn't have.",
+            "TEMPLATE_UNKNOWN_PARTICIPANT": "The template refers to {{ participant }}, who no longer exists."
+        },
+        "fundedBy": "Taken from",
+        "invalid": "{{ count }} thing(s) to fix before the next month can be generated.",
+        "kept": {
+            "contribution": "{{ expense }}: from {{ income }} (paycheck {{ paycheck }})",
+            "dismiss": "Dismiss",
+            "reapply": "Apply them again",
+            "share": "{{ expense }}: share of {{ participant }}",
+            "title": "Your amounts that weren't saved"
+        },
+        "kinds": {
+            "fixed": "Fixed",
+            "variable": "Variable"
+        },
+        "lineBalanced": "Balanced",
+        "lineUnbalanced": "Needs a fix",
+        "noParticipants": {
+            "action": "Add participants",
+            "description": "The template splits each expense between the people of the household. Add them first.",
+            "title": "Who shares the budget?"
+        },
+        "noPaycheck": "No paycheck yet: add an income.",
+        "paycheckNumber": "paycheck {{ n }}",
+        "paychecks": {
+            "allocated": "{{ allocated }} of {{ amount }} planned",
+            "title": "Paychecks"
+        },
+        "share": "Share",
+        "status": {
+            "conflict": "Not saved: changed elsewhere",
+            "failed": "Couldn't save.",
+            "saved": "All changes saved",
+            "saving": "Saving…",
+            "unsaved": "Unsaved changes"
+        },
+        "subtitle": "Who pays what for each expense, and from which paycheck. Amounts are saved as you type.",
+        "title": "Template",
+        "valid": "The template is valid: the next month will be generated."
     },
     "unavailable": {
         "description": "Buddy can’t reach its server right now. Check that it’s running, then try again.",

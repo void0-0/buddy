@@ -1,0 +1,139 @@
+@if (expenses.hasValue()) {
+    @if (sorted().length === 0) {
+        <p class="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+            {{ "expenses." + kind() + ".none" | transloco }}
+        </p>
+    } @else {
+        <ul class="flex flex-col gap-2" [attr.data-testid]="kind() + '-expenses'">
+            @for (expense of sorted(); track expense.id) {
+                <li
+                    class="grid grid-cols-2 gap-2 rounded-xl bg-muted/40 p-3 md:grid-cols-[minmax(0,1.3fr)_8.5rem_minmax(0,1fr)_10rem_auto] md:items-start"
+                    data-testid="expense-row"
+                >
+                    <buddy-inline-text-input
+                        class="col-span-2 md:col-span-1"
+                        [value]="expense.name"
+                        [disabled]="readOnly()"
+                        [label]="'expenses.name' | transloco"
+                        [errorKey]="errors.get(expense.id)"
+                        (saved)="rename(expense, $event)"
+                    />
+                    <buddy-amount-input
+                        compact
+                        kind="expense"
+                        empty="revert"
+                        [value]="expense.amountCents"
+                        [rounding]="rounding()"
+                        [suggestedCents]="suggestions.get(expense.id)"
+                        [disabled]="readOnly()"
+                        [label]="'expenses.amountOf' | transloco: { name: expense.name }"
+                        (committed)="save(expense, { amountCents: $event })"
+                    />
+                    <buddy-select
+                        [options]="accountOptions()"
+                        [value]="expense.accountId"
+                        [disabled]="readOnly()"
+                        [label]="'expenses.accountOf' | transloco: { name: expense.name }"
+                        (valueChange)="save(expense, { accountId: $event })"
+                    />
+                    <buddy-due-day-select
+                        [allowNone]="kind() === 'variable'"
+                        [value]="expense.dueDay"
+                        [disabled]="readOnly()"
+                        [label]="'expenses.dueDayOf' | transloco: { name: expense.name }"
+                        (changed)="save(expense, { dueDay: $event })"
+                    />
+                    @if (!readOnly()) {
+                        <button
+                            hlmBtn
+                            variant="ghost"
+                            size="icon-sm"
+                            type="button"
+                            class="col-span-2 justify-self-end text-destructive md:col-span-1"
+                            [attr.aria-label]="'expenses.delete.action' | transloco: { name: expense.name }"
+                            (click)="toDelete.set(expense)"
+                        >
+                            <ng-icon name="lucideTrash2" />
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+        <p class="self-end text-sm text-muted-foreground">
+            {{ "expenses.total" | transloco }}
+            <span class="font-semibold text-foreground tabular-nums" [attr.data-testid]="kind() + '-expenses-total'">
+                {{ totalCents() | buddyAmount }}
+            </span>
+        </p>
+    }
+} @else if (expenses.error()) {
+    <p class="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm" role="alert">
+        {{ "errors.loading" | transloco }}
+    </p>
+} @else {
+    <hlm-skeleton class="h-24 w-full rounded-xl" aria-hidden="true" />
+}
+
+@if (!readOnly()) {
+    <form
+        class="grid grid-cols-2 gap-2 rounded-xl border border-dashed p-3 md:grid-cols-[minmax(0,1.3fr)_8.5rem_minmax(0,1fr)_10rem_auto] md:items-start"
+        novalidate
+        [attr.data-testid]="kind() + '-expense-add'"
+        (submit)="add($event)"
+    >
+        <div class="col-span-2 flex flex-col gap-1 md:col-span-1">
+            <input
+                hlmInput
+                autocomplete="off"
+                data-buddy-field
+                [id]="'new-' + kind() + '-expense-name'"
+                [formField]="draftForm.name"
+                [placeholder]="'expenses.' + kind() + '.newPlaceholder' | transloco"
+                [attr.aria-label]="'expenses.' + kind() + '.newLabel' | transloco"
+            />
+            <buddy-field-errors [field]="draftForm.name" />
+        </div>
+        <div class="flex flex-col gap-1">
+            <buddy-amount-input
+                kind="expense"
+                [formField]="draftForm.amountCents"
+                [rounding]="rounding()"
+                [suggestedCents]="addSuggestion()"
+                [inputId]="'new-' + kind() + '-expense-amount'"
+                [label]="'expenses.amount' | transloco"
+            />
+            <buddy-field-errors [field]="draftForm.amountCents" />
+        </div>
+        <buddy-select
+            [options]="accountOptions()"
+            [value]="draftAccountId()"
+            [placeholder]="'expenses.noAccount' | transloco"
+            [label]="'expenses.account' | transloco"
+            (valueChange)="changeDraftAccount($event)"
+        />
+        <buddy-due-day-select
+            [allowNone]="kind() === 'variable'"
+            [value]="draftDueDay()"
+            [label]="'expenses.dueDay' | transloco"
+            (changed)="changeDraftDueDay($event)"
+        />
+        <button hlmBtn type="submit" class="col-span-2 md:col-span-1" data-buddy-field [disabled]="adding()">
+            <ng-icon name="lucidePlus" />
+            {{ "common.add" | transloco }}
+        </button>
+        @if (addErrorKey(); as key) {
+            <p class="col-span-2 text-sm text-destructive md:col-span-5" role="alert">{{ key | transloco }}</p>
+        }
+    </form>
+}
+
+<buddy-confirm-dialog
+    destructive
+    confirmKey="expenses.delete.confirm"
+    [open]="toDelete() !== null"
+    [busy]="deleting()"
+    [title]="'expenses.delete.title' | transloco: { name: toDelete()?.name ?? '' }"
+    [description]="'expenses.delete.description' | transloco"
+    (confirmed)="confirmDelete()"
+    (cancelled)="toDelete.set(null)"
+/>

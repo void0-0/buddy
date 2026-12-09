@@ -1,0 +1,44 @@
+<input
+    #field
+    hlmInput
+    type="text"
+    inputmode="decimal"
+    autocomplete="off"
+    data-buddy-field
+    class="w-full text-right tabular-nums"
+    [class.h-8]="compact()"
+    [class.px-2]="compact()"
+    [id]="inputId()"
+    [value]="text()"
+    [disabled]="disabled()"
+    [attr.aria-label]="label() ?? null"
+    [attr.aria-invalid]="hasError() ? 'true' : null"
+    [attr.aria-describedby]="hintId()"
+    (input)="onInput($event)"
+    (focus)="focused.set(true)"
+    (blur)="onBlur()"
+    (keydown.enter)="onEnter($event)"
+    (keydown.escape)="revert()"
+/>
+<div class="text-xs empty:hidden" aria-live="polite" [id]="hintId()">
+    @if (invalidText()) {
+        <p class="text-destructive" data-testid="amount-invalid">{{ "amountInput.invalid" | transloco }}</p>
+    } @else if (suggestion(); as suggestion) {
+        <p class="text-muted-foreground" data-testid="amount-suggestion">
+            {{ "amountInput.notRounded" | transloco: { step: (step() | buddyAmount) } }}
+            <button
+                type="button"
+                class="rounded-sm font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                [disabled]="disabled()"
+                (mousedown)="$event.preventDefault()"
+                (click)="applySuggestion()"
+            >
+                {{ "amountInput.useSuggestion" | transloco: { amount: (suggestion | buddyAmount) } }}
+            </button>
+        </p>
+    } @else if (showStepHint()) {
+        <p class="text-muted-foreground" data-testid="amount-step">
+            {{ "amountInput.step" | transloco: { step: (step() | buddyAmount) } }}
+        </p>
+    }
+</div>

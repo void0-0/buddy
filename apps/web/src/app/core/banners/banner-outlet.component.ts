@@ -5,13 +5,14 @@ import { NgIcon, provideIcons } from "@ng-icons/core";
 import { lucideCircleAlert, lucideInfo, lucideTriangleAlert } from "@ng-icons/lucide";
 import { HlmButton } from "@spartan-ng/helm/button";
 
+import { BudouComponent } from "../budou/budou.component";
 import type { BannerAction, BannerTone } from "./banner";
 import { BannerService } from "./banner.service";
 
 /** Renders the global banners of {@link BannerService}, under the header. */
 @Component({
     selector: "buddy-banner-outlet",
-    imports: [HlmButton, NgIcon, RouterLink, TranslocoPipe],
+    imports: [BudouComponent, HlmButton, NgIcon, RouterLink, TranslocoPipe],
     templateUrl: "./banner-outlet.component.html",
     providers: [provideIcons({ lucideCircleAlert, lucideInfo, lucideTriangleAlert })],
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +37,10 @@ export class BannerOutletComponent {
 
     protected linkOf(action: BannerAction): string | null {
         return "link" in action ? action.link : null;
+    }
+
+    protected queryParamsOf(action: BannerAction): Readonly<Record<string, string>> | null {
+        return "link" in action ? (action.queryParams ?? null) : null;
     }
 
     protected run(action: BannerAction): void {

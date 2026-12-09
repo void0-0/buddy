@@ -1,0 +1,70 @@
+<div class="flex flex-wrap items-center gap-2">
+    <buddy-select
+        class="min-w-36 flex-1"
+        [options]="kindOptions()"
+        [value]="value().kind"
+        [disabled]="disabled()"
+        [label]="'schedule.kind' | transloco"
+        [triggerId]="idPrefix() + '-kind'"
+        (valueChange)="changeKind($event)"
+    />
+    @let schedule = value();
+    @switch (schedule.kind) {
+        @case ("day") {
+            <buddy-select
+                class="w-28"
+                [options]="dayOptions()"
+                [value]="'' + schedule.day"
+                [disabled]="disabled()"
+                [label]="'schedule.day' | transloco"
+                (valueChange)="changeDay($event)"
+            />
+        }
+        @case ("nthWeekday") {
+            <buddy-select
+                class="w-28"
+                [options]="positionOptions()"
+                [value]="'' + schedule.n"
+                [disabled]="disabled()"
+                [label]="'schedule.position' | transloco"
+                (valueChange)="changePosition($event)"
+            />
+            <buddy-select
+                class="w-36"
+                [options]="weekdayOptions()"
+                [value]="schedule.weekday"
+                [disabled]="disabled()"
+                [label]="'schedule.weekday' | transloco"
+                (valueChange)="changeWeekday($event)"
+            />
+        }
+        @case ("lastWeekday") {
+            <buddy-select
+                class="w-36"
+                [options]="weekdayOptions()"
+                [value]="schedule.weekday"
+                [disabled]="disabled()"
+                [label]="'schedule.weekday' | transloco"
+                (valueChange)="changeWeekday($event)"
+            />
+        }
+        @case ("biweekly") {
+            <input
+                hlmInput
+                type="date"
+                class="w-40"
+                [id]="idPrefix() + '-anchor'"
+                [value]="schedule.anchorDate"
+                [disabled]="disabled()"
+                [attr.aria-label]="'schedule.anchor' | transloco"
+                (change)="changeAnchor($event)"
+            />
+        }
+    }
+</div>
+<p class="text-xs text-muted-foreground" data-testid="schedule-preview">
+    {{ "schedule.preview" | transloco }}
+    @for (date of preview(); track date; let last = $last) {
+        <span class="font-medium text-foreground">{{ date | buddyDate: "d MMM" }}</span>{{ last ? "" : " · " }}
+    }
+</p>

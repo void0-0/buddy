@@ -121,6 +121,8 @@ export class HlmCheckbox implements ControlValueAccessor {
     protected readonly _disabled = linkedSignal(this.disabled);
 
     private readonly _brnCheckbox = viewChild.required(BrnCheckbox);
+    /** The inner checkbox, or `undefined` before the view exists (a form writes its first value earlier). */
+    private readonly _brnCheckboxIfRendered = viewChild(BrnCheckbox);
 
     private readonly _spartanInvalid = computed(() => this.forceInvalid() || this._brnCheckbox().spartanInvalid?.());
     protected readonly _errorStateClass = computed(() =>
@@ -142,6 +144,8 @@ export class HlmCheckbox implements ControlValueAccessor {
     /** CONTROL VALUE ACCESSOR */
     writeValue(value: boolean): void {
         this.checked.set(value);
+        // The inner checkbox keeps its own state after a click: put it in step too, so a refused click can be undone.
+        this._brnCheckboxIfRendered()?.writeValue(value);
     }
 
     registerOnChange(fn: ChangeFn<boolean>): void {

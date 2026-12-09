@@ -1,0 +1,30 @@
+<hlm-dialog [state]="state()" (closed)="shortcuts.closeHelp()">
+    <hlm-dialog-content *hlmDialogPortal class="sm:max-w-md" [closeLabel]="'common.close' | transloco">
+        <hlm-dialog-header>
+            <h2 hlmDialogTitle>{{ "shortcuts.title" | transloco }}</h2>
+            <p hlmDialogDescription>{{ "shortcuts.description" | transloco }}</p>
+        </hlm-dialog-header>
+        <dl class="flex flex-col gap-2" data-testid="shortcuts-list">
+            @for (shortcut of shortcuts.shortcuts; track shortcut.route) {
+                <div class="flex items-center justify-between gap-4 rounded-lg px-2 py-1.5 even:bg-muted/60">
+                    <dt>{{ shortcut.labelKey | transloco }}</dt>
+                    <dd class="flex items-center gap-1 text-xs text-muted-foreground">
+                        <kbd class="rounded-md border bg-background px-2 py-0.5 font-mono text-foreground">
+                            {{ shortcut.keys[0] }}
+                        </kbd>
+                        {{ "shortcuts.then" | transloco }}
+                        <kbd class="rounded-md border bg-background px-2 py-0.5 font-mono text-foreground">
+                            {{ shortcut.keys[1] }}
+                        </kbd>
+                    </dd>
+                </div>
+            }
+            <div class="flex items-center justify-between gap-4 rounded-lg px-2 py-1.5">
+                <dt>{{ "shortcuts.help" | transloco }}</dt>
+                <dd>
+                    <kbd class="rounded-md border bg-background px-2 py-0.5 font-mono text-xs">{{ helpKey }}</kbd>
+                </dd>
+            </div>
+        </dl>
+    </hlm-dialog-content>
+</hlm-dialog>

@@ -80,7 +80,8 @@
                     "options": {
                         "tsConfig": "tsconfig.spec.json",
                         "runner": "vitest",
-                        "runnerConfig": "vitest-base.config.ts"
+                        "runnerConfig": "vitest-base.config.ts",
+                        "setupFiles": ["src/testing/test-setup.ts"]
                     }
                 }
             }

@@ -1,5 +1,5 @@
 import { TestBed } from "@angular/core/testing";
-import { createHousehold, listHouseholds, unarchiveHousehold } from "@buddy/api-client";
+import { createHousehold, deleteHousehold, listHouseholds, unarchiveHousehold } from "@buddy/api-client";
 import type { Household } from "@buddy/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -99,6 +99,22 @@ describe("the household context", () => {
 
         expect(service.current()).toStrictEqual(MAPLE);
         expect(notifyCurrentDeleted).toHaveBeenCalledTimes(1);
+    });
+
+    it("falls back to the first active household without the toast when the current one is deleted here", async () => {
+        expect.hasAssertions();
+
+        const service = TestBed.inject(HouseholdContextService);
+        await service.load();
+        service.select(MAPLE.id);
+        api.handlers.set(deleteHousehold, () => {
+            households = [ARCHIVED, STUDIO];
+            return undefined;
+        });
+        await service.delete(MAPLE.id);
+
+        expect(service.current()?.id).toBe(STUDIO.id);
+        expect(notifyCurrentDeleted).not.toHaveBeenCalled();
     });
 
     it("stays on the current household, read-only, when it is archived elsewhere", async () => {

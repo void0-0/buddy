@@ -43,3 +43,13 @@
         @apply min-h-dvh bg-background font-sans text-foreground antialiased;
     }
 }
+
+/*
+ * Below `sm`, a module's fixed bottom tab bar ([data-bottom-tab-bar]) holds the bottom of the screen, where sonner puts
+ * its toasts 20px from the edge: lift them above the bar (its height and the safe area).
+ */
+@media (width < 40rem) {
+    body:has([data-bottom-tab-bar]) [data-sonner-toaster][data-y-position="bottom"] {
+        bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+}

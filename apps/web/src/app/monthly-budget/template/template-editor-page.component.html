@@ -1,0 +1,338 @@
+<header class="flex flex-wrap items-center gap-3">
+    <h1 class="text-2xl font-semibold tracking-tight">{{ "template.title" | transloco }}</h1>
+    @if (store.loaded() !== null && !readOnly()) {
+        <span class="text-sm text-muted-foreground" aria-live="polite" data-testid="template-status">
+            @switch (store.status()) {
+                @case ("saving") {
+                    {{ "template.status.saving" | transloco }}
+                }
+                @case ("unsaved") {
+                    {{ "template.status.unsaved" | transloco }}
+                }
+                @case ("failed") {
+                    <span class="text-destructive">{{ "template.status.failed" | transloco }}</span>
+                    <button
+                        type="button"
+                        class="ml-1 font-medium text-primary underline-offset-2 hover:underline"
+                        (click)="store.retry()"
+                    >
+                        {{ "common.retry" | transloco }}
+                    </button>
+                }
+                @case ("conflict") {
+                    <span class="text-destructive">{{ "template.status.conflict" | transloco }}</span>
+                }
+                @default {
+                    {{ "template.status.saved" | transloco }}
+                }
+            }
+        </span>
+    }
+    @if (!readOnly() && (store.grid()?.lines?.length ?? 0) > 0) {
+        <button
+            hlmBtn
+            type="button"
+            class="ml-auto"
+            data-testid="auto-balance-all"
+            [disabled]="store.conflict()"
+            (click)="openAutoBalance()"
+        >
+            <ng-icon name="lucideScale" />
+            {{ "template.autoBalance.action" | transloco }}
+        </button>
+    }
+</header>
+<p class="-mt-3 text-muted-foreground">{{ "template.subtitle" | transloco }}</p>
+
+@if (store.conflict()) {
+    <div
+        class="flex flex-wrap items-center gap-3 rounded-xl border border-warning/60 bg-warning/15 px-4 py-3 text-sm"
+        role="alert"
+        data-testid="template-conflict"
+    >
+        <ng-icon name="lucideTriangleAlert" class="shrink-0" />
+        <p class="min-w-0 flex-1">{{ "template.conflict.message" | transloco }}</p>
+        <button hlmBtn variant="outline" size="sm" type="button" (click)="store.reloadLatest()">
+            <ng-icon name="lucideRefreshCw" />
+            {{ "template.conflict.reload" | transloco }}
+        </button>
+    </div>
+}
+
+@if (store.keptEntries().length > 0) {
+    <section class="flex flex-col gap-3 rounded-xl border bg-muted/50 p-4 text-sm" data-testid="template-kept">
+        <p class="font-medium">{{ "template.kept.title" | transloco }}</p>
+        <ul class="flex flex-col gap-1">
+            @for (entry of store.keptEntries(); track $index) {
+                @let label = keptEntryLabel(entry);
+                <li class="flex flex-wrap items-baseline justify-between gap-2">
+                    <span>{{ label.key | transloco: label.params }}</span>
+                    <span class="font-semibold tabular-nums">{{ entry.amountCents | buddyAmount }}</span>
+                </li>
+            }
+        </ul>
+        <div class="flex flex-wrap gap-2">
+            <button hlmBtn size="sm" type="button" (click)="store.reapplyKeptEntries()">
+                {{ "template.kept.reapply" | transloco }}
+            </button>
+            <button hlmBtn variant="ghost" size="sm" type="button" (click)="store.dismissKeptEntries()">
+                {{ "template.kept.dismiss" | transloco }}
+            </button>
+        </div>
+    </section>
+}
+
+@if (store.grid(); as grid) {
+    @if (hasNoParticipants()) {
+        <buddy-empty-state
+            [title]="'template.noParticipants.title' | transloco"
+            [description]="'template.noParticipants.description' | transloco"
+        >
+            <a hlmBtn routerLink="/participants">
+                <ng-icon name="lucideUsers" />
+                {{ "template.noParticipants.action" | transloco }}
+            </a>
+        </buddy-empty-state>
+    } @else if (isEmpty()) {
+        <buddy-empty-state
+            [title]="'template.empty.title' | transloco"
+            [description]="'template.empty.description' | transloco"
+        >
+            <a hlmBtn routerLink="../expenses">
+                <ng-icon name="lucideReceipt" />
+                {{ "template.empty.action" | transloco }}
+            </a>
+        </buddy-empty-state>
+    } @else {
+        @if (store.validation().length === 0) {
+            <p
+                class="flex items-center gap-2 self-start rounded-full bg-success px-3 py-1.5 text-sm font-medium text-success-foreground"
+                role="status"
+                data-testid="template-valid"
+            >
+                <ng-icon name="lucideCircleCheck" />
+                {{ "template.valid" | transloco }}
+            </p>
+        } @else {
+            <section
+                class="flex flex-col gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-4 sm:flex-row sm:items-start sm:gap-4"
+                role="status"
+                data-testid="template-invalid"
+            >
+                <buddy-budou state="overloaded" class="size-16 shrink-0 self-center sm:self-start" />
+                <div class="flex flex-col gap-1.5 text-sm">
+                    <p class="font-semibold">
+                        {{ "template.invalid" | transloco: { count: store.validation().length } }}
+                    </p>
+                    @if (generalMessages().length > 0) {
+                        <ul class="list-disc ps-5" data-testid="template-general-errors">
+                            @for (message of generalMessages(); track $index) {
+                                <li>{{ message.key | transloco: message.params }}</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </section>
+        }
+
+        @if (paychecks().length > 0) {
+            <section class="flex flex-col gap-2" aria-labelledby="template-paychecks-title">
+                <h2 id="template-paychecks-title" class="text-sm font-semibold text-muted-foreground">
+                    {{ "template.paychecks.title" | transloco }}
+                </h2>
+                <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="template-paychecks">
+                    @for (paycheck of paychecks(); track paycheck.incomeId + paycheck.occurrenceIndex) {
+                        <li
+                            class="flex flex-col gap-0.5 rounded-xl border bg-card px-3 py-2 text-sm"
+                            [class.border-destructive]="paycheck.errors.length > 0"
+                        >
+                            <span class="font-medium">
+                                {{ paycheck.participantName }} · {{ paycheck.incomeName }}
+                                @if (paycheck.occurrenceCount > 1) {
+                                    <span class="text-muted-foreground">
+                                        ({{
+                                            "template.paycheckNumber" | transloco: { n: paycheck.occurrenceIndex + 1 }
+                                        }})
+                                    </span>
+                                }
+                            </span>
+                            <span class="text-muted-foreground tabular-nums">
+                                {{
+                                    "template.paychecks.allocated"
+                                        | transloco
+                                            : {
+                                                  allocated: (paycheck.allocatedCents | buddyAmount),
+                                                  amount: (paycheck.amountCents | buddyAmount)
+                                              }
+                                }}
+                            </span>
+                            @for (message of paycheck.errors; track $index) {
+                                <span class="text-destructive">{{ message.key | transloco: message.params }}</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        <div class="flex flex-col gap-4" data-testid="template-lines">
+            @for (row of grid.lines; track row.id) {
+                @let messages = lineMessages(row);
+                <article
+                    hlmCard
+                    class="gap-4 p-4 sm:p-5"
+                    data-testid="template-line"
+                    [attr.data-line-id]="row.id"
+                    [attr.aria-labelledby]="'line-title-' + row.id"
+                >
+                    <header class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="flex min-w-0 flex-col">
+                            <h2 class="flex items-center gap-2 font-semibold" [id]="'line-title-' + row.id">
+                                {{ row.expenseName }}
+                                <span hlmBadge variant="outline">{{
+                                    "template.kinds." + row.expenseKind | transloco
+                                }}</span>
+                            </h2>
+                            <p class="text-sm text-muted-foreground">
+                                @if (row.dueDay; as dueDay) {
+                                    @if (dueDay.kind === "day") {
+                                        {{ "template.due" | transloco: { day: ordinal(dueDay.day) } }} ·
+                                    } @else {
+                                        {{ "template.dueLast" | transloco }} ·
+                                    }
+                                }
+                                @if (row.accountName; as accountName) {
+                                    → {{ accountName }}
+                                }
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg font-semibold tabular-nums">{{ row.amountCents | buddyAmount }}</span>
+                            @if (!store.errors().invalidLineIds.has(row.id)) {
+                                <span
+                                    class="flex size-6 items-center justify-center rounded-full bg-success text-success-foreground"
+                                    role="img"
+                                    [attr.aria-label]="'template.lineBalanced' | transloco"
+                                >
+                                    <ng-icon name="lucideCheck" />
+                                </span>
+                            } @else {
+                                <span
+                                    class="flex size-6 items-center justify-center rounded-full bg-destructive text-destructive-foreground"
+                                    role="img"
+                                    [attr.aria-label]="'template.lineUnbalanced' | transloco"
+                                >
+                                    <ng-icon name="lucideCircleAlert" />
+                                </span>
+                            }
+                            @if (!readOnly()) {
+                                <button
+                                    hlmBtn
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    type="button"
+                                    [disabled]="store.conflict()"
+                                    [attr.aria-label]="
+                                        'template.autoBalance.line' | transloco: { expense: row.expenseName }
+                                    "
+                                    (click)="openAutoBalance(row)"
+                                >
+                                    <ng-icon name="lucideScale" />
+                                </button>
+                            }
+                        </div>
+                    </header>
+
+                    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                        @for (lineParticipant of row.participants; track lineParticipant.participant.id) {
+                            @let shareId = shareCell(row.id, lineParticipant.participant.id);
+                            <div class="flex flex-col gap-2 rounded-xl bg-muted/50 p-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="font-medium" [for]="shareId">{{
+                                        lineParticipant.participant.name
+                                    }}</label>
+                                    <span class="text-xs text-muted-foreground">{{
+                                        "template.share" | transloco
+                                    }}</span>
+                                </div>
+                                <buddy-amount-input
+                                    compact
+                                    kind="share"
+                                    empty="zero"
+                                    [inputId]="shareId"
+                                    [value]="lineParticipant.shareCents"
+                                    [rounding]="store.rounding()"
+                                    [disabled]="readOnly()"
+                                    [invalid]="cellInvalid(shareId)"
+                                    (committed)="store.setShare(row.id, lineParticipant.participant.id, $event)"
+                                />
+                                @if (lineParticipant.contributions.length === 0) {
+                                    <p class="text-xs text-muted-foreground">{{ "template.noPaycheck" | transloco }}</p>
+                                } @else {
+                                    <p class="text-xs text-muted-foreground">{{ "template.fundedBy" | transloco }}</p>
+                                    @for (
+                                        contribution of lineParticipant.contributions;
+                                        track contribution.column.incomeId + contribution.column.occurrenceIndex
+                                    ) {
+                                        @let contributionId = contributionCell(row.id, contribution.column);
+                                        <div class="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-2">
+                                            <label class="truncate pt-1.5 text-sm" [for]="contributionId">
+                                                {{ contribution.column.incomeName }}
+                                                @if (contribution.column.occurrenceCount > 1) {
+                                                    <span class="text-muted-foreground">
+                                                        ({{
+                                                            "template.paycheckNumber"
+                                                                | transloco
+                                                                    : { n: contribution.column.occurrenceIndex + 1 }
+                                                        }})
+                                                    </span>
+                                                }
+                                            </label>
+                                            <buddy-amount-input
+                                                compact
+                                                kind="contribution"
+                                                empty="zero"
+                                                [inputId]="contributionId"
+                                                [value]="contribution.amountCents"
+                                                [rounding]="store.rounding()"
+                                                [disabled]="readOnly()"
+                                                [invalid]="cellInvalid(contributionId)"
+                                                (committed)="
+                                                    store.setContribution(
+                                                        row.id,
+                                                        contribution.column.incomeId,
+                                                        contribution.column.occurrenceIndex,
+                                                        $event
+                                                    )
+                                                "
+                                            />
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    @if (messages.length > 0) {
+                        <ul class="flex flex-col gap-1 text-sm text-destructive" data-testid="template-line-errors">
+                            @for (message of messages; track $index) {
+                                <li>{{ message.key | transloco: message.params }}</li>
+                            }
+                        </ul>
+                    }
+                </article>
+            }
+        </div>
+    }
+} @else if (store.data.error()) {
+    <p class="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm" role="alert">
+        {{ "errors.loading" | transloco }}
+    </p>
+} @else {
+    <div class="flex flex-col gap-3" aria-hidden="true">
+        <hlm-skeleton class="h-24 w-full rounded-xl" />
+        <hlm-skeleton class="h-48 w-full rounded-xl" />
+    </div>
+}
+
+<buddy-auto-balance-dialog [request]="autoBalance()" (closed)="autoBalance.set(null)" />

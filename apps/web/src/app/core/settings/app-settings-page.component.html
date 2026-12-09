@@ -1,0 +1,41 @@
+<header class="flex flex-col gap-1">
+    <h1 class="text-2xl font-semibold tracking-tight">{{ "settings.app.title" | transloco }}</h1>
+    <p class="text-muted-foreground">{{ "settings.app.subtitle" | transloco }}</p>
+</header>
+
+<section hlmCard class="gap-5 p-6" aria-labelledby="app-rounding-title">
+    <div class="flex flex-col gap-1">
+        <h2 id="app-rounding-title" class="text-lg font-semibold">{{ "rounding.title" | transloco }}</h2>
+        <p class="text-sm text-muted-foreground">{{ "rounding.appDescription" | transloco }}</p>
+    </div>
+    <buddy-rounding-setting [scope]="appScope" />
+</section>
+
+<section hlmCard class="gap-4 p-6" aria-labelledby="module-settings-title">
+    <h2 id="module-settings-title" class="text-lg font-semibold">{{ "settings.app.modules" | transloco }}</h2>
+    <ul class="flex flex-col gap-2">
+        @for (module of modules; track module.id) {
+            <li>
+                <a
+                    class="flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                    [routerLink]="'/' + module.settingsRoute"
+                >
+                    <span class="flex-1 font-medium">{{ module.labelKey | transloco }}</span>
+                    <ng-icon name="lucideChevronRight" class="text-muted-foreground" />
+                </a>
+            </li>
+        }
+    </ul>
+</section>
+
+<section hlmCard class="gap-5 p-6" aria-labelledby="preferences-title">
+    <div class="flex flex-col gap-1">
+        <h2 id="preferences-title" class="text-lg font-semibold">{{ "settings.app.preferences" | transloco }}</h2>
+        <p class="text-sm text-muted-foreground">{{ "settings.app.preferencesDescription" | transloco }}</p>
+    </div>
+    <buddy-preferences-panel class="max-w-sm" />
+    <button hlmBtn variant="outline" type="button" class="w-fit" (click)="shortcuts.openHelp()">
+        <ng-icon name="lucideKeyboard" />
+        {{ "shortcuts.open" | transloco }}
+    </button>
+</section>

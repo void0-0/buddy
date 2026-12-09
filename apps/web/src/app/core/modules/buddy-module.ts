@@ -1,5 +1,5 @@
 import { InjectionToken } from "@angular/core";
-import type { Provider } from "@angular/core";
+import type { Injector, Provider } from "@angular/core";
 import type { LoadChildrenCallback, Routes } from "@angular/router";
 import type { ModuleId } from "@buddy/contracts";
 
@@ -25,6 +25,23 @@ export interface BuddyModule {
     readonly route: string;
     /** Route of the module settings page, relative to the app root (`monthly-budget/settings`); linked by the app settings page. */
     readonly settingsRoute: string;
+    /** Keyboard shortcuts to the module pages, listed in the shortcuts help after the shell's own. */
+    readonly shortcuts?: readonly BuddyShortcut[];
+    /**
+     * Runs once when the shell opens, with the shell's injector: what the module shows on every page (its global
+     * banners). It should load its code lazily, so the module stays out of the initial bundle.
+     */
+    readonly startInShell?: (injector: Injector) => Promise<void>;
+}
+
+/** A navigation shortcut: two keys typed one after the other (`g m`), leading to a route. */
+export interface BuddyShortcut {
+    /** The keys, typed in sequence, such as `["g", "m"]`. */
+    readonly keys: readonly [string, string];
+    /** Transloco key of what the shortcut opens. */
+    readonly labelKey: string;
+    /** Absolute route (`/monthly-budget/months`). */
+    readonly route: string;
 }
 
 /** The registered modules, in navigation order (a multi-provider: each module adds itself). */
