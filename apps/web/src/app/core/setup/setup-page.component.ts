@@ -8,12 +8,12 @@ import { lucideArrowRight, lucideUsers } from "@ng-icons/lucide";
 import { HlmButton } from "@spartan-ng/helm/button";
 import { HlmCardImports } from "@spartan-ng/helm/card";
 import { HlmInput } from "@spartan-ng/helm/input";
-import { HlmLabel } from "@spartan-ng/helm/label";
 
 import { BudouComponent } from "../budou/budou.component";
 import { apiErrorMessageKey, toApiError } from "../errors/api-error";
 import { arkValidator } from "../forms/ark-validator";
 import { FieldErrorsComponent } from "../forms/field-errors.component";
+import { FloatingFieldComponent } from "../forms/floating-field/floating-field.component";
 import { HouseholdContextService } from "../households/household-context.service";
 import { LanguageMenuComponent } from "../layout/language-menu.component";
 import { ThemeModeMenuComponent } from "../layout/theme-mode-menu.component";
@@ -28,11 +28,11 @@ import { SetupStatusService } from "./setup-status.service";
     imports: [
         BudouComponent,
         FieldErrorsComponent,
+        FloatingFieldComponent,
         FormField,
         HlmButton,
         HlmCardImports,
         HlmInput,
-        HlmLabel,
         LanguageMenuComponent,
         NgIcon,
         RouterLink,

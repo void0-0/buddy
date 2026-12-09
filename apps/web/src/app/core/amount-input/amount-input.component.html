@@ -1,25 +1,30 @@
-<input
-    #field
-    hlmInput
-    type="text"
-    inputmode="decimal"
-    autocomplete="off"
-    data-buddy-field
-    class="w-full text-right tabular-nums"
-    [class.h-8]="compact()"
-    [class.px-2]="compact()"
-    [id]="inputId()"
-    [value]="text()"
-    [disabled]="disabled()"
-    [attr.aria-label]="label() ?? null"
-    [attr.aria-invalid]="hasError() ? 'true' : null"
-    [attr.aria-describedby]="hintId()"
-    (input)="onInput($event)"
-    (focus)="focused.set(true)"
-    (blur)="onBlur()"
-    (keydown.enter)="onEnter($event)"
-    (keydown.escape)="revert()"
-/>
+<buddy-floating-field [for]="inputId()" [label]="label()" [invalid]="hasError()">
+    <input
+        #field
+        hlmInput
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        data-buddy-field
+        class="w-full text-right tabular-nums"
+        mask="separator.2"
+        [thousandSeparator]="separators().thousandSeparator"
+        [decimalMarker]="separators().decimalMarker"
+        [allowNegativeNumbers]="false"
+        [id]="inputId()"
+        [value]="displayed()"
+        [disabled]="disabled()"
+        [placeholder]="placeholder()"
+        [attr.aria-label]="ariaLabel() ?? null"
+        [attr.aria-invalid]="hasError() ? 'true' : null"
+        [attr.aria-describedby]="hintId()"
+        (input)="onInput($event)"
+        (focus)="focused.set(true)"
+        (blur)="onBlur()"
+        (keydown.enter)="onEnter($event)"
+        (keydown.escape)="revert()"
+    />
+</buddy-floating-field>
 <div class="text-xs empty:hidden" aria-live="polite" [id]="hintId()">
     @if (invalidText()) {
         <p class="text-destructive" data-testid="amount-invalid">{{ "amountInput.invalid" | transloco }}</p>

@@ -180,6 +180,45 @@ describe("the template editor page", () => {
         expect(kept).toStrictEqual(["Groceries: share of Sam", "$150.00"]);
     });
 
+    it("shows a share at 0 as an empty cell with the zero placeholder, the participant as label", async () => {
+        expect.hasAssertions();
+
+        const fixture = await render();
+        const card = lineCard(fixture, IDS.groceriesLine);
+        const share = card.querySelector<HTMLInputElement>(`[id="share:${IDS.groceriesLine}:${IDS.alex}"]`);
+
+        expect(share?.value).toBe("");
+        expect(share?.placeholder).toBe("0.00");
+        expect(share?.getAttribute("aria-label")).toBe("Alex, for Groceries");
+        expect(card.querySelector(`label[for="share:${IDS.groceriesLine}:${IDS.alex}"]`)?.textContent.trim()).toBe(
+            "Alex"
+        );
+    });
+
+    it("shows a contribution at 0 as an empty cell, labelled with its income and paycheck", async () => {
+        expect.hasAssertions();
+
+        const fixture = await render();
+        const card = lineCard(fixture, IDS.groceriesLine);
+        const payCell = card.querySelector<HTMLInputElement>(`[id="contribution:${IDS.groceriesLine}:${IDS.pay}#1"]`);
+
+        expect(payCell?.value).toBe("");
+        expect(
+            card.querySelector(`label[for="contribution:${IDS.groceriesLine}:${IDS.pay}#1"]`)?.textContent.trim()
+        ).toBe("Pay (paycheck 2)");
+    });
+
+    it("reads an emptied share as 0", async () => {
+        expect.hasAssertions();
+
+        const fixture = await render();
+        const id = `share:${IDS.rentLine}:${IDS.alex}`;
+        await typeIn(fixture, id, "");
+
+        expect(lineCard(fixture, IDS.rentLine).querySelector<HTMLInputElement>(`[id="${id}"]`)?.value).toBe("");
+        expect(lineCard(fixture, IDS.rentLine).querySelector('[data-testid="template-line-errors"]')).not.toBeNull();
+    });
+
     it("rounds a typed share up to the effective rounding, with a note next to its cell", async () => {
         expect.hasAssertions();
 

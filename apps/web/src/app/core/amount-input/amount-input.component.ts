@@ -18,10 +18,13 @@ import { ROUNDING_DIRECTIONS, roundingStep, suggest } from "@buddy/budget-core";
 import type { AmountRounding, RoundingDirections } from "@buddy/contracts";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { HlmInput } from "@spartan-ng/helm/input";
+import { NgxMaskDirective, provideNgxMask } from "ngx-mask";
 
+import { FloatingFieldComponent } from "../forms/floating-field/floating-field.component";
 import { BuddyAmountPipe } from "../i18n/buddy-amount.pipe";
 import { LanguageService } from "../i18n/language.service";
-import { formatAmountForInput, parseAmountInput } from "./amount-text";
+import type { Language } from "../i18n/languages";
+import { amountSeparators, formatAmountForInput, parseAmountInput } from "./amount-text";
 import { focusNextField } from "./focus-next-field";
 
 /** The kinds of amounts: an income is rounded down, everything else up. */
@@ -39,53 +42,63 @@ export interface RoundedNote {
 let nextId = 0;
 
 /**
- * `buddy-amount-input`: an amount in cents typed in the active language (`1 234,50` or `1,234.50`). The value changes
- * when the typing is committed (blur or Enter, which also moves to the next field); Escape restores it. A committed
- * amount is rounded to the effective rounding step in the direction of its kind (down for an income, up otherwise),
- * and a discreet note says so for a few seconds ("Rounded from 17.55 to 18.00"). It shows the step when amounts must
- * be rounded. It works with signal forms (`[formField]`) and on its own (`[value]` + `(committed)`, for inline
- * editing with autosave).
+ * `buddy-amount-input`: an amount in cents typed in the active language (`1 234,50` or `1,234.50`), in a
+ * `buddy-floating-field` with its visible `label`. An `ngx-mask` mask lets only digits and the language's separators
+ * in (two decimals at most, no minus sign), as typed or pasted; `parseAmountInput` still reads the text when it is
+ * committed (blur or Enter, which also moves to the next field); Escape restores it. An empty input is 0, and 0 shows
+ * as an empty input with the localized zero as placeholder ("0.00", "0,00"), so an amount is never required. A
+ * committed amount is rounded to the effective rounding step in the direction of its kind (down for an income, up
+ * otherwise), and a discreet note says so for a few seconds ("Rounded from 17.55 to 18.00"). It shows the step while
+ * focused when amounts must be rounded. It works with signal forms (`[formField]`) and on its own (`[value]` +
+ * `(committed)`, for inline editing with autosave).
  */
 @Component({
     selector: "buddy-amount-input",
-    imports: [BuddyAmountPipe, HlmInput, TranslocoPipe],
+    imports: [BuddyAmountPipe, FloatingFieldComponent, HlmInput, NgxMaskDirective, TranslocoPipe],
     templateUrl: "./amount-input.component.html",
+    providers: [provideNgxMask()],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: "flex min-w-0 flex-col gap-1" }
 })
-export class AmountInputComponent implements FormValueControl<number | null> {
+export class AmountInputComponent implements FormValueControl<number> {
     private readonly languageService = inject(LanguageService);
 
-    /** Smaller input whose hints only show while focused or when something is wrong (grid cells, list rows). */
-    public readonly compact = input(false, { transform: booleanAttribute });
+    /** A more precise accessible name than the visible label, which it contains ("Amount of Rent"). */
+    public readonly ariaLabel = input<string>();
     public readonly disabled = input(false, { transform: booleanAttribute });
-    /** What an emptied input means: no amount (`clear`, for forms), the previous amount (`revert`) or `zero`. */
-    public readonly empty = input<"clear" | "revert" | "zero">("clear");
-    /** Id of the native input, for an external `<label for>`. */
+    /** Id of the native input, which the floating label names. */
     public readonly inputId = input<string>(`buddy-amount-${nextId++}`);
     /** Marks the field as invalid from outside (a validation error shown next to it). */
     public readonly invalid = input(false, { transform: booleanAttribute });
     public readonly kind = input<AmountKind>("expense");
-    /** Accessible name when no `<label for>` names the input. */
-    public readonly label = input<string>();
+    /** The visible floating label, short ("Amount"). */
+    public readonly label = input.required<string>();
     public readonly rounding = input<AmountRounding>("exact");
     /** Emits the new amount when the typing is committed and changed it. */
     public readonly committed = output<number>();
     public readonly touch = output();
-    public readonly value = model<number | null>(null);
+    public readonly value = model<number>(0);
 
     protected readonly hintId = computed(() => `${this.inputId()}-hint`);
     protected readonly focused = signal(false);
     protected readonly invalidText = signal(false);
+    /** The localized zero, which an empty input stands for. */
+    protected readonly placeholder = computed(() => formatAmountForInput(0, this.languageService.language()));
+    /** The separators the mask types, the very ones {@link formatAmountForInput} writes. */
+    protected readonly separators = computed(() => maskSeparators(this.languageService.language()));
     /** The rounding applied to the last committed amount, shown for {@link ROUNDED_NOTE_DURATION_MS}. */
     protected readonly roundedNote = signal<RoundedNote | null>(null);
     protected readonly step = computed(() => roundingStep(this.rounding()));
-    protected readonly text = linkedSignal(() => formatAmountForInput(this.value(), this.languageService.language()));
+    /** The text of the current amount, which the mask shows whenever the amount changes (not while typing). */
+    protected readonly displayed = computed(() => amountText(this.value(), this.languageService.language()));
+    /** What the input holds: the typed text, back to {@link displayed} when the amount changes. */
+    protected readonly text = linkedSignal(() => this.displayed());
 
-    protected readonly showStepHint = computed(() => this.step() > 1 && (!this.compact() || this.focused()));
+    protected readonly showStepHint = computed(() => this.step() > 1 && this.focused());
     protected readonly hasError = computed(() => this.invalid() || this.invalidText());
 
     private readonly inputElement = viewChild.required<ElementRef<HTMLInputElement>>("field");
+    private readonly mask = viewChild.required(NgxMaskDirective);
     private noteTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor() {
@@ -122,11 +135,13 @@ export class AmountInputComponent implements FormValueControl<number | null> {
 
     protected revert(): void {
         this.invalidText.set(false);
-        this.showText(formatAmountForInput(this.value(), this.languageService.language()));
+        this.showText(amountText(this.value(), this.languageService.language()));
     }
 
-    /** Reads the typed text; returns whether it was a valid amount (or nothing). */
+    /** Reads the typed text (nothing is 0); returns whether it was a valid amount. */
     private commit(): boolean {
+        // The mask rewrites the input on some keys (a selection deleted with Backspace) without an input event.
+        this.text.set(this.inputElement().nativeElement.value);
         const parsed = parseAmountInput(this.text());
         if (parsed.kind === "invalid") {
             this.invalidText.set(true);
@@ -134,20 +149,7 @@ export class AmountInputComponent implements FormValueControl<number | null> {
         }
         this.invalidText.set(false);
         if (parsed.kind === "empty") {
-            switch (this.empty()) {
-                case "clear": {
-                    this.value.set(null);
-                    break;
-                }
-                case "revert": {
-                    this.revert();
-                    break;
-                }
-                case "zero": {
-                    this.setValue(0);
-                    break;
-                }
-            }
+            this.setValue(0);
             return true;
         }
         const rounded = suggest(parsed.cents, this.rounding(), ROUNDING_DIRECTIONS[this.kind()]);
@@ -176,20 +178,32 @@ export class AmountInputComponent implements FormValueControl<number | null> {
     }
 
     /**
-     * Shows a text in the input. The DOM is written too: when the text goes back to what was last rendered (typing,
-     * then Escape), the binding sees no change and would leave the typed text on screen.
+     * Shows a text in the input, through the mask so it keeps its state in step. The input is written even when the
+     * text goes back to what was last rendered (typing, then Escape), which the binding would see as no change.
      */
     private showText(text: string): void {
         this.text.set(text);
+        this.mask().writeValue(text);
         this.inputElement().nativeElement.value = text;
     }
 
     private setValue(cents: number): void {
         const changed = cents !== this.value();
         this.value.set(cents);
-        this.showText(formatAmountForInput(cents, this.languageService.language()));
+        this.showText(amountText(cents, this.languageService.language()));
         if (changed) {
             this.committed.emit(cents);
         }
     }
+}
+
+/** The text of an amount in an input: empty for 0, which the placeholder shows. */
+function amountText(cents: number, language: Language): string {
+    return cents === 0 ? "" : formatAmountForInput(cents, language);
+}
+
+/** The separators of a language, in the mask's types (its decimal marker is `.` or `,`). */
+function maskSeparators(language: Language): { decimalMarker: "," | "."; thousandSeparator: string } {
+    const { decimalMarker, thousandSeparator } = amountSeparators(language);
+    return { decimalMarker: decimalMarker === "," ? "," : ".", thousandSeparator };
 }

@@ -3,6 +3,9 @@
     [value]="selected()"
     [disabled]="disabled()"
     [label]="label()"
+    [ariaLabel]="ariaLabel()"
+    [required]="!allowNone()"
+    [placeholder]="'dueDay.placeholder' | transloco"
     [triggerId]="triggerId()"
     (valueChange)="onChange($event)"
 />

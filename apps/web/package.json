@@ -36,6 +36,7 @@
         "class-variance-authority": "0.7.1",
         "cn": "0.5.2",
         "date-fns": "4.4.0",
+        "ngx-mask": "22.3.2",
         "rxjs": "7.8.2",
         "socket.io-client": "4.8.4",
         "tslib": "2.9.1"

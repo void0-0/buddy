@@ -20,9 +20,9 @@
         },
         "name": "Account name",
         "newLabel": "New account name",
-        "newPlaceholder": "e.g. Joint account",
+        "newPlaceholder": "Ex: Joint account",
         "note": "Note",
-        "notePlaceholder": "Note (optional)",
+        "notePlaceholder": "Ex: Everyday spending",
         "subtitle": "Where the money of your expenses goes. Changes are saved as you type.",
         "title": "Accounts"
     },
@@ -46,7 +46,8 @@
     "dueDay": {
         "day": "The {{ day }}",
         "last": "Last day",
-        "none": "No due date"
+        "none": "No due date",
+        "placeholder": "Ex: The 1st"
     },
     "errors": {
         "domain": {
@@ -92,6 +93,7 @@
     "expenses": {
         "account": "Account",
         "accountOf": "Account of {{ name }}",
+        "accountPlaceholder": "Ex: Joint account",
         "amount": "Amount",
         "amountOf": "Amount of {{ name }}",
         "delete": {
@@ -106,12 +108,11 @@
         "fixed": {
             "description": "The same amount every month, on a set day: rent, insurance, phone…",
             "newLabel": "New fixed expense name",
-            "newPlaceholder": "e.g. Rent",
+            "newPlaceholder": "Ex: Rent",
             "none": "No fixed expenses yet.",
             "title": "Fixed expenses"
         },
         "name": "Expense name",
-        "noAccount": "Choose an account",
         "noAccounts": {
             "action": "Add an account",
             "description": "Every expense pays into an account. Add one first, it only takes a second.",
@@ -123,7 +124,7 @@
         "variable": {
             "description": "A budget you set aside every month: groceries, gas, outings… The due date is optional.",
             "newLabel": "New variable expense name",
-            "newPlaceholder": "e.g. Groceries",
+            "newPlaceholder": "Ex: Groceries",
             "none": "No variable expenses yet.",
             "title": "Variable expenses"
         }
@@ -159,7 +160,7 @@
         "lastActive": "This is your only active household: create another one to archive or delete it.",
         "name": "Household name",
         "newLabel": "New household name",
-        "newPlaceholder": "e.g. The cottage",
+        "newPlaceholder": "Ex: The cottage",
         "noArchived": "No archived households.",
         "open": "Open",
         "openReadOnly": "Open read-only",
@@ -181,8 +182,8 @@
         "householdTotal": "Household, per month:",
         "monthlyTotal": "Per month:",
         "name": "Income name",
-        "newLabel": "New income of {{ name }}",
-        "newPlaceholder": "e.g. Salary",
+        "newLabel": "Income name for {{ name }}",
+        "newPlaceholder": "Ex: Salary",
         "noParticipants": {
             "action": "Add participants",
             "description": "Incomes belong to the people who share the budget. Add them first.",
@@ -295,7 +296,7 @@
         "moveUp": "Move {{ name }} up",
         "name": "Participant name",
         "newLabel": "New participant name",
-        "newPlaceholder": "e.g. Alex",
+        "newPlaceholder": "Ex: Alex",
         "subtitle": "The people who share this budget, in the order the template shows them.",
         "title": "Participants"
     },
@@ -383,7 +384,7 @@
     "schedule": {
         "anchor": "Date of one paycheck",
         "day": "Day of the month",
-        "kind": "When is it paid?",
+        "kind": "Paid",
         "kinds": {
             "biweekly": "Every 2 weeks",
             "day": "On a day of the month",
@@ -392,6 +393,12 @@
             "lastWeekday": "On the last weekday",
             "middle": "On the 15th",
             "nthWeekday": "On a weekday"
+        },
+        "placeholders": {
+            "day": "Ex: 15th",
+            "kind": "Ex: On the 1st",
+            "position": "Ex: 1st",
+            "weekday": "Ex: Friday"
         },
         "position": "Which one",
         "positions": {
@@ -434,7 +441,7 @@
         "name": {
             "hint": "You can rename it anytime.",
             "label": "Household name",
-            "placeholder": "e.g. Our home",
+            "placeholder": "Ex: Our home",
             "submit": "Create my household"
         },
         "subtitle": "Let's set up your household. It only takes a moment.",
@@ -479,10 +486,12 @@
             "titleAll": "Auto-balance the template",
             "titleLine": "Auto-balance {{ expense }}"
         },
+        "cellFor": "{{ label }}, for {{ expense }}",
         "conflict": {
             "message": "The template was changed in another session. Load the latest version: your unsaved amounts will stay listed so you can apply them again.",
             "reload": "Load the latest version"
         },
+        "contributionLabel": "{{ income }} (paycheck {{ n }})",
         "due": "Due the {{ day }}",
         "dueLast": "Due the last day",
         "empty": {
@@ -533,7 +542,6 @@
             "allocated": "{{ allocated }} of {{ amount }} planned",
             "title": "Paychecks"
         },
-        "share": "Share",
         "status": {
             "conflict": "Not saved: changed elsewhere",
             "failed": "Couldn't save.",

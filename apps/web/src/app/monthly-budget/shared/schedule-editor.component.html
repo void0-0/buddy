@@ -1,10 +1,12 @@
-<div class="flex flex-wrap items-center gap-2">
+<div class="flex flex-wrap items-start gap-2">
     <buddy-select
+        required
         class="min-w-36 flex-1"
         [options]="kindOptions()"
         [value]="value().kind"
         [disabled]="disabled()"
         [label]="'schedule.kind' | transloco"
+        [placeholder]="'schedule.placeholders.kind' | transloco"
         [triggerId]="idPrefix() + '-kind'"
         (valueChange)="changeKind($event)"
     />
@@ -12,53 +14,73 @@
     @switch (schedule.kind) {
         @case ("day") {
             <buddy-select
-                class="w-28"
+                required
+                class="w-32"
                 [options]="dayOptions()"
                 [value]="'' + schedule.day"
                 [disabled]="disabled()"
                 [label]="'schedule.day' | transloco"
+                [placeholder]="'schedule.placeholders.day' | transloco"
+                [triggerId]="idPrefix() + '-day'"
                 (valueChange)="changeDay($event)"
             />
         }
         @case ("nthWeekday") {
             <buddy-select
+                required
                 class="w-28"
                 [options]="positionOptions()"
                 [value]="'' + schedule.n"
                 [disabled]="disabled()"
                 [label]="'schedule.position' | transloco"
+                [placeholder]="'schedule.placeholders.position' | transloco"
+                [triggerId]="idPrefix() + '-position'"
                 (valueChange)="changePosition($event)"
             />
             <buddy-select
+                required
                 class="w-36"
                 [options]="weekdayOptions()"
                 [value]="schedule.weekday"
                 [disabled]="disabled()"
                 [label]="'schedule.weekday' | transloco"
+                [placeholder]="'schedule.placeholders.weekday' | transloco"
+                [triggerId]="idPrefix() + '-weekday'"
                 (valueChange)="changeWeekday($event)"
             />
         }
         @case ("lastWeekday") {
             <buddy-select
+                required
                 class="w-36"
                 [options]="weekdayOptions()"
                 [value]="schedule.weekday"
                 [disabled]="disabled()"
                 [label]="'schedule.weekday' | transloco"
+                [placeholder]="'schedule.placeholders.weekday' | transloco"
+                [triggerId]="idPrefix() + '-weekday'"
                 (valueChange)="changeWeekday($event)"
             />
         }
         @case ("biweekly") {
-            <input
-                hlmInput
-                type="date"
-                class="w-40"
-                [id]="idPrefix() + '-anchor'"
-                [value]="schedule.anchorDate"
-                [disabled]="disabled()"
-                [attr.aria-label]="'schedule.anchor' | transloco"
-                (change)="changeAnchor($event)"
-            />
+            <buddy-floating-field
+                required
+                floated
+                class="w-44"
+                [for]="idPrefix() + '-anchor'"
+                [label]="'schedule.anchor' | transloco"
+            >
+                <input
+                    hlmInput
+                    type="date"
+                    class="w-full"
+                    aria-required="true"
+                    [id]="idPrefix() + '-anchor'"
+                    [value]="schedule.anchorDate"
+                    [disabled]="disabled()"
+                    (change)="changeAnchor($event)"
+                />
+            </buddy-floating-field>
         }
     }
 </div>

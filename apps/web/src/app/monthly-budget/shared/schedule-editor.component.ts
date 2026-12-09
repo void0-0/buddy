@@ -7,6 +7,7 @@ import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { HlmInput } from "@spartan-ng/helm/input";
 import { type } from "arktype";
 
+import { FloatingFieldComponent } from "../../core/forms/floating-field/floating-field.component";
 import { BuddyDatePipe } from "../../core/i18n/buddy-date.pipe";
 import { LanguageService } from "../../core/i18n/language.service";
 import { SelectComponent } from "../../core/select/select.component";
@@ -21,11 +22,12 @@ let nextId = 0;
 /**
  * When an income is paid, every kind of schedule: the 1st, the 15th, the last day, a day of the month, the nth or the
  * last given weekday, or every two weeks from an anchor paycheck date (past or future). Under it, the paychecks of the
- * current month preview the choice. Emits each complete schedule.
+ * current month preview the choice. Every part has its floating label and is required (the anchor date's label stays
+ * up: the browser shows its own date format). Emits each complete schedule.
  */
 @Component({
     selector: "buddy-schedule-editor",
-    imports: [BuddyDatePipe, HlmInput, SelectComponent, TranslocoPipe],
+    imports: [BuddyDatePipe, FloatingFieldComponent, HlmInput, SelectComponent, TranslocoPipe],
     templateUrl: "./schedule-editor.component.html",
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: "flex min-w-0 flex-col gap-2" }

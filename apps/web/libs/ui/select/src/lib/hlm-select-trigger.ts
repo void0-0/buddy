@@ -22,6 +22,7 @@ import type { ClassValue } from "cn";
             [class]="_computedClass()"
             [aria-invalid]="ariaInvalidInput()"
             [attr.aria-label]="ariaLabel()"
+            [attr.aria-required]="ariaRequired() ? 'true' : null"
             [attr.data-size]="size()"
             data-slot="select-trigger"
         >
@@ -47,6 +48,12 @@ export class HlmSelectTrigger {
 
     /** Accessible name of the trigger button, when no `<label for>` names it. */
     public readonly ariaLabel = input<string | null>(null, { alias: "aria-label" });
+
+    /** Marks the choice as required for assistive technologies (`aria-required`). */
+    public readonly ariaRequired = input<boolean, BooleanInput>(false, {
+        transform: booleanAttribute,
+        alias: "aria-required"
+    });
 
     /** Whether to force the trigger into an invalid state. */
     public readonly forceInvalid = input<boolean, BooleanInput>(false, { transform: booleanAttribute });

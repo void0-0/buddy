@@ -1,19 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAmountForInput, parseAmountInput } from "./amount-text";
-
-/** Intl uses no-break spaces in French: compare with plain spaces. */
-function withPlainSpaces(value: string): string {
-    return value.replaceAll(/[  ]/gu, " ");
-}
+import { amountSeparators, formatAmountForInput, parseAmountInput } from "./amount-text";
 
 describe("the amount text", () => {
     it("formats cents for editing, without the currency, in English and in French", () => {
         expect.hasAssertions();
         expect(formatAmountForInput(123_450, "en")).toBe("1,234.50");
-        expect(withPlainSpaces(formatAmountForInput(123_450, "fr"))).toBe("1 234,50");
+        expect(formatAmountForInput(123_450, "fr")).toBe("1 234,50");
         expect(formatAmountForInput(5, "en")).toBe("0.05");
         expect(formatAmountForInput(null, "fr")).toBe("");
+    });
+
+    it("reads the separators the formatted amount uses, in English and in French", () => {
+        expect.hasAssertions();
+        expect(amountSeparators("en")).toStrictEqual({ decimalMarker: ".", thousandSeparator: "," });
+
+        expect(amountSeparators("fr")).toStrictEqual({ decimalMarker: ",", thousandSeparator: " " });
+        expect(formatAmountForInput(123_450, "fr")).toBe("1 234,50");
     });
 
     it.each([

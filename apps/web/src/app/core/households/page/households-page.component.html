@@ -13,6 +13,7 @@
                     class="min-w-40 flex-1"
                     [value]="household.name"
                     [label]="'households.name' | transloco"
+                    [placeholder]="'households.newPlaceholder' | transloco"
                     [errorKey]="renameErrors()[household.id] ?? null"
                     (saved)="rename(household, $event)"
                 />
@@ -66,19 +67,22 @@
         (submit)="create($event)"
     >
         <div class="flex flex-1 flex-col gap-1">
-            <input
-                hlmInput
-                id="new-household-name"
-                autocomplete="off"
-                data-buddy-field
-                [formField]="createForm.name"
-                [placeholder]="'households.newPlaceholder' | transloco"
-                [attr.aria-label]="'households.newLabel' | transloco"
-                aria-describedby="new-household-errors"
-            />
+            <buddy-floating-field required for="new-household-name" [label]="'households.name' | transloco">
+                <input
+                    hlmInput
+                    id="new-household-name"
+                    autocomplete="off"
+                    data-buddy-field
+                    aria-required="true"
+                    [formField]="createForm.name"
+                    [placeholder]="'households.newPlaceholder' | transloco"
+                    [attr.aria-label]="'households.newLabel' | transloco"
+                    aria-describedby="new-household-errors"
+                />
+            </buddy-floating-field>
             <buddy-field-errors id="new-household-errors" [field]="createForm.name" />
         </div>
-        <button hlmBtn type="submit" data-buddy-field [disabled]="creating()">
+        <button hlmBtn type="submit" class="sm:h-12" data-buddy-field [disabled]="creating()">
             <ng-icon name="lucidePlus" />
             {{ "common.add" | transloco }}
         </button>

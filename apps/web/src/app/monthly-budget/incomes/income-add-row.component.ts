@@ -14,6 +14,7 @@ import { AmountInputComponent } from "../../core/amount-input/amount-input.compo
 import { apiErrorMessageKey, toApiError } from "../../core/errors/api-error";
 import { arkValidator } from "../../core/forms/ark-validator";
 import { FieldErrorsComponent } from "../../core/forms/field-errors.component";
+import { FloatingFieldComponent } from "../../core/forms/floating-field/floating-field.component";
 import { MonthlyBudgetSettings } from "../shared/monthly-budget-settings.service";
 import { ScheduleEditorComponent } from "../shared/schedule-editor.component";
 
@@ -21,11 +22,10 @@ import { ScheduleEditorComponent } from "../shared/schedule-editor.component";
 const NEW_INCOME_SCHEDULE: IncomeSchedule = { kind: "first" };
 
 /**
- * A new income being typed. The amount is empty (`null`) until typed; the row is validated once submitted, when an
- * empty amount is refused ("required").
+ * A new income being typed. The amount starts at 0 (an empty amount input is 0); the row is validated once submitted.
  */
 const incomeDraftSchema = type({
-    amountCents: centsSchema.or("null").narrow((amount, ctx) => amount !== null || ctx.mustBe("an amount")),
+    amountCents: centsSchema,
     name: nameSchema,
     schedule: incomeScheduleSchema
 });
@@ -41,6 +41,7 @@ type IncomeDraft = typeof incomeDraftSchema.infer;
     imports: [
         AmountInputComponent,
         FieldErrorsComponent,
+        FloatingFieldComponent,
         FormField,
         HlmButton,
         HlmInput,
@@ -61,7 +62,7 @@ export class IncomeAddRowComponent {
     public readonly rounding = input<AmountRounding>("exact");
     public readonly created = output<Income>();
 
-    protected readonly model = signal<IncomeDraft>({ amountCents: null, name: "", schedule: NEW_INCOME_SCHEDULE });
+    protected readonly model = signal<IncomeDraft>({ amountCents: 0, name: "", schedule: NEW_INCOME_SCHEDULE });
     /** The quick-add row is validated once submitted, so an empty row losing the focus shows no error. */
     protected readonly submitted = signal(false);
     protected readonly draftForm = form(this.model, (path) => {
@@ -77,9 +78,6 @@ export class IncomeAddRowComponent {
         this.submitted.set(true);
         await submit(this.draftForm, async () => {
             const { amountCents, name, schedule } = this.model();
-            if (amountCents === null) {
-                return;
-            }
             this.saving.set(true);
             try {
                 const income = await this.api.invoke(createIncome, {
@@ -87,7 +85,7 @@ export class IncomeAddRowComponent {
                     householdId: this.participant().householdId
                 });
                 this.created.emit(income);
-                this.model.set({ amountCents: null, name: "", schedule: NEW_INCOME_SCHEDULE });
+                this.model.set({ amountCents: 0, name: "", schedule: NEW_INCOME_SCHEDULE });
                 this.draftForm().reset();
                 this.submitted.set(false);
             } catch (error) {

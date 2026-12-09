@@ -30,16 +30,18 @@
         } @else {
             <form hlmCard class="gap-5 p-6" novalidate (submit)="create($event)" data-testid="setup-form">
                 <div class="flex flex-col gap-2">
-                    <label hlmLabel for="household-name">{{ "setup.name.label" | transloco }}</label>
-                    <input
-                        hlmInput
-                        id="household-name"
-                        class="h-11 text-base"
-                        autocomplete="off"
-                        [formField]="setupForm.name"
-                        [placeholder]="'setup.name.placeholder' | transloco"
-                        aria-describedby="household-name-hint household-name-errors"
-                    />
+                    <buddy-floating-field required for="household-name" [label]="'setup.name.label' | transloco">
+                        <input
+                            hlmInput
+                            id="household-name"
+                            class="text-base"
+                            autocomplete="off"
+                            aria-required="true"
+                            [formField]="setupForm.name"
+                            [placeholder]="'setup.name.placeholder' | transloco"
+                            aria-describedby="household-name-hint household-name-errors"
+                        />
+                    </buddy-floating-field>
                     <p id="household-name-hint" class="text-sm text-muted-foreground">
                         {{ "setup.name.hint" | transloco }}
                     </p>
@@ -48,7 +50,7 @@
                 @if (errorKey(); as errorKey) {
                     <p class="text-sm text-destructive" role="alert">{{ errorKey | transloco }}</p>
                 }
-                <button hlmBtn type="submit" size="lg" class="h-11" [disabled]="saving()">
+                <button hlmBtn type="submit" size="lg" class="h-12" [disabled]="saving()">
                     {{ "setup.name.submit" | transloco }}
                     <ng-icon name="lucideArrowRight" />
                 </button>

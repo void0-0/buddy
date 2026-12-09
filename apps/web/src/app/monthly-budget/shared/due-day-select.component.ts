@@ -1,7 +1,7 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input, output } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import type { DayOfMonthRule } from "@buddy/contracts";
-import { TranslocoService } from "@jsverse/transloco";
+import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 
 import { LanguageService } from "../../core/i18n/language.service";
 import { SelectComponent } from "../../core/select/select.component";
@@ -18,11 +18,12 @@ let nextId = 0;
 
 /**
  * When an expense is due: a day of the month (1st to 31st, falling back to the last day in shorter months), the last
- * day, or — for a variable expense (`allowNone`) — no due date.
+ * day, or — for a variable expense (`allowNone`) — no due date. Its floating label shows the required asterisk unless
+ * no due date is allowed.
  */
 @Component({
     selector: "buddy-due-day-select",
-    imports: [SelectComponent],
+    imports: [SelectComponent, TranslocoPipe],
     templateUrl: "./due-day-select.component.html",
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: "block min-w-0" }
@@ -32,8 +33,11 @@ export class DueDaySelectComponent {
     private readonly transloco = inject(TranslocoService);
 
     public readonly allowNone = input(false, { transform: booleanAttribute });
+    /** A more precise accessible name than the visible label, which it contains ("Due date of Rent"). */
+    public readonly ariaLabel = input<string>();
     public readonly disabled = input(false, { transform: booleanAttribute });
-    public readonly label = input<string>();
+    /** The visible floating label, short ("Due date"). */
+    public readonly label = input.required<string>();
     public readonly triggerId = input(`buddy-due-day-${nextId++}`);
     public readonly value = input<DayOfMonthRule | null>(null);
     public readonly changed = output<DayOfMonthRule | null>();

@@ -15,31 +15,35 @@
                         [value]="expense.name"
                         [disabled]="readOnly()"
                         [label]="'expenses.name' | transloco"
+                        [placeholder]="'expenses.' + kind() + '.newPlaceholder' | transloco"
                         [errorKey]="errors.get(expense.id)"
                         (saved)="rename(expense, $event)"
                     />
                     <buddy-amount-input
-                        compact
                         kind="expense"
-                        empty="revert"
                         [value]="expense.amountCents"
                         [rounding]="rounding()"
                         [disabled]="readOnly()"
-                        [label]="'expenses.amountOf' | transloco: { name: expense.name }"
+                        [label]="'expenses.amount' | transloco"
+                        [ariaLabel]="'expenses.amountOf' | transloco: { name: expense.name }"
                         (committed)="save(expense, { amountCents: $event })"
                     />
                     <buddy-select
+                        required
                         [options]="accountOptions()"
                         [value]="expense.accountId"
                         [disabled]="readOnly()"
-                        [label]="'expenses.accountOf' | transloco: { name: expense.name }"
+                        [label]="'expenses.account' | transloco"
+                        [ariaLabel]="'expenses.accountOf' | transloco: { name: expense.name }"
+                        [placeholder]="'expenses.accountPlaceholder' | transloco"
                         (valueChange)="save(expense, { accountId: $event })"
                     />
                     <buddy-due-day-select
                         [allowNone]="kind() === 'variable'"
                         [value]="expense.dueDay"
                         [disabled]="readOnly()"
-                        [label]="'expenses.dueDayOf' | transloco: { name: expense.name }"
+                        [label]="'expenses.dueDay' | transloco"
+                        [ariaLabel]="'expenses.dueDayOf' | transloco: { name: expense.name }"
                         (changed)="save(expense, { dueDay: $event })"
                     />
                     @if (!readOnly()) {
@@ -81,15 +85,22 @@
         (submit)="add($event)"
     >
         <div class="col-span-2 flex flex-col gap-1 md:col-span-1">
-            <input
-                hlmInput
-                autocomplete="off"
-                data-buddy-field
-                [id]="'new-' + kind() + '-expense-name'"
-                [formField]="draftForm.name"
-                [placeholder]="'expenses.' + kind() + '.newPlaceholder' | transloco"
-                [attr.aria-label]="'expenses.' + kind() + '.newLabel' | transloco"
-            />
+            <buddy-floating-field
+                required
+                [for]="'new-' + kind() + '-expense-name'"
+                [label]="'expenses.name' | transloco"
+            >
+                <input
+                    hlmInput
+                    autocomplete="off"
+                    data-buddy-field
+                    aria-required="true"
+                    [id]="'new-' + kind() + '-expense-name'"
+                    [formField]="draftForm.name"
+                    [placeholder]="'expenses.' + kind() + '.newPlaceholder' | transloco"
+                    [attr.aria-label]="'expenses.' + kind() + '.newLabel' | transloco"
+                />
+            </buddy-floating-field>
             <buddy-field-errors [field]="draftForm.name" />
         </div>
         <div class="flex flex-col gap-1">
@@ -103,9 +114,10 @@
             <buddy-field-errors [field]="draftForm.amountCents" />
         </div>
         <buddy-select
+            required
             [options]="accountOptions()"
             [value]="draftAccountId()"
-            [placeholder]="'expenses.noAccount' | transloco"
+            [placeholder]="'expenses.accountPlaceholder' | transloco"
             [label]="'expenses.account' | transloco"
             (valueChange)="changeDraftAccount($event)"
         />
@@ -115,7 +127,7 @@
             [label]="'expenses.dueDay' | transloco"
             (changed)="changeDraftDueDay($event)"
         />
-        <button hlmBtn type="submit" class="col-span-2 md:col-span-1" data-buddy-field [disabled]="adding()">
+        <button hlmBtn type="submit" class="col-span-2 md:col-span-1 md:h-12" data-buddy-field [disabled]="adding()">
             <ng-icon name="lucidePlus" />
             {{ "common.add" | transloco }}
         </button>

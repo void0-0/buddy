@@ -23,6 +23,7 @@ import { ConfirmDialogComponent } from "../../dialogs/confirm-dialog.component";
 import { apiErrorMessageKey, toApiError } from "../../errors/api-error";
 import { arkValidator } from "../../forms/ark-validator";
 import { FieldErrorsComponent } from "../../forms/field-errors.component";
+import { FloatingFieldComponent } from "../../forms/floating-field/floating-field.component";
 import { InlineTextInputComponent } from "../../inline-edit/inline-text-input.component";
 import { Notifier } from "../../notifications/notifier.service";
 import { HouseholdContextService } from "../household-context.service";
@@ -37,6 +38,7 @@ import { HouseholdContextService } from "../household-context.service";
     imports: [
         ConfirmDialogComponent,
         FieldErrorsComponent,
+        FloatingFieldComponent,
         FormField,
         HlmBadge,
         HlmButton,
