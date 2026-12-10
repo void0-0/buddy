@@ -9,7 +9,7 @@ import { LANGUAGES } from "../i18n/languages";
 import { ThemeService } from "../theme/theme.service";
 import { THEME_MODE_OPTIONS } from "./theme-mode-options";
 
-/** Language and color mode as segmented buttons, for the mobile menu. */
+/** Language and color mode as segmented buttons, for the app settings page. */
 @Component({
     selector: "buddy-preferences-panel",
     imports: [HlmButton, NgIcon, TranslocoPipe],

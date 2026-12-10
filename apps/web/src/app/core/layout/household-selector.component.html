@@ -1,20 +1,38 @@
-<button
-    hlmBtn
-    variant="outline"
-    class="max-w-48 justify-between gap-2 rounded-full sm:max-w-64"
-    [hlmDropdownMenuTrigger]="householdMenu"
-    align="start"
-    [attr.aria-label]="
-        ('household.selector.label' | transloco) +
-        ': ' +
-        (households.current()?.name ?? ('household.selector.none' | transloco))
-    "
-    data-testid="household-trigger"
->
-    <ng-icon name="lucideHouse" class="text-primary" />
-    <span class="truncate">{{ households.current()?.name ?? ("household.selector.none" | transloco) }}</span>
-    <ng-icon name="lucideChevronsUpDown" class="text-muted-foreground" />
-</button>
+@let name = households.current()?.name ?? ("household.selector.none" | transloco);
+@let label = ("household.selector.label" | transloco) + ": " + name;
+@if (compact()) {
+    <button
+        type="button"
+        class="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground transition-colors outline-none hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        [hlmDropdownMenuTrigger]="householdMenu"
+        side="right"
+        align="start"
+        [hlmTooltip]="name"
+        position="right"
+        [attr.aria-label]="label"
+        data-testid="household-trigger"
+    >
+        @if (initial(); as initial) {
+            <span aria-hidden="true">{{ initial }}</span>
+        } @else {
+            <ng-icon name="lucideHouse" aria-hidden="true" />
+        }
+    </button>
+} @else {
+    <button
+        hlmBtn
+        variant="outline"
+        class="w-full justify-between gap-2 rounded-full"
+        [hlmDropdownMenuTrigger]="householdMenu"
+        align="start"
+        [attr.aria-label]="label"
+        data-testid="household-trigger"
+    >
+        <ng-icon name="lucideHouse" class="text-primary" />
+        <span class="flex-1 truncate text-start">{{ name }}</span>
+        <ng-icon name="lucideChevronsUpDown" class="text-muted-foreground" />
+    </button>
+}
 <ng-template #householdMenu>
     <hlm-dropdown-menu class="w-64">
         <hlm-dropdown-menu-label>{{ "household.selector.label" | transloco }}</hlm-dropdown-menu-label>
@@ -29,18 +47,5 @@
                 <hlm-dropdown-menu-radio-indicator />
             </button>
         }
-        <hlm-dropdown-menu-separator />
-        <a hlmDropdownMenuItem routerLink="/participants">
-            <ng-icon name="lucideUsers" />
-            {{ "nav.participants" | transloco }}
-        </a>
-        <a hlmDropdownMenuItem routerLink="/accounts">
-            <ng-icon name="lucideLandmark" />
-            {{ "nav.accounts" | transloco }}
-        </a>
-        <a hlmDropdownMenuItem routerLink="/households">
-            <ng-icon name="lucideSettings2" />
-            {{ "nav.households" | transloco }}
-        </a>
     </hlm-dropdown-menu>
 </ng-template>

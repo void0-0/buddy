@@ -8,7 +8,7 @@ import { HlmDropdownMenuImports } from "@spartan-ng/helm/dropdown-menu";
 import { ThemeService } from "../theme/theme.service";
 import { THEME_MODE_OPTIONS } from "./theme-mode-options";
 
-/** Header menu choosing the color mode: system, light or dark. */
+/** Side navigation menu choosing the color mode: system, light or dark. */
 @Component({
     selector: "buddy-theme-mode-menu",
     imports: [HlmButton, HlmDropdownMenuImports, NgIcon, TranslocoPipe],

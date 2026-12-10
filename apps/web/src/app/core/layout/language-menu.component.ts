@@ -8,7 +8,7 @@ import { HlmDropdownMenuImports } from "@spartan-ng/helm/dropdown-menu";
 import { LanguageService } from "../i18n/language.service";
 import { LANGUAGES } from "../i18n/languages";
 
-/** Header menu choosing the UI language. */
+/** Side navigation menu choosing the UI language. */
 @Component({
     selector: "buddy-language-menu",
     imports: [HlmButton, HlmDropdownMenuImports, NgIcon, TranslocoPipe],

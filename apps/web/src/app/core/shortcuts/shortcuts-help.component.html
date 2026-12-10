@@ -5,7 +5,7 @@
             <p hlmDialogDescription>{{ "shortcuts.description" | transloco }}</p>
         </hlm-dialog-header>
         <dl class="flex flex-col gap-2" data-testid="shortcuts-list">
-            @for (shortcut of shortcuts.shortcuts; track shortcut.route) {
+            @for (shortcut of shortcuts.shortcuts; track shortcut.keys.join(" ")) {
                 <div class="flex items-center justify-between gap-4 rounded-lg px-2 py-1.5 even:bg-muted/60">
                     <dt>{{ shortcut.labelKey | transloco }}</dt>
                     <dd class="flex items-center gap-1 text-xs text-muted-foreground">

@@ -7,8 +7,9 @@ import type { ModuleId } from "@buddy/contracts";
  * A functional module plugged into the shell (the MVP has one: the monthly budget). One definition feeds two
  * registries, because routes must be known before any injector exists:
  * - the routes, static: `app.routes.ts` mounts `buddyModuleRoutes(INSTALLED_MODULES)` under the shell;
- * - the navigation and the settings links, through DI: `app.config.ts` registers the same list under
- *   {@link BUDDY_MODULES} with {@link provideBuddyModules}, and the shell and the settings pages read it.
+ * - the side navigation and the settings links, through DI: `app.config.ts` registers the same list under
+ *   {@link BUDDY_MODULES} with {@link provideBuddyModules}, and the side navigation, the shortcuts and the settings
+ *   pages read it.
  *
  * Adding a module means one definition added to `INSTALLED_MODULES`; it never touches another module.
  */
@@ -32,6 +33,18 @@ export interface BuddyModule {
      * banners). It should load its code lazily, so the module stays out of the initial bundle.
      */
     readonly startInShell?: (injector: Injector) => Promise<void>;
+    /** The module pages, in navigation order: the side navigation lists them under the module. */
+    readonly views: readonly BuddyModuleView[];
+}
+
+/** A page of a module, as the side navigation lists it. */
+export interface BuddyModuleView {
+    /** SVG markup of the view icon (an `@ng-icons/lucide` icon), rendered with `<ng-icon [svg]>`. */
+    readonly icon: string;
+    /** Transloco key of the view name. */
+    readonly labelKey: string;
+    /** Path of the view, relative to the module {@link BuddyModule.route} (`months`). */
+    readonly path: string;
 }
 
 /** A navigation shortcut: two keys typed one after the other (`g m`), leading to a route. */

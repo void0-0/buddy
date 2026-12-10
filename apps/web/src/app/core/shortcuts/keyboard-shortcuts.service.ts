@@ -4,6 +4,7 @@ import { Router } from "@angular/router";
 
 import { BUDDY_MODULES } from "../modules/buddy-module";
 import type { BuddyShortcut } from "../modules/buddy-module";
+import { SideNavState } from "../navigation/side-nav-state.service";
 
 /** How long the second key of a sequence is awaited after the first, in milliseconds. */
 export const SHORTCUT_SEQUENCE_TIMEOUT_MS = 1500;
@@ -19,6 +20,19 @@ export const SHELL_SHORTCUTS: readonly BuddyShortcut[] = [
     { keys: ["g", "s"], labelKey: "nav.settings", route: "/settings" }
 ];
 
+/** A shell shortcut that runs a command instead of opening a route: two keys typed one after the other. */
+export interface CommandShortcut {
+    /** The keys, typed in sequence, such as `["g", "n"]`. */
+    readonly keys: readonly [string, string];
+    /** Transloco key of what the shortcut does. */
+    readonly labelKey: string;
+    /** What the shortcut does. */
+    readonly run: () => void;
+}
+
+/** A keyboard shortcut: a route to open, or a command to run. */
+export type Shortcut = BuddyShortcut | CommandShortcut;
+
 /** Elements whose typing must never trigger a shortcut. */
 const EDITABLE_SELECTOR = "input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='combobox']";
 
@@ -27,20 +41,28 @@ const DIALOG_SELECTOR = "[role='dialog'], [role='alertdialog']";
 
 /**
  * Keyboard navigation: two-key sequences (`g m` opens the months...) from {@link SHELL_SHORTCUTS} and the modules,
- * and `?` for the help listing them. Keys typed in a field, in an open dialog or with a modifier are ignored.
+ * `g n` to collapse or expand the side navigation, and `?` for the help listing them. Keys typed in a field, in an open dialog or with a modifier are ignored.
  */
 @Service()
 export class KeyboardShortcuts {
     private readonly document = inject(DOCUMENT);
     private readonly modules = inject(BUDDY_MODULES);
     private readonly router = inject(Router);
+    private readonly sideNav = inject(SideNavState);
     private readonly helpOpenState = signal(false);
     private pendingKey: string | null = null;
     private pendingTimer: ReturnType<typeof setTimeout> | undefined;
 
-    /** Every shortcut, the shell's first. */
-    public readonly shortcuts: readonly BuddyShortcut[] = [
+    /** Every shortcut: the shell's pages, the side navigation toggle, then the modules' pages. */
+    public readonly shortcuts: readonly Shortcut[] = [
         ...SHELL_SHORTCUTS,
+        {
+            keys: ["g", "n"],
+            labelKey: "nav.toggleShortcut",
+            run: () => {
+                this.sideNav.toggleCollapsed();
+            }
+        },
         ...this.modules.flatMap((module) => module.shortcuts ?? [])
     ];
 
@@ -65,7 +87,7 @@ export class KeyboardShortcuts {
             );
             if (shortcut !== undefined) {
                 event.preventDefault();
-                void this.router.navigateByUrl(shortcut.route);
+                this.trigger(shortcut);
                 return true;
             }
         }
@@ -112,5 +134,13 @@ export class KeyboardShortcuts {
             return false;
         }
         return target.closest(EDITABLE_SELECTOR) !== null || target.closest(DIALOG_SELECTOR) !== null;
+    }
+
+    private trigger(shortcut: Shortcut): void {
+        if ("route" in shortcut) {
+            void this.router.navigateByUrl(shortcut.route);
+            return;
+        }
+        shortcut.run();
     }
 }

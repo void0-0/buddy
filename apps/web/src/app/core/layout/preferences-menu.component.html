@@ -1,0 +1,51 @@
+<button
+    hlmBtn
+    variant="ghost"
+    size="icon"
+    type="button"
+    [hlmDropdownMenuTrigger]="preferencesMenu"
+    side="right"
+    align="start"
+    [hlmTooltip]="'nav.preferences' | transloco"
+    position="right"
+    [attr.aria-label]="'nav.preferences' | transloco"
+    data-testid="preferences-trigger"
+>
+    <ng-icon name="lucideSlidersVertical" />
+</button>
+<ng-template #preferencesMenu>
+    <hlm-dropdown-menu class="w-52">
+        <hlm-dropdown-menu-label>{{ "preferences.language.label" | transloco }}</hlm-dropdown-menu-label>
+        @for (language of languages; track language) {
+            <button
+                hlmDropdownMenuRadio
+                [checked]="languageService.language() === language"
+                [keepOpen]="false"
+                (triggered)="languageService.setLanguage(language)"
+                [attr.lang]="language"
+            >
+                {{ "preferences.language.names." + language | transloco }}
+                <hlm-dropdown-menu-radio-indicator />
+            </button>
+        }
+        <hlm-dropdown-menu-separator />
+        <hlm-dropdown-menu-label>{{ "preferences.mode.label" | transloco }}</hlm-dropdown-menu-label>
+        @for (option of modes; track option.mode) {
+            <button
+                hlmDropdownMenuRadio
+                [checked]="theme.mode() === option.mode"
+                [keepOpen]="false"
+                (triggered)="theme.setMode(option.mode)"
+            >
+                <ng-icon [name]="option.icon" />
+                {{ option.labelKey | transloco }}
+                <hlm-dropdown-menu-radio-indicator />
+            </button>
+        }
+        <hlm-dropdown-menu-separator />
+        <button hlmDropdownMenuItem (triggered)="shortcuts.openHelp()">
+            <ng-icon name="lucideKeyboard" />
+            {{ "shortcuts.open" | transloco }}
+        </button>
+    </hlm-dropdown-menu>
+</ng-template>
