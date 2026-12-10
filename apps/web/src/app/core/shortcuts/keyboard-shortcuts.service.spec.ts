@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { required } from "../../../testing/dom";
 import { provideBuddyModules } from "../modules/buddy-module";
 import type { BuddyModule } from "../modules/buddy-module";
+import { SideNavState } from "../navigation/side-nav-state.service";
 import { KeyboardShortcuts, SHORTCUT_SEQUENCE_TIMEOUT_MS } from "./keyboard-shortcuts.service";
 
 const MODULE: BuddyModule = {
@@ -15,7 +16,8 @@ const MODULE: BuddyModule = {
     loadChildren: async () => Promise.resolve([]),
     route: "monthly-budget",
     settingsRoute: "monthly-budget/settings",
-    shortcuts: [{ keys: ["g", "m"], labelKey: "modules.monthlyBudget.pages.months", route: "/monthly-budget/months" }]
+    shortcuts: [{ keys: ["g", "m"], labelKey: "modules.monthlyBudget.pages.months", route: "/monthly-budget/months" }],
+    views: []
 };
 
 function press(key: string, target: EventTarget = document.body, init: KeyboardEventInit = {}): KeyboardEvent {
@@ -27,10 +29,18 @@ function press(key: string, target: EventTarget = document.body, init: KeyboardE
 describe("the keyboard shortcuts", () => {
     let navigate: ReturnType<typeof vi.spyOn>;
     let shortcuts: KeyboardShortcuts;
+    let toggleNav: ReturnType<typeof vi.fn<() => void>>;
 
     beforeEach(() => {
         vi.useFakeTimers();
-        TestBed.configureTestingModule({ providers: [provideRouter([]), provideBuddyModules([MODULE])] });
+        toggleNav = vi.fn<() => void>();
+        TestBed.configureTestingModule({
+            providers: [
+                provideRouter([]),
+                provideBuddyModules([MODULE]),
+                { provide: SideNavState, useValue: { toggleCollapsed: toggleNav } }
+            ]
+        });
         navigate = vi.spyOn(TestBed.inject(Router), "navigateByUrl").mockResolvedValue(true);
         shortcuts = TestBed.inject(KeyboardShortcuts);
         shortcuts.start(TestBed.inject(DestroyRef));
@@ -41,15 +51,27 @@ describe("the keyboard shortcuts", () => {
         document.body.innerHTML = "";
     });
 
-    it("lists the shell's shortcuts, then the modules'", () => {
+    it("lists the shell's shortcuts, the navigation toggle, then the modules'", () => {
         expect.hasAssertions();
         expect(shortcuts.shortcuts.map((shortcut) => shortcut.keys.join(" "))).toStrictEqual([
             "g h",
             "g p",
             "g a",
             "g s",
+            "g n",
             "g m"
         ]);
+    });
+
+    it("collapses or expands the side navigation with g n, without navigating", () => {
+        expect.hasAssertions();
+
+        press("g");
+        const second = press("n");
+
+        expect(toggleNav).toHaveBeenCalledTimes(1);
+        expect(second.defaultPrevented).toBe(true);
+        expect(navigate).not.toHaveBeenCalled();
     });
 
     it("navigates on a two-key sequence", () => {
@@ -60,6 +82,7 @@ describe("the keyboard shortcuts", () => {
 
         expect(navigate).toHaveBeenCalledExactlyOnceWith("/monthly-budget/months");
         expect(second.defaultPrevented).toBe(true);
+        expect(toggleNav).not.toHaveBeenCalled();
     });
 
     it("forgets the first key after a while", () => {

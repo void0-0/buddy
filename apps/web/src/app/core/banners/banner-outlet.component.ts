@@ -9,7 +9,7 @@ import { BudouComponent } from "../budou/budou.component";
 import type { BannerAction, BannerTone } from "./banner";
 import { BannerService } from "./banner.service";
 
-/** Renders the global banners of {@link BannerService}, under the header. */
+/** Renders the global banners of {@link BannerService}, above the page. */
 @Component({
     selector: "buddy-banner-outlet",
     imports: [BudouComponent, HlmButton, NgIcon, RouterLink, TranslocoPipe],

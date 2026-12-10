@@ -1,0 +1,162 @@
+@let collapsed = state.collapsed();
+@if (state.overlay()) {
+    <div
+        class="fixed inset-0 animate-in bg-scrim duration-200 fade-in-0 motion-reduce:animate-none md:hidden"
+        aria-hidden="true"
+        data-testid="side-nav-scrim"
+        (click)="state.closeOverlay()"
+    ></div>
+}
+<aside
+    class="relative flex h-dvh flex-col overflow-hidden border-e bg-card text-card-foreground transition-[width] duration-200 ease-out motion-reduce:transition-none"
+    [class]="collapsed ? 'w-16' : 'w-64'"
+    [class.shadow-xl]="state.overlay()"
+    data-testid="side-nav"
+    [attr.data-collapsed]="collapsed"
+>
+    <div class="flex shrink-0 flex-col gap-3 p-3" [class.items-center]="collapsed">
+        <div class="flex items-center gap-2" [class.flex-col]="collapsed" [class.w-full]="!collapsed">
+            <a
+                routerLink="/"
+                class="flex min-w-0 items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                [attr.aria-label]="'app.home' | transloco"
+                data-testid="side-nav-home"
+            >
+                <buddy-budou-mark class="size-9" />
+                @if (!collapsed) {
+                    <span
+                        class="animate-in truncate text-lg font-semibold tracking-tight duration-200 fade-in-0 motion-reduce:animate-none"
+                    >
+                        {{ "app.name" | transloco }}
+                    </span>
+                }
+            </a>
+            <button
+                type="button"
+                class="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                [class.ms-auto]="!collapsed"
+                [attr.aria-label]="(collapsed ? 'nav.expand' : 'nav.collapse') | transloco"
+                [attr.aria-expanded]="!collapsed"
+                aria-controls="buddy-side-nav-modules"
+                [hlmTooltip]="(collapsed ? 'nav.expand' : 'nav.collapse') | transloco"
+                [position]="collapsed ? 'right' : 'bottom'"
+                data-testid="side-nav-toggle"
+                (click)="state.toggleCollapsed()"
+            >
+                <ng-icon [name]="collapsed ? 'lucidePanelLeftOpen' : 'lucidePanelLeftClose'" class="text-lg" />
+            </button>
+        </div>
+
+        @if (collapsed) {
+            <buddy-household-selector compact />
+            <buddy-preferences-menu />
+        } @else {
+            <buddy-household-selector class="block w-full" />
+            <div class="flex items-center gap-1">
+                <buddy-language-menu />
+                <buddy-theme-mode-menu />
+                <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon"
+                    type="button"
+                    [attr.aria-label]="'shortcuts.open' | transloco"
+                    [hlmTooltip]="'shortcuts.open' | transloco"
+                    position="bottom"
+                    (click)="shortcuts.openHelp()"
+                >
+                    <ng-icon name="lucideKeyboard" />
+                </button>
+            </div>
+        }
+    </div>
+
+    <nav
+        id="buddy-side-nav-modules"
+        class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto border-t px-2 py-3"
+        [attr.aria-label]="'nav.label' | transloco"
+    >
+        <ul class="flex flex-col gap-1">
+            @for (module of modules; track module.id) {
+                @let open = state.openModules().has(module.id);
+                @let label = module.labelKey | transloco;
+                <li>
+                    <button
+                        type="button"
+                        class="flex w-full items-center gap-3 rounded-lg py-2 text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                        [class]="collapsed ? 'justify-center gap-0.5 px-0' : 'px-3'"
+                        [attr.aria-expanded]="open"
+                        [attr.aria-controls]="'buddy-side-nav-views-' + module.id"
+                        [hlmTooltip]="label"
+                        [tooltipDisabled]="!collapsed"
+                        position="right"
+                        [attr.data-testid]="'nav-module-' + module.id"
+                        (click)="state.toggleModule(module.id)"
+                    >
+                        <ng-icon
+                            [svg]="module.icon"
+                            class="text-lg"
+                            [class.text-primary]="!open && currentModuleId() === module.id"
+                        />
+                        <span
+                            [class]="
+                                collapsed
+                                    ? 'sr-only'
+                                    : 'animate-in truncate duration-200 fade-in-0 motion-reduce:animate-none'
+                            "
+                        >
+                            {{ label }}
+                        </span>
+                        <ng-icon
+                            name="lucideChevronDown"
+                            class="shrink-0 transition-transform duration-200 motion-reduce:transition-none"
+                            [class]="collapsed ? 'text-xs' : 'ms-auto'"
+                            [class.rotate-180]="open"
+                            aria-hidden="true"
+                        />
+                    </button>
+                    <div
+                        [id]="'buddy-side-nav-views-' + module.id"
+                        class="grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none"
+                        [class]="open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
+                        [inert]="!open"
+                        [attr.data-testid]="'nav-views-' + module.id"
+                    >
+                        <ul
+                            class="flex min-h-0 flex-col gap-0.5 overflow-hidden"
+                            [class]="collapsed ? 'ms-1.5 border-s ps-1' : ''"
+                        >
+                            @for (view of module.views; track view.route) {
+                                @let viewLabel = view.labelKey | transloco;
+                                <li class="first:pt-1">
+                                    <a
+                                        class="group flex items-center gap-3 rounded-lg py-1.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground"
+                                        [class]="collapsed ? 'h-9 justify-center' : 'ps-9 pe-3'"
+                                        [routerLink]="view.route"
+                                        routerLinkActive="is-active"
+                                        [routerLinkActiveOptions]="viewActiveOptions"
+                                        ariaCurrentWhenActive="page"
+                                        [hlmTooltip]="viewLabel"
+                                        [tooltipDisabled]="!collapsed"
+                                        position="right"
+                                    >
+                                        <ng-icon [svg]="view.icon" class="group-aria-[current=page]:text-primary" />
+                                        <span
+                                            [class]="
+                                                collapsed
+                                                    ? 'sr-only'
+                                                    : 'animate-in truncate duration-200 fade-in-0 motion-reduce:animate-none'
+                                            "
+                                        >
+                                            {{ viewLabel }}
+                                        </span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </li>
+            }
+        </ul>
+    </nav>
+</aside>

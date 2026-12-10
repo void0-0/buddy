@@ -270,15 +270,23 @@
     },
     "nav": {
         "accounts": "Comptes",
-        "closeMenu": "Fermer le menu",
+        "collapse": "Replier la navigation",
+        "expand": "Déplier la navigation",
         "householdSettings": "Réglages du foyer",
         "households": "Foyers",
-        "menu": "Menu",
-        "modules": "Modules",
-        "openMenu": "Ouvrir le menu",
+        "label": "Navigation",
+        "modules": {
+            "household": "Foyer",
+            "settings": "Configuration"
+        },
         "participants": "Participants",
+        "preferences": "Préférences",
         "settings": "Réglages",
-        "skipToContent": "Aller au contenu"
+        "skipToContent": "Aller au contenu",
+        "toggleShortcut": "Replier ou déplier la navigation",
+        "views": {
+            "app": "Application"
+        }
     },
     "participants": {
         "delete": {

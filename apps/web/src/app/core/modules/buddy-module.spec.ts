@@ -12,7 +12,8 @@ const FIRST: BuddyModule = {
     labelKey: "modules.monthlyBudget",
     loadChildren: loadNothing,
     route: "monthly-budget",
-    settingsRoute: "monthly-budget/settings"
+    settingsRoute: "monthly-budget/settings",
+    views: []
 };
 
 describe("the module registry", () => {

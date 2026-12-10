@@ -451,17 +451,25 @@ The UI must feel simple, inviting and easy to use, on a professional base.
       once the room is joined again.
     - Component styles use emulated encapsulation: a state class set on the host is matched with `:host(.state)`
       (Budou's animations), never `.state child`.
-    - Mobile navigation of a module: a fixed bottom tab bar below `sm` (the module layout keeps room for it, safe area
-      included), the pill row from `sm` up. The header module pill only shows once more than one module is installed.
+    - Navigation: the side navigation (`core/navigation`, `buddy-side-nav`) is the app's main way around. Each entry
+      is a module that opens and closes like an accordion and lists its views: the installed modules
+      (`BuddyModule.views`, paths relative to the module route), then the household and the configuration pages,
+      which the app declares itself (`HOUSEHOLD_NAV_MODULE`, `SETTINGS_NAV_MODULE`). The module of the current page
+      opens at each navigation. It collapses to its icons (names in `HlmTooltip`, kept for screen readers) and
+      remembers the collapsed state and the open modules (`SideNavState`, `BrowserStorage`). From `md` up it pushes
+      the content; below `md` it stays collapsed beside the content (`ps-16`) and, once expanded, covers it over a
+      `bg-scrim` that closes it, as do Escape and every navigation. `g n` collapses or expands it.
     - Date specs run with `TZ=Europe/Paris` (`vitest-base.config.ts`), ahead of the instance zone: date code must not
       depend on the browser zone. A value without `T` (`YYYY-MM`, `YYYY-MM-DD`) is a calendar value, never converted.
     - UI strings go through Transloco only; `buddyDate` (date-fns `enCA` / `frCA`) and `buddyAmount`
       (`Intl.NumberFormat`, cents) follow the active language. `localStorage` goes through `BrowserStorage` (never
       throws).
 - Web feature conventions (step 9):
-    - A module registers its navigation shortcuts (`BuddyModule.shortcuts`, two keys such as `g m`, listed by `?`) and
-      what it shows on every page (`startInShell(injector)`, which lazy-loads its global banners and runs them in the
-      shell's injection context). `KeyboardShortcuts` ignores keys typed in a field, in a dialog or with a modifier.
+    - A module registers its views (`BuddyModule.views`, listed by the side navigation), its navigation shortcuts
+      (`BuddyModule.shortcuts`, two keys such as `g m`, listed by `?` after the shell's own and its `g n` command)
+      and what it shows on every page (`startInShell(injector)`, which lazy-loads its global banners and runs them in
+      the shell's injection context). `KeyboardShortcuts` ignores keys typed in a field, in a dialog or with a
+      modifier.
     - Household-scoped pages load with `householdResource()` (reloaded when the current household changes), reload on
       `RealtimeService.watch()`, update optimistically (a refused change reverts only its own fields, `revertChange`)
       and disable or hide every write while `isReadOnly()`. Background watchers (global banners, settings caches) pass
@@ -506,8 +514,6 @@ The UI must feel simple, inviting and easy to use, on a professional base.
       so an empty row that loses the focus shows no error; the draft schema refuses an empty (`null`) account, read as
       "required" by `arkErrorMessage` (the amount starts at 0). They start on the 1st (incomes and fixed expenses; a variable expense
       has no due date) with the last account used (`LastUsedAccount`, a signal persisted per household).
-    - Below `sm`, toasts are lifted above a module's bottom tab bar (`[data-bottom-tab-bar]`, rule in
-      `src/tailwind.css`).
     - An input that resets its text (Escape, a reverted value) also writes the DOM value: a binding returning to the
       last rendered text sees no change.
     - `hlm-checkbox.writeValue` also sets the inner brain checkbox, which sets its own state after emitting

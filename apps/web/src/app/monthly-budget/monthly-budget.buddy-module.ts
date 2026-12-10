@@ -1,6 +1,13 @@
 import { runInInjectionContext } from "@angular/core";
 import { MONTHLY_BUDGET_MODULE_ID } from "@buddy/contracts";
-import { lucideWallet } from "@ng-icons/lucide";
+import {
+    lucideCalendarCheck,
+    lucideLayoutGrid,
+    lucideReceipt,
+    lucideSettings2,
+    lucideTrendingUp,
+    lucideWallet
+} from "@ng-icons/lucide";
 
 import type { BuddyModule } from "../core/modules/buddy-module";
 
@@ -42,5 +49,12 @@ export const MONTHLY_BUDGET_MODULE: BuddyModule = {
     startInShell: async (injector) =>
         import("./banners/monthly-budget-banners").then((banners) => {
             runInInjectionContext(injector, banners.watchMonthlyBudgetBanners);
-        })
+        }),
+    views: [
+        { icon: lucideCalendarCheck, labelKey: "modules.monthlyBudget.pages.months", path: "months" },
+        { icon: lucideLayoutGrid, labelKey: "modules.monthlyBudget.pages.template", path: "template" },
+        { icon: lucideTrendingUp, labelKey: "modules.monthlyBudget.pages.incomes", path: "incomes" },
+        { icon: lucideReceipt, labelKey: "modules.monthlyBudget.pages.expenses", path: "expenses" },
+        { icon: lucideSettings2, labelKey: "modules.monthlyBudget.pages.settings", path: "settings" }
+    ]
 };
