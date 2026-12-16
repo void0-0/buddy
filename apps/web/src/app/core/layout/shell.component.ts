@@ -10,6 +10,7 @@ import { BannerOutletComponent } from "../banners/banner-outlet.component";
 import { watchArchivedHousehold } from "../households/archived-household-banner";
 import { BUDDY_MODULES } from "../modules/buddy-module";
 import { SideNavComponent } from "../navigation/side-nav.component";
+import { TOAST_CLASSES } from "../notifications/toast-classes";
 import { RealtimeService } from "../realtime/realtime.service";
 import { KeyboardShortcuts } from "../shortcuts/keyboard-shortcuts.service";
 import { ShortcutsHelpComponent } from "../shortcuts/shortcuts-help.component";
@@ -34,6 +35,9 @@ export class ShellComponent {
     private readonly shortcuts = inject(KeyboardShortcuts);
     private readonly realtime = inject(RealtimeService);
     private readonly appConfig = inject(AppConfigService);
+
+    /** Every toast type in its feedback color, like the banners. */
+    protected readonly toastOptions = { classes: TOAST_CLASSES };
 
     private readonly main = viewChild.required<ElementRef<HTMLElement>>("main");
 

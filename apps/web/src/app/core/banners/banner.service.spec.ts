@@ -9,7 +9,7 @@ describe("the banner service", () => {
 
         const service = TestBed.inject(BannerService);
         service.show({ id: "template", messageKey: "banners.a", tone: "warning" });
-        service.show({ id: "month", messageKey: "banners.b", tone: "neutral" });
+        service.show({ id: "month", messageKey: "banners.b", tone: "info" });
         service.show({ id: "template", messageKey: "banners.c", tone: "destructive" });
 
         expect(service.banners().map((banner) => `${banner.id}:${banner.messageKey}`)).toStrictEqual([

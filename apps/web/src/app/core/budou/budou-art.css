@@ -14,8 +14,9 @@ svg {
 /* The state class is on the host (emulated encapsulation): rules select it with :host(.budou-<state>). Animated parts never carry an SVG transform attribute themselves (a CSS transform would replace it): the drawings
    wrap transformed shapes in a plain <g> with the animated class. */
 .budou-body,
+.budou-ears,
 .budou-eyes,
-.budou-seed,
+.budou-yarn,
 .budou-coin,
 .budou-confetto,
 .budou-arm {
@@ -31,7 +32,12 @@ svg {
     animation: budou-blink 5s ease-in-out infinite;
 }
 
-:host(.budou-empty) .budou-seed {
+:host(.budou-idle) .budou-ears {
+    transform-origin: center bottom;
+    animation: budou-ear-twitch 7s ease-in-out infinite;
+}
+
+:host(.budou-empty) .budou-yarn {
     animation: budou-wobble 2.6s ease-in-out infinite;
 }
 
@@ -52,7 +58,22 @@ svg {
 }
 
 :host(.budou-celebrate) .budou-arm {
+    transform-box: view-box;
     animation: budou-wave 1.2s ease-in-out infinite alternate;
+}
+
+/* The arms rise from under Budou's neck: each one waves around its shoulder. */
+:host(.budou-celebrate) .budou-arm:first-child {
+    transform-origin: 44px 116px;
+}
+
+:host(.budou-celebrate) .budou-arm:last-child {
+    transform-origin: 84px 116px;
+}
+
+:host-context(.budou-paused) svg,
+:host-context(.budou-paused) svg * {
+    animation-play-state: paused !important;
 }
 
 @keyframes budou-bob {
@@ -73,6 +94,20 @@ svg {
     }
     96% {
         transform: scaleY(0.1);
+    }
+}
+
+@keyframes budou-ear-twitch {
+    0%,
+    88%,
+    100% {
+        transform: scaleY(1);
+    }
+    91% {
+        transform: scaleY(0.92);
+    }
+    94% {
+        transform: scaleY(1);
     }
 }
 

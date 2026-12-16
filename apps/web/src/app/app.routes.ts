@@ -17,6 +17,12 @@ export const routes: Routes = [
             )
     },
     {
+        // Budou's playground, an easter egg: reachable only by its URL, outside the shell (no household needed).
+        path: "mascot",
+        loadComponent: async () =>
+            import("./showcase/mascot/mascot-page.component").then((module) => module.MascotPageComponent)
+    },
+    {
         path: SETUP_PATH,
         loadComponent: async () =>
             import("./core/setup/setup-page.component").then((module) => module.SetupPageComponent),
@@ -60,6 +66,12 @@ export const routes: Routes = [
                     import("./core/settings/app-settings-page.component").then(
                         (module) => module.AppSettingsPageComponent
                     )
+            },
+            {
+                // The design system page: reachable only by its URL, listed nowhere.
+                path: "design",
+                loadComponent: async () =>
+                    import("./showcase/design/design-page.component").then((module) => module.DesignPageComponent)
             },
             {
                 path: "settings/household",

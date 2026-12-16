@@ -462,6 +462,228 @@
         "then": "puis",
         "title": "Raccourcis clavier"
     },
+    "showcase": {
+        "design": {
+            "alerts": {
+                "description": "Une alerte s'affiche dans la page, à côté de ce qu'elle concerne.",
+                "errorTitle": "Un problème est survenu",
+                "title": "Bon à savoir"
+            },
+            "badges": {
+                "label": "Badge"
+            },
+            "banners": {
+                "actions": "Une bannière peut porter des actions.",
+                "budou": "Budou est débordé : le modèle a des problèmes à régler.",
+                "dismiss": "Fermer",
+                "link": "Ouvrir un lien",
+                "preview": "Bannières",
+                "removeAll": "Tout retirer",
+                "show": {
+                    "actions": "Avec actions",
+                    "budou": "Avec Budou",
+                    "destructive": "Erreur",
+                    "info": "Info",
+                    "success": "Succès",
+                    "warning": "Avertissement"
+                },
+                "title": "Afficher une bannière sous l'en-tête",
+                "tones": {
+                    "destructive": "Une bannière d'erreur signale un problème à régler.",
+                    "info": "Une bannière d'info partage quelque chose d'utile, sans alarmer.",
+                    "success": "Une bannière de succès célèbre une chose accomplie.",
+                    "warning": "Une bannière d'avertissement demande de l'attention bientôt."
+                }
+            },
+            "buttons": {
+                "busy": "Enregistrement…",
+                "delete": "Supprimer",
+                "label": "Bouton",
+                "sizes": "Tailles"
+            },
+            "colors": {
+                "budou": "Budou",
+                "charts": "Graphiques",
+                "hint": "Chaque pastille est un jeton du thème ; le texte posé dessus utilise son jeton -foreground.",
+                "overlay": "Voile",
+                "sample": "Aa",
+                "status": "États",
+                "theme": "Thème"
+            },
+            "dialogs": {
+                "confirm": "Dialogue de confirmation",
+                "confirmDescriptions": {
+                    "busy": "Les boutons restent désactivés pendant l'action. Appuyez sur Échap pour fermer.",
+                    "default": "Vous pourrez le modifier plus tard.",
+                    "destructive": "Cette action est irréversible.",
+                    "informational": "Déplacez d'abord ses dépenses vers un autre compte."
+                },
+                "confirmTitles": {
+                    "busy": "Enregistrement…",
+                    "default": "Appliquer ce changement ?",
+                    "destructive": "Supprimer Loyer ?",
+                    "informational": "Loyer est encore utilisé"
+                },
+                "dialog": {
+                    "description": "Pour une courte tâche qui demande toute l'attention.",
+                    "open": "Dialogue",
+                    "title": "Un dialogue"
+                },
+                "menu": {
+                    "delete": "Supprimer",
+                    "disabled": "Indisponible",
+                    "label": "Actions",
+                    "open": "Ouvrir le menu",
+                    "rename": "Renommer"
+                },
+                "overlays": "Superpositions",
+                "popover": {
+                    "description": "Des détails à côté de ce qui l'a ouverte.",
+                    "open": "Bulle",
+                    "title": "Une bulle"
+                },
+                "sheet": {
+                    "description": "Glisse depuis le côté de l'écran.",
+                    "open": "Panneau",
+                    "title": "Un panneau"
+                },
+                "tooltip": {
+                    "open": "Infobulle",
+                    "text": "Une courte indication au survol ou au focus"
+                },
+                "variants": {
+                    "busy": "En cours",
+                    "default": "Confirmer",
+                    "destructive": "Destructif",
+                    "informational": "Informatif"
+                }
+            },
+            "empty": {
+                "celebrateTitle": "Tout est payé !",
+                "description": "Budou garde la place au chaud en attendant que vous ajoutiez quelque chose.",
+                "title": "Rien ici pour l'instant"
+            },
+            "fields": {
+                "account": "Compte",
+                "accountPlaceholder": "Ex: Compte conjoint",
+                "accounts": {
+                    "joint": "Compte conjoint",
+                    "personal": "Compte personnel",
+                    "savings": "Épargne"
+                },
+                "amount": "Montant",
+                "amountHint": "Arrondi au dollar : tapez 12,34 puis Entrée pour voir la note d'arrondi.",
+                "amountLabel": "Montant",
+                "dueDay": "Jour d'échéance",
+                "dueDayLabel": "Échéance",
+                "hint": "Chaque champ est dans un champ à étiquette flottante. Tapez-y : le focus, la saisie et la validation restent actifs.",
+                "inline": "Champ texte modifiable sur place",
+                "name": "Nom",
+                "namePlaceholder": "Ex: Loyer",
+                "note": "Note",
+                "notePlaceholder": "Ex: Payé le 1er",
+                "sampleName": "Loyer",
+                "sampleNote": "Payé le 1er, par virement.",
+                "schedule": "Calendrier de paie",
+                "select": "Liste de choix",
+                "text": "Champ texte",
+                "textarea": "Zone de texte"
+            },
+            "fills": {
+                "empty": "Vide",
+                "filled": "Rempli"
+            },
+            "loading": {
+                "error": "Erreur de chargement",
+                "skeletons": "Squelettes"
+            },
+            "sections": {
+                "badges": "Badges et alertes",
+                "buttons": "Boutons",
+                "colors": "Couleurs",
+                "dialogs": "Dialogues et superpositions",
+                "empty": "États vides et Budou",
+                "fields": "Champs",
+                "loading": "Chargement",
+                "table": "Tableau",
+                "toasts": "Notifications et bannières",
+                "typography": "Typographie"
+            },
+            "states": {
+                "busy": "En cours",
+                "disabled": "Désactivé",
+                "error": "Erreur",
+                "normal": "Normal"
+            },
+            "subtitle": "Chaque composant de Buddy dans ses états. Passez du mode clair au mode sombre depuis le menu des préférences.",
+            "table": {
+                "account": "Compte",
+                "amount": "Montant",
+                "expenses": {
+                    "internet": "Internet",
+                    "rent": "Loyer",
+                    "streaming": "Diffusion en continu"
+                },
+                "name": "Dépense",
+                "total": "Total"
+            },
+            "title": "Système de design",
+            "toasts": {
+                "apiError": "Erreur de l'API",
+                "error": "Erreur",
+                "info": "Info",
+                "infoMessage": "Vos mois de budget sont générés le 1er.",
+                "success": "Succès",
+                "successMessage": "Enregistré.",
+                "title": "Notifications",
+                "warning": "Attention",
+                "warningMessage": "Enregistré, mais le template a encore des problèmes."
+            },
+            "toggles": {
+                "checkbox": "Case à cocher",
+                "off": "Désactivé",
+                "on": "Activé",
+                "segmented": "Contrôle segmenté",
+                "segments": {
+                    "fixed": "Fixes",
+                    "variable": "Variables"
+                },
+                "selected": "Choix :",
+                "switch": "Interrupteur"
+            },
+            "typography": {
+                "body": "Texte courant",
+                "emphasis": "Texte mis en valeur",
+                "emptyTitle": "Titre d'état vide",
+                "error": "Message d'erreur",
+                "groupTitle": "Titre de groupe",
+                "hint": "Indication sous un champ",
+                "pageTitle": "Titre de page",
+                "secondary": "Texte secondaire",
+                "sectionTitle": "Titre de section",
+                "setupTitle": "Titre de la configuration",
+                "small": "Petit texte",
+                "subtitle": "Sous-titre de page",
+                "total": "Total 1 234,50"
+            }
+        },
+        "mascot": {
+            "back": "Retour à Buddy",
+            "meow": "Miaou !",
+            "moods": {
+                "celebrate": "En fête",
+                "empty": "Curieux",
+                "idle": "Tranquille",
+                "overloaded": "Débordé"
+            },
+            "moodsTitle": "Ses humeurs",
+            "pause": "Pause",
+            "play": "Lecture",
+            "sceneLabel": "Budou joue avec une pelote de laine. Cliquez dessus pour lui dire bonjour.",
+            "subtitle": "Cliquez dessus pour lui dire bonjour.",
+            "title": "Voici Budou"
+        }
+    },
     "template": {
         "autoBalance": {
             "action": "Auto-balance",

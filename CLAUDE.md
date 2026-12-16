@@ -15,7 +15,7 @@ snapshot of the template to tick off.
 **Terminology.** Never use "sheet" (or "fiche"). In the UI a budget month is a **Month** ("Months" in navigation); in
 code it is `BudgetMonth`, so it is not confused with a `month` value (`YYYY-MM`).
 
-The mascot is **Budou**, pronounced "Bah-doo", a round hamster.
+The mascot is **Budou**, pronounced "Bah-doo", an orange tuxedo cat in a bow tie (drawn as a round face).
 
 ## Repository layout
 
@@ -184,18 +184,25 @@ The UI must feel simple, inviting and easy to use, on a professional base.
   theme-customization module adds themes without touching the core.
 - **Status colors are fixed core tokens**, defined for light and dark, and not themable: `success` (hue around 150),
   `warning` (hue around 80) and `destructive` / error (hue around 27). They are used for toasts, banners, input
-  validation and badges. There is no separate `info` color: use neutrals.
+  validation and badges.
+- **Info is a fixed blue core token**, `info` (hue around 250, with `info-foreground`), for messages that inform
+  without alarming (the `info` banner tone). It is not a status color: theme colors may sit near its hue, so
+  `validateThemeColors` does not guard it.
+- Banners (tones `info`, `success`, `warning`, `destructive`) and toasts (`TOAST_CLASSES` in `core/notifications`, passed
+  to the shell's toaster) show each feedback color the same way: a tint of the color over the surface, a border and an
+  icon of that color.
 - **Theme colors stay away from status colors.** For `primary`, `secondary`, `tertiary`, `accent` and `ring`, in both
   light and dark palettes, the OKLCH hue distance to every status hue is at least 45° whenever the color's chroma is at
   least 0.04. This is enforced by a pure `validateThemeColors(theme)` function with tests; the future
   theme-customization module reuses it to restrict the colors a user can choose.
-- Status color values (OKLCH):
+- Status and info color values (OKLCH):
 
     | Token         | Light                  | Dark                   |
     | ------------- | ---------------------- | ---------------------- |
     | `success`     | `oklch(0.55 0.13 150)` | `oklch(0.72 0.14 150)` |
     | `warning`     | `oklch(0.75 0.15 80)`  | `oklch(0.80 0.14 80)`  |
     | `destructive` | `oklch(0.56 0.20 27)`  | `oklch(0.68 0.18 27)`  |
+    | `info`        | `oklch(0.53 0.15 250)` | `oklch(0.72 0.13 250)` |
 
 - **Default theme: "Aurora"**, every hue at least 60° from the closest status hue, every token / `-foreground` pair
   passing WCAG AA contrast (checked by a test):
@@ -207,8 +214,10 @@ The UI must feel simple, inviting and easy to use, on a professional base.
     | `tertiary` (orchid) | `oklch(0.60 0.16 325)`   | `oklch(0.74 0.13 325)` |
     | `background`        | `oklch(0.985 0.006 275)` | `oklch(0.17 0.02 275)` |
 
-- Budou's fur uses the fixed, low-chroma caramel token `--budou-fur` (`oklch(0.76 0.06 60)`, not amber). Its other colors come from theme
-  tokens, so the mascot follows light/dark mode and future themes.
+- Budou's coat uses the fixed orange token `--budou-fur` (`oklch(0.76 0.11 62)`): its chroma stays moderate (0.11) so the
+  mascot never reads as a warning or an error. His tuxedo markings (`--budou-belly`), eyes and shade are fixed core
+  tokens too; his cheeks and bow tie come from theme tokens (`tertiary`, `primary`), so the mascot follows light/dark
+  mode and future themes.
 
 ## Git workflow
 

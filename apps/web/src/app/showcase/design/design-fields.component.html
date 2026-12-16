@@ -1,0 +1,337 @@
+<buddy-design-section sectionId="fields" [title]="'showcase.design.sections.fields' | transloco">
+    <p class="text-sm text-muted-foreground">{{ "showcase.design.fields.hint" | transloco }}</p>
+
+    <ng-template #matrixHeader>
+        <span></span>
+        @for (state of fieldStates; track state) {
+            <span class="text-xs text-muted-foreground">{{ "showcase.design.states." + state | transloco }}</span>
+        }
+    </ng-template>
+
+    <!-- Text input -->
+    <div class="flex flex-col gap-3" data-testid="design-field-text">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.fields.text" | transloco }}
+        </h3>
+        <div class="overflow-x-auto">
+            <div class="grid min-w-2xl grid-cols-[5rem_repeat(3,minmax(0,1fr))] items-start gap-x-4 gap-y-4">
+                <ng-container [ngTemplateOutlet]="matrixHeader" />
+                @for (fill of fillStates; track fill) {
+                    <span class="pt-4 text-xs text-muted-foreground">
+                        {{ "showcase.design.fills." + fill | transloco }}
+                    </span>
+                    @for (state of fieldStates; track state) {
+                        @let id = "design-text-" + cell(state, fill);
+                        <div class="flex flex-col gap-1">
+                            @if (state === "error" && fill === "empty") {
+                                <buddy-floating-field
+                                    required
+                                    [for]="id"
+                                    [label]="'showcase.design.fields.name' | transloco"
+                                    [invalid]="errorForm.name().invalid()"
+                                >
+                                    <input
+                                        hlmInput
+                                        autocomplete="off"
+                                        aria-required="true"
+                                        [id]="id"
+                                        [formField]="errorForm.name"
+                                        [placeholder]="'showcase.design.fields.namePlaceholder' | transloco"
+                                    />
+                                </buddy-floating-field>
+                                <buddy-field-errors [field]="errorForm.name" />
+                            } @else {
+                                <buddy-floating-field
+                                    required
+                                    [for]="id"
+                                    [label]="'showcase.design.fields.name' | transloco"
+                                    [invalid]="state === 'error'"
+                                >
+                                    <input
+                                        hlmInput
+                                        autocomplete="off"
+                                        aria-required="true"
+                                        [id]="id"
+                                        [value]="
+                                            fill === 'filled' ? ('showcase.design.fields.sampleName' | transloco) : ''
+                                        "
+                                        [disabled]="state === 'disabled'"
+                                        [attr.aria-invalid]="state === 'error' ? 'true' : null"
+                                        [placeholder]="'showcase.design.fields.namePlaceholder' | transloco"
+                                    />
+                                </buddy-floating-field>
+                                @if (state === "error") {
+                                    <p class="text-sm text-destructive">
+                                        {{ "errors.domain.NAME_ALREADY_USED" | transloco }}
+                                    </p>
+                                }
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Select -->
+    <div class="flex flex-col gap-3" data-testid="design-field-select">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.fields.select" | transloco }}
+        </h3>
+        <div class="overflow-x-auto">
+            <div class="grid min-w-2xl grid-cols-[5rem_repeat(3,minmax(0,1fr))] items-start gap-x-4 gap-y-4">
+                <ng-container [ngTemplateOutlet]="matrixHeader" />
+                @for (fill of fillStates; track fill) {
+                    <span class="pt-4 text-xs text-muted-foreground">
+                        {{ "showcase.design.fills." + fill | transloco }}
+                    </span>
+                    @for (state of fieldStates; track state) {
+                        @let key = cell(state, fill);
+                        <div class="flex flex-col gap-1">
+                            <buddy-select
+                                required
+                                [options]="accountOptions()"
+                                [value]="selectValues()[key]"
+                                [disabled]="state === 'disabled'"
+                                [label]="'showcase.design.fields.account' | transloco"
+                                [placeholder]="'showcase.design.fields.accountPlaceholder' | transloco"
+                                [triggerId]="'design-select-' + key"
+                                (valueChange)="setSelect(key, $event)"
+                            />
+                            @if (state === "error") {
+                                <p class="text-sm text-destructive">
+                                    {{
+                                        (fill === "empty" ? "validation.required" : "errors.domain.UNKNOWN_ACCOUNT")
+                                            | transloco
+                                    }}
+                                </p>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-4">
+            <buddy-select
+                plain
+                size="sm"
+                class="w-48"
+                [options]="accountOptions()"
+                [value]="selectValues().plain"
+                [label]="'showcase.design.fields.account' | transloco"
+                [triggerId]="'design-select-plain'"
+                (valueChange)="setSelect('plain', $event)"
+            />
+            <code class="text-xs text-muted-foreground">buddy-select plain size="sm"</code>
+        </div>
+    </div>
+
+    <!-- Amount -->
+    <div class="flex flex-col gap-3" data-testid="design-field-amount">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.fields.amount" | transloco }}
+        </h3>
+        <p class="text-xs text-muted-foreground">{{ "showcase.design.fields.amountHint" | transloco }}</p>
+        <div class="overflow-x-auto">
+            <div class="grid min-w-2xl grid-cols-[5rem_repeat(3,minmax(0,1fr))] items-start gap-x-4 gap-y-4">
+                <ng-container [ngTemplateOutlet]="matrixHeader" />
+                @for (fill of fillStates; track fill) {
+                    <span class="pt-4 text-xs text-muted-foreground">
+                        {{ "showcase.design.fills." + fill | transloco }}
+                    </span>
+                    @for (state of fieldStates; track state) {
+                        <div class="flex flex-col gap-1">
+                            <buddy-amount-input
+                                kind="expense"
+                                [value]="fill === 'filled' ? (state === 'error' ? 123456 : 125000) : 0"
+                                [rounding]="rounding"
+                                [disabled]="state === 'disabled'"
+                                [invalid]="state === 'error'"
+                                [inputId]="'design-amount-' + cell(state, fill)"
+                                [label]="'showcase.design.fields.amountLabel' | transloco"
+                            />
+                            @if (state === "error") {
+                                <p class="text-sm text-destructive">
+                                    {{
+                                        (fill === "empty" ? "amountInput.invalid" : "errors.domain.AMOUNT_NOT_ROUNDED")
+                                            | transloco
+                                    }}
+                                </p>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Textarea -->
+    <div class="flex flex-col gap-3" data-testid="design-field-textarea">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.fields.textarea" | transloco }}
+        </h3>
+        <div class="overflow-x-auto">
+            <div class="grid min-w-2xl grid-cols-[5rem_repeat(3,minmax(0,1fr))] items-start gap-x-4 gap-y-4">
+                <ng-container [ngTemplateOutlet]="matrixHeader" />
+                @for (fill of fillStates; track fill) {
+                    <span class="pt-4 text-xs text-muted-foreground">
+                        {{ "showcase.design.fills." + fill | transloco }}
+                    </span>
+                    @for (state of fieldStates; track state) {
+                        @let id = "design-textarea-" + cell(state, fill);
+                        <div class="flex flex-col gap-1">
+                            @if (state === "error" && fill === "empty") {
+                                <buddy-floating-field
+                                    required
+                                    floated
+                                    [for]="id"
+                                    [label]="'showcase.design.fields.note' | transloco"
+                                    [invalid]="errorForm.note().invalid()"
+                                >
+                                    <textarea
+                                        hlmTextarea
+                                        class="pt-6"
+                                        aria-required="true"
+                                        [id]="id"
+                                        [formField]="errorForm.note"
+                                        [placeholder]="'showcase.design.fields.notePlaceholder' | transloco"
+                                    ></textarea>
+                                </buddy-floating-field>
+                                <buddy-field-errors [field]="errorForm.note" />
+                            } @else {
+                                <buddy-floating-field
+                                    required
+                                    floated
+                                    [for]="id"
+                                    [label]="'showcase.design.fields.note' | transloco"
+                                    [invalid]="state === 'error'"
+                                >
+                                    <textarea
+                                        hlmTextarea
+                                        class="pt-6"
+                                        aria-required="true"
+                                        [id]="id"
+                                        [value]="
+                                            fill === 'filled' ? ('showcase.design.fields.sampleNote' | transloco) : ''
+                                        "
+                                        [disabled]="state === 'disabled'"
+                                        [attr.aria-invalid]="state === 'error' ? 'true' : null"
+                                        [placeholder]="'showcase.design.fields.notePlaceholder' | transloco"
+                                    ></textarea>
+                                </buddy-floating-field>
+                                @if (state === "error") {
+                                    <p class="text-sm text-destructive">
+                                        {{ "validation.maxLength" | transloco: { limit: nameMaxLength } }}
+                                    </p>
+                                }
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Inline text input -->
+    <div class="flex flex-col gap-3" data-testid="design-field-inline">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.fields.inline" | transloco }}
+        </h3>
+        <div class="overflow-x-auto">
+            <div class="grid min-w-2xl grid-cols-[5rem_repeat(3,minmax(0,1fr))] items-start gap-x-4 gap-y-4">
+                <ng-container [ngTemplateOutlet]="matrixHeader" />
+                @for (fill of fillStates; track fill) {
+                    <span class="pt-4 text-xs text-muted-foreground">
+                        {{ "showcase.design.fills." + fill | transloco }}
+                    </span>
+                    @for (state of fieldStates; track state) {
+                        <buddy-inline-text-input
+                            [inputId]="'design-inline-' + cell(state, fill)"
+                            [value]="fill === 'filled' ? ('showcase.design.fields.sampleName' | transloco) : null"
+                            [disabled]="state === 'disabled'"
+                            [errorKey]="
+                                state === 'error'
+                                    ? fill === 'empty'
+                                        ? 'validation.required'
+                                        : 'errors.domain.NAME_ALREADY_USED'
+                                    : null
+                            "
+                            [label]="'showcase.design.fields.name' | transloco"
+                            [placeholder]="'showcase.design.fields.namePlaceholder' | transloco"
+                        />
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Due day -->
+    <div class="flex flex-col gap-3" data-testid="design-field-due-day">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.fields.dueDay" | transloco }}
+        </h3>
+        <div class="overflow-x-auto">
+            <div class="grid min-w-2xl grid-cols-[5rem_repeat(3,minmax(0,1fr))] items-start gap-x-4 gap-y-4">
+                <ng-container [ngTemplateOutlet]="matrixHeader" />
+                @for (fill of fillStates; track fill) {
+                    <span class="pt-4 text-xs text-muted-foreground">
+                        {{ "showcase.design.fills." + fill | transloco }}
+                    </span>
+                    @for (state of fieldStates; track state) {
+                        @let key = cell(state, fill);
+                        <div class="flex flex-col gap-1">
+                            <buddy-due-day-select
+                                [value]="dueDays()[key]"
+                                [disabled]="state === 'disabled'"
+                                [label]="'showcase.design.fields.dueDayLabel' | transloco"
+                                [triggerId]="'design-due-day-' + key"
+                                (changed)="setDueDay(key, $event)"
+                            />
+                            @if (state === "error") {
+                                <p class="text-sm text-destructive">
+                                    {{ (fill === "empty" ? "validation.required" : "validation.invalid") | transloco }}
+                                </p>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-4">
+            <buddy-due-day-select
+                allowNone
+                class="w-56"
+                [value]="dueDays().none"
+                [label]="'showcase.design.fields.dueDayLabel' | transloco"
+                [triggerId]="'design-due-day-none'"
+                (changed)="setDueDay('none', $event)"
+            />
+            <code class="text-xs text-muted-foreground">buddy-due-day-select allowNone</code>
+        </div>
+    </div>
+
+    <!-- Schedule editor -->
+    <div class="flex flex-col gap-3" data-testid="design-field-schedule">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.fields.schedule" | transloco }}
+        </h3>
+        <div class="overflow-x-auto">
+            <div class="grid min-w-3xl grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-x-6 gap-y-4">
+                <span class="text-xs text-muted-foreground">{{ "showcase.design.states.normal" | transloco }}</span>
+                <span class="text-xs text-muted-foreground">{{ "showcase.design.states.disabled" | transloco }}</span>
+                @for (schedule of schedules(); track $index; let index = $index) {
+                    <buddy-schedule-editor
+                        [value]="schedule"
+                        [idPrefix]="'design-schedule-' + index"
+                        (changed)="setSchedule(index, $event)"
+                    />
+                    <buddy-schedule-editor
+                        disabled
+                        [value]="disabledSchedules[index] ?? schedule"
+                        [idPrefix]="'design-schedule-disabled-' + index"
+                    />
+                }
+            </div>
+        </div>
+    </div>
+</buddy-design-section>

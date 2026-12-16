@@ -462,6 +462,228 @@
         "then": "then",
         "title": "Keyboard shortcuts"
     },
+    "showcase": {
+        "design": {
+            "alerts": {
+                "description": "An alert sits in the page, next to what it is about.",
+                "errorTitle": "Something went wrong",
+                "title": "Good to know"
+            },
+            "badges": {
+                "label": "Badge"
+            },
+            "banners": {
+                "actions": "A banner can carry actions.",
+                "budou": "Budou is overloaded: the template has problems to fix.",
+                "dismiss": "Dismiss",
+                "link": "Open a link",
+                "preview": "Banners",
+                "removeAll": "Remove all",
+                "show": {
+                    "actions": "With actions",
+                    "budou": "With Budou",
+                    "destructive": "Destructive",
+                    "info": "Info",
+                    "success": "Success",
+                    "warning": "Warning"
+                },
+                "title": "Show a banner under the header",
+                "tones": {
+                    "destructive": "A destructive banner reports a problem to fix.",
+                    "info": "An info banner shares something useful, without alarming.",
+                    "success": "A success banner celebrates something done.",
+                    "warning": "A warning banner asks for attention soon."
+                }
+            },
+            "buttons": {
+                "busy": "Saving…",
+                "delete": "Delete",
+                "label": "Button",
+                "sizes": "Sizes"
+            },
+            "colors": {
+                "budou": "Budou",
+                "charts": "Charts",
+                "hint": "Each swatch is a theme token; the text on it uses its -foreground token.",
+                "overlay": "Overlay",
+                "sample": "Aa",
+                "status": "Status",
+                "theme": "Theme"
+            },
+            "dialogs": {
+                "confirm": "Confirmation dialog",
+                "confirmDescriptions": {
+                    "busy": "The buttons stay disabled while the action runs. Press Escape to close.",
+                    "default": "You can change it again later.",
+                    "destructive": "This cannot be undone.",
+                    "informational": "Move its expenses to another account first."
+                },
+                "confirmTitles": {
+                    "busy": "Saving…",
+                    "default": "Apply this change?",
+                    "destructive": "Delete Rent?",
+                    "informational": "Rent is still in use"
+                },
+                "dialog": {
+                    "description": "For a short task that needs the whole attention.",
+                    "open": "Dialog",
+                    "title": "A dialog"
+                },
+                "menu": {
+                    "delete": "Delete",
+                    "disabled": "Unavailable",
+                    "label": "Actions",
+                    "open": "Open the menu",
+                    "rename": "Rename"
+                },
+                "overlays": "Overlays",
+                "popover": {
+                    "description": "Extra details next to what opened it.",
+                    "open": "Popover",
+                    "title": "A popover"
+                },
+                "sheet": {
+                    "description": "Slides in from the side of the screen.",
+                    "open": "Sheet",
+                    "title": "A sheet"
+                },
+                "tooltip": {
+                    "open": "Tooltip",
+                    "text": "A short hint on hover or focus"
+                },
+                "variants": {
+                    "busy": "Busy",
+                    "default": "Confirm",
+                    "destructive": "Destructive",
+                    "informational": "Informational"
+                }
+            },
+            "empty": {
+                "celebrateTitle": "Everything is paid!",
+                "description": "Budou keeps the place warm until you add something.",
+                "title": "Nothing here yet"
+            },
+            "fields": {
+                "account": "Account",
+                "accountPlaceholder": "Ex: Joint account",
+                "accounts": {
+                    "joint": "Joint account",
+                    "personal": "Personal account",
+                    "savings": "Savings"
+                },
+                "amount": "Amount",
+                "amountHint": "Rounded to whole dollars: type 12.34 and press Enter to see the rounding note.",
+                "amountLabel": "Amount",
+                "dueDay": "Due day",
+                "dueDayLabel": "Due date",
+                "hint": "Every field sits in a floating field. Type in them: focus, typing and validation stay live.",
+                "inline": "Inline text input",
+                "name": "Name",
+                "namePlaceholder": "Ex: Rent",
+                "note": "Note",
+                "notePlaceholder": "Ex: Paid on the 1st",
+                "sampleName": "Rent",
+                "sampleNote": "Paid on the 1st, by transfer.",
+                "schedule": "Schedule",
+                "select": "Select",
+                "text": "Text input",
+                "textarea": "Textarea"
+            },
+            "fills": {
+                "empty": "Empty",
+                "filled": "Filled"
+            },
+            "loading": {
+                "error": "Loading error",
+                "skeletons": "Skeletons"
+            },
+            "sections": {
+                "badges": "Badges & alerts",
+                "buttons": "Buttons",
+                "colors": "Colors",
+                "dialogs": "Dialogs & overlays",
+                "empty": "Empty states & Budou",
+                "fields": "Fields",
+                "loading": "Loading",
+                "table": "Table",
+                "toasts": "Toasts & banners",
+                "typography": "Typography"
+            },
+            "states": {
+                "busy": "Busy",
+                "disabled": "Disabled",
+                "error": "Error",
+                "normal": "Normal"
+            },
+            "subtitle": "Every component of Buddy in its states. Switch light and dark mode from the preferences menu.",
+            "table": {
+                "account": "Account",
+                "amount": "Amount",
+                "expenses": {
+                    "internet": "Internet",
+                    "rent": "Rent",
+                    "streaming": "Streaming"
+                },
+                "name": "Expense",
+                "total": "Total"
+            },
+            "title": "Design system",
+            "toasts": {
+                "apiError": "API error",
+                "error": "Error",
+                "info": "Info",
+                "infoMessage": "Your budget months are generated on the 1st.",
+                "success": "Success",
+                "successMessage": "Saved.",
+                "title": "Toasts",
+                "warning": "Warning",
+                "warningMessage": "Saved, but the template still has problems."
+            },
+            "toggles": {
+                "checkbox": "Checkbox",
+                "off": "Off",
+                "on": "On",
+                "segmented": "Segmented control",
+                "segments": {
+                    "fixed": "Fixed",
+                    "variable": "Variable"
+                },
+                "selected": "Selected:",
+                "switch": "Switch"
+            },
+            "typography": {
+                "body": "Body text",
+                "emphasis": "Emphasized text",
+                "emptyTitle": "Empty state title",
+                "error": "Error message",
+                "groupTitle": "Group title",
+                "hint": "Hint under a field",
+                "pageTitle": "Page title",
+                "secondary": "Secondary text",
+                "sectionTitle": "Section title",
+                "setupTitle": "Setup title",
+                "small": "Small text",
+                "subtitle": "Page subtitle",
+                "total": "Total 1,234.50"
+            }
+        },
+        "mascot": {
+            "back": "Back to Buddy",
+            "meow": "Meow!",
+            "moods": {
+                "celebrate": "Celebrating",
+                "empty": "Curious",
+                "idle": "Calm",
+                "overloaded": "Overwhelmed"
+            },
+            "moodsTitle": "His moods",
+            "pause": "Pause",
+            "play": "Play",
+            "sceneLabel": "Budou is playing with a ball of yarn. Click him to say hi.",
+            "subtitle": "Click him to say hi.",
+            "title": "Meet Budou"
+        }
+    },
     "template": {
         "autoBalance": {
             "action": "Auto-balance",

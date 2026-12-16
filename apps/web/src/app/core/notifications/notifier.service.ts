@@ -25,8 +25,18 @@ export class Notifier {
         toast.error(this.transloco.translate(key, params));
     }
 
+    /** Toasts a piece of information by Transloco key (the info blue). */
+    public info(key: string, params?: Readonly<Record<string, number | string>>): void {
+        toast.info(this.transloco.translate(key, params));
+    }
+
     /** Toasts a short confirmation by Transloco key. */
     public success(key: string, params?: Readonly<Record<string, number | string>>): void {
         toast.success(this.transloco.translate(key, params), { duration: SUCCESS_TOAST_DURATION_MS });
+    }
+
+    /** Toasts a warning by Transloco key: something worked, but needs attention. */
+    public warning(key: string, params?: Readonly<Record<string, number | string>>): void {
+        toast.warning(this.transloco.translate(key, params));
     }
 }

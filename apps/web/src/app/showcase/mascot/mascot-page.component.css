@@ -1,0 +1,64 @@
+/* The "Meow!" bubble pops above Budou's head, then fades away (it stays in the DOM until the next meow). */
+.budou-bubble {
+    position: absolute;
+    top: -4%;
+    left: 52%;
+    z-index: 1;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--card);
+    color: var(--card-foreground);
+    font-weight: 600;
+    pointer-events: none;
+    animation: budou-meow 1.6s ease-out forwards;
+}
+
+.budou-bubble::after {
+    position: absolute;
+    bottom: -0.4rem;
+    left: 1rem;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
+    content: "";
+    transform: rotate(45deg);
+}
+
+@keyframes budou-meow {
+    0% {
+        opacity: 0;
+        transform: translateY(0.5rem) scale(0.6);
+    }
+    15% {
+        opacity: 1;
+        transform: translateY(0) scale(1.05);
+    }
+    25%,
+    75% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-0.5rem) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .budou-bubble {
+        animation-name: budou-meow-fade;
+    }
+
+    @keyframes budou-meow-fade {
+        0%,
+        75% {
+            opacity: 1;
+        }
+        100% {
+            opacity: 0;
+        }
+    }
+}

@@ -1,0 +1,132 @@
+:host {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* One play cycle lasts 2.4 s: the paw winds up and bats the yarn, which rolls away and comes back. Origins in viewBox
+   units (transform-box: view-box) put each pivot where the drawing needs it: the shoulder, the base of the tail. */
+.budou-paw {
+    transform-box: view-box;
+    transform-origin: 108px 116px;
+    animation: budou-bat 2.4s ease-in-out infinite;
+}
+
+.budou-yarn-roll {
+    transform-box: view-box;
+    animation: budou-roll 2.4s ease-in-out infinite;
+}
+
+.budou-yarn {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: budou-spin 2.4s ease-in-out infinite;
+}
+
+.budou-head {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: budou-follow 2.4s ease-in-out infinite;
+}
+
+.budou-tail {
+    transform-box: view-box;
+    transform-origin: 112px 140px;
+    animation: budou-sway 1.6s ease-in-out infinite alternate;
+}
+
+.budou-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: budou-blink 4.8s ease-in-out infinite;
+}
+
+:host-context(.budou-paused) svg,
+:host-context(.budou-paused) svg * {
+    animation-play-state: paused !important;
+}
+
+@keyframes budou-bat {
+    0%,
+    55%,
+    100% {
+        transform: rotate(0deg);
+    }
+    25% {
+        transform: rotate(-32deg);
+    }
+    40% {
+        transform: rotate(6deg);
+    }
+}
+
+@keyframes budou-roll {
+    0%,
+    38%,
+    100% {
+        transform: translateX(0);
+    }
+    70% {
+        transform: translateX(24px);
+    }
+}
+
+@keyframes budou-spin {
+    0%,
+    38% {
+        transform: rotate(0deg);
+    }
+    70% {
+        transform: rotate(240deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes budou-follow {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+    40% {
+        transform: rotate(3deg);
+    }
+    70% {
+        transform: rotate(6deg);
+    }
+}
+
+@keyframes budou-sway {
+    from {
+        transform: rotate(-7deg);
+    }
+    to {
+        transform: rotate(7deg);
+    }
+}
+
+@keyframes budou-blink {
+    0%,
+    92%,
+    100% {
+        transform: scaleY(1);
+    }
+    96% {
+        transform: scaleY(0.1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    svg {
+        animation: none !important;
+    }
+}
