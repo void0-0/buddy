@@ -17,6 +17,8 @@
     --color-warning: var(--warning);
     --color-warning-foreground: var(--warning-foreground);
     --color-destructive-foreground: var(--destructive-foreground);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
     --color-scrim: var(--scrim);
     --color-budou-fur: var(--budou-fur);
     --color-budou-fur-shade: var(--budou-fur-shade);

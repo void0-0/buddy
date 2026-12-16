@@ -1,0 +1,61 @@
+<main class="mx-auto flex w-full max-w-4xl flex-col items-center gap-12 px-4 py-12 text-center">
+    <header class="flex flex-col gap-2">
+        <h1 class="text-3xl font-semibold">{{ "showcase.mascot.title" | transloco }}</h1>
+        <p class="text-muted-foreground">{{ "showcase.mascot.subtitle" | transloco }}</p>
+    </header>
+
+    <div class="relative w-full max-w-md">
+        @for (meow of meowKeys(); track meow) {
+            <span class="budou-bubble" role="status" data-testid="mascot-meow">
+                {{ "showcase.mascot.meow" | transloco }}
+            </span>
+        }
+        <button
+            #scene
+            type="button"
+            class="block w-full cursor-pointer rounded-3xl ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            [attr.aria-label]="'showcase.mascot.sceneLabel' | transloco"
+            (click)="meow()"
+            data-testid="mascot-scene"
+        >
+            <buddy-budou-play-art class="aspect-[5/4] w-full" />
+        </button>
+    </div>
+
+    <section class="flex w-full flex-col items-center gap-6" aria-labelledby="mascot-moods-title">
+        <div class="flex items-center gap-3">
+            <h2 id="mascot-moods-title" class="text-xl font-semibold">
+                {{ "showcase.mascot.moodsTitle" | transloco }}
+            </h2>
+            <button
+                hlmBtn
+                variant="outline"
+                size="sm"
+                type="button"
+                [attr.aria-pressed]="paused()"
+                (click)="togglePaused()"
+                data-testid="mascot-pause"
+            >
+                @if (paused()) {
+                    <ng-icon name="lucidePlay" />
+                    {{ "showcase.mascot.play" | transloco }}
+                } @else {
+                    <ng-icon name="lucidePause" />
+                    {{ "showcase.mascot.pause" | transloco }}
+                }
+            </button>
+        </div>
+        <ul class="grid w-full grid-cols-2 gap-8 sm:grid-cols-4">
+            @for (state of states; track state) {
+                <li class="flex flex-col items-center gap-3" data-testid="mascot-mood">
+                    <buddy-budou class="size-28" [state]="state" />
+                    <span class="text-sm font-medium text-muted-foreground">
+                        {{ "showcase.mascot.moods." + state | transloco }}
+                    </span>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <a hlmBtn variant="link" routerLink="/">{{ "showcase.mascot.back" | transloco }}</a>
+</main>

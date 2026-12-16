@@ -1,0 +1,88 @@
+<buddy-design-section sectionId="loading" [title]="'showcase.design.sections.loading' | transloco">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div class="flex flex-col gap-3">
+            <h3 class="text-xs font-medium text-muted-foreground uppercase">
+                {{ "showcase.design.loading.skeletons" | transloco }}
+            </h3>
+            <div class="flex flex-col gap-2" aria-hidden="true">
+                @for (height of skeletons; track height) {
+                    <hlm-skeleton [class]="height + ' w-full rounded-xl'" />
+                    <code class="text-xs text-muted-foreground">{{ height }} w-full rounded-xl</code>
+                }
+            </div>
+        </div>
+        <div class="flex flex-col gap-3">
+            <h3 class="text-xs font-medium text-muted-foreground uppercase">
+                {{ "showcase.design.loading.error" | transloco }}
+            </h3>
+            <p class="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
+                {{ "errors.loading" | transloco }}
+            </p>
+        </div>
+    </div>
+</buddy-design-section>
+
+<buddy-design-section sectionId="empty" [title]="'showcase.design.sections.empty' | transloco">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <buddy-empty-state
+            class="rounded-xl border border-dashed"
+            [title]="'showcase.design.empty.title' | transloco"
+            [description]="'showcase.design.empty.description' | transloco"
+        >
+            <button hlmBtn type="button">
+                <ng-icon name="lucidePlus" />
+                {{ "common.add" | transloco }}
+            </button>
+        </buddy-empty-state>
+        <buddy-empty-state
+            class="rounded-xl border border-dashed"
+            budou="celebrate"
+            [title]="'showcase.design.empty.celebrateTitle' | transloco"
+        />
+    </div>
+    <div class="overflow-x-auto">
+        <div class="grid min-w-xl grid-cols-[6rem_repeat(4,minmax(0,1fr))] items-end gap-x-4 gap-y-4">
+            <span></span>
+            @for (state of budouStates; track state) {
+                <code class="text-xs text-muted-foreground">{{ state }}</code>
+            }
+            @for (size of budouSizes; track size) {
+                <code class="self-center text-xs text-muted-foreground">{{ size }}</code>
+                @for (state of budouStates; track state) {
+                    <div>
+                        <buddy-budou [class]="size" [state]="state" />
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</buddy-design-section>
+
+<buddy-design-section sectionId="table" [title]="'showcase.design.sections.table' | transloco">
+    <div hlmTableContainer class="rounded-xl border">
+        <table hlmTable>
+            <thead hlmTHead>
+                <tr hlmTr>
+                    <th hlmTh>{{ "showcase.design.table.name" | transloco }}</th>
+                    <th hlmTh>{{ "showcase.design.table.account" | transloco }}</th>
+                    <th hlmTh class="text-right">{{ "showcase.design.table.amount" | transloco }}</th>
+                </tr>
+            </thead>
+            <tbody hlmTBody>
+                @for (expense of expenses(); track expense.id) {
+                    <tr hlmTr>
+                        <td hlmTd class="font-medium">{{ expense.name }}</td>
+                        <td hlmTd class="text-muted-foreground">{{ expense.account }}</td>
+                        <td hlmTd class="text-right tabular-nums">{{ expense.amountCents | buddyAmount }}</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot hlmTFoot>
+                <tr hlmTr>
+                    <td hlmTd colspan="2">{{ "showcase.design.table.total" | transloco }}</td>
+                    <td hlmTd class="text-right font-semibold tabular-nums">{{ totalCents | buddyAmount }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</buddy-design-section>

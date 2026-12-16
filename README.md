@@ -3,8 +3,8 @@
 Buddy is a self-hosted budget app for households. One instance manages several households, each with its own
 participants, and plans who pays what, from which paycheck, every month.
 
-Meet **Budou** (pronounced _"Bah-doo"_), Buddy's mascot: a round, caramel hamster, proud of his reserves. He shows up in
-empty states, warns you when a template does not add up, and celebrates fully paid months.
+Meet **Budou** (pronounced _"Bah-doo"_), Buddy's mascot: an orange tuxedo cat in a bow tie, who keeps a close eye on
+every cent. He shows up in empty states, warns you when a template does not add up, and celebrates fully paid months.
 
 > [!WARNING]
 > **Buddy has no authentication.** Anyone who can reach it can read and change every household's budget. Do not expose

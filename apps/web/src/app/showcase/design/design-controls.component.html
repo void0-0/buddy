@@ -1,0 +1,164 @@
+<buddy-design-section sectionId="buttons" [title]="'showcase.design.sections.buttons' | transloco">
+    <div class="overflow-x-auto">
+        <div class="grid min-w-4xl grid-cols-[auto_repeat(6,minmax(0,1fr))] items-center gap-x-8 gap-y-5">
+            <span></span>
+            @for (variant of variants; track variant) {
+                <code class="text-xs text-muted-foreground">{{ variant }}</code>
+            }
+            @for (state of states; track state) {
+                <span class="text-xs text-muted-foreground">{{ "showcase.design.states." + state | transloco }}</span>
+                @for (variant of variants; track variant) {
+                    <div>
+                        @switch (state) {
+                            @case ("normal") {
+                                <button hlmBtn type="button" [variant]="variant">
+                                    {{ "showcase.design.buttons.label" | transloco }}
+                                </button>
+                            }
+                            @case ("disabled") {
+                                <button hlmBtn type="button" disabled [variant]="variant">
+                                    {{ "showcase.design.buttons.label" | transloco }}
+                                </button>
+                            }
+                            @case ("busy") {
+                                <button hlmBtn type="button" disabled [variant]="variant" aria-busy="true">
+                                    <ng-icon
+                                        name="lucideLoaderCircle"
+                                        class="animate-spin motion-reduce:animate-none"
+                                    />
+                                    {{ "showcase.design.buttons.busy" | transloco }}
+                                </button>
+                            }
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-3">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.buttons.sizes" | transloco }}
+        </h3>
+        <div class="flex flex-wrap items-end gap-x-8 gap-y-6">
+            @for (size of textSizes; track size) {
+                <div class="flex flex-col items-start gap-1.5">
+                    <button hlmBtn type="button" [size]="size">
+                        <ng-icon name="lucidePlus" />
+                        {{ "common.add" | transloco }}
+                    </button>
+                    <code class="text-xs text-muted-foreground">{{ size }}</code>
+                </div>
+            }
+            @for (size of iconSizes; track size) {
+                <div class="flex flex-col items-start gap-1.5">
+                    <button
+                        hlmBtn
+                        type="button"
+                        variant="outline"
+                        [size]="size"
+                        [attr.aria-label]="'common.add' | transloco"
+                    >
+                        <ng-icon name="lucidePlus" />
+                    </button>
+                    <code class="text-xs text-muted-foreground">{{ size }}</code>
+                </div>
+            }
+            <div class="flex flex-col items-start gap-1.5">
+                <button
+                    hlmBtn
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    class="text-destructive"
+                    [attr.aria-label]="'showcase.design.buttons.delete' | transloco"
+                >
+                    <ng-icon name="lucideTrash2" />
+                </button>
+                <code class="text-xs text-muted-foreground">ghost icon-sm text-destructive</code>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-8 md:grid-cols-3">
+        <div class="flex flex-col gap-3">
+            <h3 class="text-xs font-medium text-muted-foreground uppercase">
+                {{ "showcase.design.toggles.switch" | transloco }}
+            </h3>
+            <div class="grid grid-cols-[auto_auto_auto] items-center justify-start gap-x-6 gap-y-3">
+                <span></span>
+                <span class="text-xs text-muted-foreground">{{ "showcase.design.states.normal" | transloco }}</span>
+                <span class="text-xs text-muted-foreground">{{ "showcase.design.states.disabled" | transloco }}</span>
+                <span class="text-xs text-muted-foreground">{{ "showcase.design.toggles.off" | transloco }}</span>
+                <hlm-switch [aria-label]="'showcase.design.toggles.off' | transloco" />
+                <hlm-switch disabled [aria-label]="'showcase.design.toggles.off' | transloco" />
+                <span class="text-xs text-muted-foreground">{{ "showcase.design.toggles.on" | transloco }}</span>
+                <hlm-switch checked [aria-label]="'showcase.design.toggles.on' | transloco" />
+                <hlm-switch checked disabled [aria-label]="'showcase.design.toggles.on' | transloco" />
+            </div>
+        </div>
+        <div class="flex flex-col gap-3">
+            <h3 class="text-xs font-medium text-muted-foreground uppercase">
+                {{ "showcase.design.toggles.checkbox" | transloco }}
+            </h3>
+            <div class="grid grid-cols-[auto_auto_auto] items-center justify-start gap-x-6 gap-y-3">
+                <span></span>
+                <span class="text-xs text-muted-foreground">{{ "showcase.design.states.normal" | transloco }}</span>
+                <span class="text-xs text-muted-foreground">{{ "showcase.design.states.disabled" | transloco }}</span>
+                <span class="text-xs text-muted-foreground">{{ "showcase.design.toggles.off" | transloco }}</span>
+                <hlm-checkbox class="size-5" [aria-label]="'showcase.design.toggles.off' | transloco" />
+                <hlm-checkbox class="size-5" disabled [aria-label]="'showcase.design.toggles.off' | transloco" />
+                <span class="text-xs text-muted-foreground">{{ "showcase.design.toggles.on" | transloco }}</span>
+                <hlm-checkbox class="size-5" checked [aria-label]="'showcase.design.toggles.on' | transloco" />
+                <hlm-checkbox class="size-5" checked disabled [aria-label]="'showcase.design.toggles.on' | transloco" />
+            </div>
+        </div>
+        <div class="flex flex-col gap-3">
+            <h3 class="text-xs font-medium text-muted-foreground uppercase">
+                {{ "showcase.design.toggles.segmented" | transloco }}
+            </h3>
+            <hlm-tabs [tab]="segment()" (tabActivated)="segment.set($event)">
+                <hlm-tabs-list [attr.aria-label]="'showcase.design.toggles.segmented' | transloco">
+                    @for (option of segments; track option) {
+                        <button type="button" [hlmTabsTrigger]="option">
+                            {{ "showcase.design.toggles.segments." + option | transloco }}
+                        </button>
+                    }
+                </hlm-tabs-list>
+            </hlm-tabs>
+            <p class="text-xs text-muted-foreground" data-testid="design-segment">
+                {{ "showcase.design.toggles.selected" | transloco }}
+                {{ "showcase.design.toggles.segments." + segment() | transloco }}
+            </p>
+        </div>
+    </div>
+</buddy-design-section>
+
+<buddy-design-section sectionId="badges" [title]="'showcase.design.sections.badges' | transloco">
+    <div class="flex flex-wrap items-center gap-4">
+        @for (variant of badgeVariants; track variant) {
+            <div class="flex flex-col items-start gap-1.5">
+                <span hlmBadge [variant]="variant">{{ "showcase.design.badges.label" | transloco }}</span>
+                <code class="text-xs text-muted-foreground">{{ variant }}</code>
+            </div>
+        }
+    </div>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+            <hlm-alert>
+                <ng-icon name="lucideInfo" />
+                <h4 hlmAlertTitle>{{ "showcase.design.alerts.title" | transloco }}</h4>
+                <p hlmAlertDescription>{{ "showcase.design.alerts.description" | transloco }}</p>
+            </hlm-alert>
+            <code class="text-xs text-muted-foreground">default</code>
+        </div>
+        <div class="flex flex-col gap-1.5">
+            <hlm-alert variant="destructive">
+                <ng-icon name="lucideCircleAlert" />
+                <h4 hlmAlertTitle>{{ "showcase.design.alerts.errorTitle" | transloco }}</h4>
+                <p hlmAlertDescription>{{ "errors.loading" | transloco }}</p>
+            </hlm-alert>
+            <code class="text-xs text-muted-foreground">destructive</code>
+        </div>
+    </div>
+</buddy-design-section>

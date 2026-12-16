@@ -18,6 +18,9 @@
                     [class]="iconClasses[banner.tone]"
                 >
                     @switch (banner.tone) {
+                        @case ("success") {
+                            <ng-icon name="lucideCircleCheck" />
+                        }
                         @case ("warning") {
                             <ng-icon name="lucideTriangleAlert" />
                         }

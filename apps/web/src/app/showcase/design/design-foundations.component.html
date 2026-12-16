@@ -1,0 +1,40 @@
+<buddy-design-section sectionId="colors" [title]="'showcase.design.sections.colors' | transloco">
+    <p class="text-sm text-muted-foreground">{{ "showcase.design.colors.hint" | transloco }}</p>
+    @for (group of colorGroups; track group.titleKey) {
+        <div class="flex flex-col gap-3">
+            <h3 class="text-xs font-medium text-muted-foreground uppercase">{{ group.titleKey | transloco }}</h3>
+            <ul class="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-4" data-testid="design-swatches">
+                @for (swatch of group.swatches; track swatch.token) {
+                    <li class="flex flex-col gap-1.5">
+                        <div
+                            class="flex h-16 items-end rounded-lg border p-2 text-lg font-semibold"
+                            [style.background-color]="cssVariable(swatch.token)"
+                            [style.color]="cssVariable(swatch.foreground)"
+                        >
+                            @if (swatch.foreground !== null) {
+                                {{ "showcase.design.colors.sample" | transloco }}
+                            }
+                        </div>
+                        <code class="truncate text-xs">{{ swatch.token }}</code>
+                        @if (swatch.foreground; as foreground) {
+                            <code class="truncate text-xs text-muted-foreground">{{ foreground }}</code>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</buddy-design-section>
+
+<buddy-design-section sectionId="typography" [title]="'showcase.design.sections.typography' | transloco">
+    <ul class="flex flex-col divide-y">
+        @for (sample of typography; track sample.classes) {
+            <li
+                class="grid grid-cols-1 items-baseline gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] sm:gap-6"
+            >
+                <p [class]="sample.classes">{{ sample.key | transloco }}</p>
+                <code class="text-xs text-muted-foreground">{{ sample.classes }}</code>
+            </li>
+        }
+    </ul>
+</buddy-design-section>

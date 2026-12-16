@@ -25,7 +25,7 @@ export type BannerAction =
       }
     | { readonly labelKey: string; readonly run: () => unknown };
 
-/** The tones of a global banner: status colors for problems, neutrals for information (there is no info color). */
-export const BANNER_TONES = ["neutral", "warning", "destructive"] as const;
+/** The tones of a global banner: the info blue for information, status colors for a success or a problem. */
+export const BANNER_TONES = ["info", "success", "warning", "destructive"] as const;
 
 export type BannerTone = (typeof BANNER_TONES)[number];

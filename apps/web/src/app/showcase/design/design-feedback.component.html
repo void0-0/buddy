@@ -1,0 +1,215 @@
+<buddy-design-section sectionId="toasts" [title]="'showcase.design.sections.toasts' | transloco">
+    <div class="flex flex-col gap-3">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.banners.preview" | transloco }}
+        </h3>
+        <buddy-design-banner-preview />
+    </div>
+
+    <div class="flex flex-col gap-3">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.toasts.title" | transloco }}
+        </h3>
+        <div class="flex flex-wrap gap-2">
+            <button hlmBtn variant="outline" type="button" data-testid="design-toast-success" (click)="toastSuccess()">
+                {{ "showcase.design.toasts.success" | transloco }}
+            </button>
+            <button hlmBtn variant="outline" type="button" data-testid="design-toast-info" (click)="toastInfo()">
+                {{ "showcase.design.toasts.info" | transloco }}
+            </button>
+            <button hlmBtn variant="outline" type="button" data-testid="design-toast-warning" (click)="toastWarning()">
+                {{ "showcase.design.toasts.warning" | transloco }}
+            </button>
+            <button hlmBtn variant="outline" type="button" data-testid="design-toast-error" (click)="toastError()">
+                {{ "showcase.design.toasts.error" | transloco }}
+            </button>
+            <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                data-testid="design-toast-api-error"
+                (click)="toastApiError()"
+            >
+                {{ "showcase.design.toasts.apiError" | transloco }}
+            </button>
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-3">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.banners.title" | transloco }}
+        </h3>
+        <div class="flex flex-wrap gap-2">
+            @for (tone of tones; track tone) {
+                <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    [attr.data-testid]="'design-banner-' + tone"
+                    (click)="showBanner(tone)"
+                >
+                    {{ "showcase.design.banners.show." + tone | transloco }}
+                </button>
+            }
+            <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                data-testid="design-banner-actions"
+                (click)="showActionsBanner()"
+            >
+                {{ "showcase.design.banners.show.actions" | transloco }}
+            </button>
+            <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                data-testid="design-banner-budou"
+                (click)="showBudouBanner()"
+            >
+                {{ "showcase.design.banners.show.budou" | transloco }}
+            </button>
+            <button
+                hlmBtn
+                variant="ghost"
+                type="button"
+                data-testid="design-banner-remove"
+                [disabled]="shownBanners() === 0"
+                (click)="removeBanners()"
+            >
+                {{ "showcase.design.banners.removeAll" | transloco }}
+            </button>
+        </div>
+    </div>
+</buddy-design-section>
+
+<buddy-design-section sectionId="dialogs" [title]="'showcase.design.sections.dialogs' | transloco">
+    <div class="flex flex-col gap-3">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.dialogs.confirm" | transloco }}
+        </h3>
+        <div class="flex flex-wrap gap-2">
+            @for (variant of confirmVariants; track variant) {
+                <button
+                    hlmBtn
+                    type="button"
+                    [variant]="variant === 'destructive' ? 'destructive' : 'outline'"
+                    [attr.data-testid]="'design-confirm-' + variant"
+                    (click)="confirming.set(variant)"
+                >
+                    {{ "showcase.design.dialogs.variants." + variant | transloco }}
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-3">
+        <h3 class="text-xs font-medium text-muted-foreground uppercase">
+            {{ "showcase.design.dialogs.overlays" | transloco }}
+        </h3>
+        <div class="flex flex-wrap items-center gap-2">
+            <hlm-dialog>
+                <button hlmBtn variant="outline" type="button" hlmDialogTrigger>
+                    {{ "showcase.design.dialogs.dialog.open" | transloco }}
+                </button>
+                <hlm-dialog-content
+                    *hlmDialogPortal="let ctx"
+                    class="sm:max-w-md"
+                    [closeLabel]="'common.close' | transloco"
+                >
+                    <hlm-dialog-header>
+                        <h2 hlmDialogTitle>{{ "showcase.design.dialogs.dialog.title" | transloco }}</h2>
+                        <p hlmDialogDescription>{{ "showcase.design.dialogs.dialog.description" | transloco }}</p>
+                    </hlm-dialog-header>
+                    <hlm-dialog-footer>
+                        <button hlmBtn variant="outline" type="button" hlmDialogClose>
+                            {{ "common.cancel" | transloco }}
+                        </button>
+                        <button hlmBtn type="button" hlmDialogClose>{{ "common.ok" | transloco }}</button>
+                    </hlm-dialog-footer>
+                </hlm-dialog-content>
+            </hlm-dialog>
+
+            <hlm-sheet side="right">
+                <button hlmBtn variant="outline" type="button" hlmSheetTrigger>
+                    {{ "showcase.design.dialogs.sheet.open" | transloco }}
+                </button>
+                <hlm-sheet-content *hlmSheetPortal="let ctx" [closeLabel]="'common.close' | transloco">
+                    <hlm-sheet-header>
+                        <h2 hlmSheetTitle>{{ "showcase.design.dialogs.sheet.title" | transloco }}</h2>
+                        <p hlmSheetDescription>{{ "showcase.design.dialogs.sheet.description" | transloco }}</p>
+                    </hlm-sheet-header>
+                    <hlm-sheet-footer>
+                        <button hlmBtn type="button" hlmSheetClose>{{ "common.close" | transloco }}</button>
+                    </hlm-sheet-footer>
+                </hlm-sheet-content>
+            </hlm-sheet>
+
+            <hlm-popover>
+                <button hlmBtn variant="outline" type="button" hlmPopoverTrigger>
+                    {{ "showcase.design.dialogs.popover.open" | transloco }}
+                </button>
+                <hlm-popover-content *hlmPopoverPortal="let ctx" class="w-72">
+                    <hlm-popover-header>
+                        <h3 hlmPopoverTitle>{{ "showcase.design.dialogs.popover.title" | transloco }}</h3>
+                        <p hlmPopoverDescription>{{ "showcase.design.dialogs.popover.description" | transloco }}</p>
+                    </hlm-popover-header>
+                </hlm-popover-content>
+            </hlm-popover>
+
+            <button
+                hlmBtn
+                variant="outline"
+                size="icon"
+                type="button"
+                [hlmDropdownMenuTrigger]="menu"
+                [attr.aria-label]="'showcase.design.dialogs.menu.open' | transloco"
+            >
+                <ng-icon name="lucideEllipsis" />
+            </button>
+            <ng-template #menu>
+                <hlm-dropdown-menu class="w-52">
+                    <hlm-dropdown-menu-label>{{
+                        "showcase.design.dialogs.menu.label" | transloco
+                    }}</hlm-dropdown-menu-label>
+                    <button hlmDropdownMenuItem>
+                        <ng-icon name="lucidePencil" />
+                        {{ "showcase.design.dialogs.menu.rename" | transloco }}
+                    </button>
+                    <button hlmDropdownMenuItem disabled>
+                        <ng-icon name="lucideInfo" />
+                        {{ "showcase.design.dialogs.menu.disabled" | transloco }}
+                    </button>
+                    <hlm-dropdown-menu-separator />
+                    <button hlmDropdownMenuItem class="text-destructive">
+                        <ng-icon name="lucideTrash2" />
+                        {{ "showcase.design.dialogs.menu.delete" | transloco }}
+                    </button>
+                </hlm-dropdown-menu>
+            </ng-template>
+
+            <button
+                hlmBtn
+                variant="ghost"
+                type="button"
+                [hlmTooltip]="'showcase.design.dialogs.tooltip.text' | transloco"
+            >
+                {{ "showcase.design.dialogs.tooltip.open" | transloco }}
+            </button>
+        </div>
+    </div>
+</buddy-design-section>
+
+@for (variant of confirmVariants; track variant) {
+    <buddy-confirm-dialog
+        [open]="confirming() === variant"
+        [busy]="variant === 'busy'"
+        [destructive]="variant === 'destructive'"
+        [informational]="variant === 'informational'"
+        [confirmKey]="variant === 'informational' ? 'common.ok' : 'common.confirm'"
+        [title]="'showcase.design.dialogs.confirmTitles.' + variant | transloco"
+        [description]="'showcase.design.dialogs.confirmDescriptions.' + variant | transloco"
+        (confirmed)="confirming.set(null)"
+        (cancelled)="confirming.set(null)"
+    />
+}

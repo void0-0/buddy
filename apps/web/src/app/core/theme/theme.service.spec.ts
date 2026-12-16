@@ -70,7 +70,7 @@ describe("the theme service", () => {
         TestBed.tick();
 
         expect(root.style.getPropertyValue("--success")).toBe("oklch(0.55 0.13 150)");
-        expect(root.style.getPropertyValue("--budou-fur")).toBe("oklch(0.76 0.06 60)");
+        expect(root.style.getPropertyValue("--budou-fur")).toBe("oklch(0.76 0.11 62)");
     });
 
     it("switches to dark, toggles the dark class and persists the mode", () => {

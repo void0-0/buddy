@@ -28,7 +28,8 @@ export const THEME_TEXT_PAIRS = [
 export const STATUS_TEXT_PAIRS = [
     ["success-foreground", "success"],
     ["warning-foreground", "warning"],
-    ["destructive-foreground", "destructive"]
+    ["destructive-foreground", "destructive"],
+    ["info-foreground", "info"]
 ] as const satisfies readonly (readonly [CoreColorToken, CoreColorToken])[];
 
 /** The contrast of one [text, background] pair in one scheme. */
